@@ -27,11 +27,11 @@ test('fictional energy devices have independent ammunition, cooldown and respawn
  assert.ok(tryFire(a).state.cooldown<tryFire(b).state.cooldown);const revived=advance(damage(tryFire(b).state,120),2.4);assert.equal(revived.weapon,'ion');assert.equal(revived.ammo,8);
 });
 
-import {addPoint,advanceRound,freshRound,opponents,playerTeam} from '../shared/matches.ts';
+import {addPoint,advanceRound,chooseOpenSlot,chooseBotToRemove,desiredBots,freshRound,opponents,playerTeam} from '../shared/matches.ts';
 test('team score, friendly separation and round intermission are deterministic',()=>{
  assert.equal(opponents(playerTeam('team',0),playerTeam('team',2)),false);assert.equal(opponents('cyan','amber'),true);
- let round=freshRound('team');for(let i=0;i<20;i++)round=addPoint(round,'cyan');const ended=advanceRound(round,.03,[]).state;assert.equal(ended.phase,'intermission');assert.equal(ended.winner,'Cyan team');assert.equal(advanceRound({...ended,seconds:.02},.03,[]).reset,true);
- const ffa=advanceRound(freshRound('ffa'),.03,[{name:'A',kills:15}]);assert.equal(ffa.state.winner,'A');
+ const ready={humans:2,ready:2,participants:2};let round={...freshRound('team'),phase:'playing' as const,seconds:240} as ReturnType<typeof freshRound>;for(let i=0;i<20;i++)round=addPoint(round,'cyan');const ended=advanceRound(round,.03,[],ready).state;assert.equal(ended.phase,'intermission');assert.equal(ended.winner,'Cyan team');assert.equal(advanceRound({...ended,seconds:.02},.03,[],ready).reset,true);
+ const ffa=advanceRound({...freshRound('ffa'),phase:'playing',seconds:240},.03,[{name:'A',kills:15}],ready);assert.equal(ffa.state.winner,'A');
 });
 
 import {awardXP,decodeCareer,equip,newCareer} from '../shared/progression.ts';
@@ -54,3 +54,10 @@ test('semi requires a trigger edge, burst consumes exactly three cells per activ
  let s=freshCombat('arc');s=tryFire(s,true).state;s=advance(s,.4);const hold=tryFire(s,true);assert.equal(hold.fired,false);s=tryFire(hold.state,false).state;assert.equal(tryFire(s,true).fired,true);
  s=freshCombat('prism');s=tryFire(s,true).state;for(let n=0;n<2;n++){s=advance(s,.15);const shot=tryFire(s,false);assert.equal(shot.fired,true);s=shot.state;}assert.equal(s.ammo,18);s=advance(s,.2);assert.equal(tryFire(s,false).fired,false);
 });
+
+test('public CPU fill yields to humans and lobby-warmup pauses without humans',()=>{
+ assert.equal(desiredBots(true,0,0,1,8),0);assert.equal(desiredBots(true,0,1,1,8),3);assert.equal(desiredBots(true,0,3,3,8),1);assert.equal(desiredBots(true,0,4,4,8),0);assert.equal(desiredBots(false,3,1,7,8),1);
+ const lobby=freshRound('team');const wait=advanceRound(lobby,.03,[],{humans:2,ready:1,participants:4});assert.equal(wait.state.phase,'lobby');const warm=advanceRound(lobby,.03,[],{humans:2,ready:2,participants:4});assert.equal(warm.state.phase,'warmup');const playing=advanceRound({...warm.state,seconds:.02},.03,[],{humans:2,ready:2,participants:4});assert.equal(playing.started,true);assert.equal(playing.state.phase,'playing');assert.equal(advanceRound(playing.state,.05,[],{humans:0,ready:0,participants:0}).state.seconds,playing.state.seconds);
+});
+
+test('team slot assignment prefers the underrepresented side and balances CPU removal',()=>{const members=[{slot:0,bot:false,team:'cyan' as const},{slot:2,bot:true,team:'cyan' as const},{slot:7,bot:true,team:'amber' as const}];assert.equal(chooseOpenSlot('team',members,8),1);assert.equal(chooseBotToRemove('team',members),2);assert.equal(chooseOpenSlot('team',members,8,true)%2,1);});
