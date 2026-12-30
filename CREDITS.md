@@ -1,10 +1,11 @@
 # Credits and asset licensing
 
-## Shipped content — milestones 1–2
-Arena geometry, training drones, fictional energy carbine model, interface elements and synthesized audio cues are original procedural work for this project. No third-party art, fonts, sound recordings or music have been imported. Project code is MIT licensed.
+## Shipped content — milestones 1–3
+Arena geometry, training drones, temporary multiplayer avatars, fictional energy carbine model, interface elements and synthesized audio cues are original procedural work for this project. No third-party art, fonts, sound recordings or music have been imported. Project code is MIT licensed.
 
 ## Runtime library
 - [Three.js](https://threejs.org/) — Three.js contributors (MIT). Distributed through npm; preserve package license notices when releasing.
+- [Colyseus](https://colyseus.io/) — Colyseus contributors (MIT); server core, WebSocket transport and client SDK. Preserve package license notices.
 - Development tools: TypeScript, Vite, Playwright, Node.js and type definitions, under their respective licenses.
 
 ## Candidate asset packs — not imported yet

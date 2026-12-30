@@ -1,6 +1,12 @@
+import { Server } from '@colyseus/core';
+import { WebSocketTransport } from '@colyseus/ws-transport';
 import { createGameServer } from './app.ts';
-const port=Number(process.env.PORT ?? 2567);
-if(!Number.isInteger(port)||port<1||port>65535) throw new Error('Invalid PORT');
-const server=createGameServer();
-server.listen(port,'0.0.0.0',()=>console.log('Development server listening on port '+port));
-for(const signal of ['SIGTERM','SIGINT'] as const) process.on(signal,()=>server.close(()=>process.exit(0)));
+import { ArenaRoom } from './arena-room.ts';
+const port=Number(process.env.PORT??2567);
+if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
+const http=createGameServer(true);
+const server=new Server({transport:new WebSocketTransport({server:http,pingInterval:6000,pingMaxRetries:3,maxPayload:4096})});
+server.define('public_arena',ArenaRoom);
+server.define('invite',ArenaRoom);
+await server.listen(port,'0.0.0.0');
+console.log('Browser FPS multiplayer listening on '+port);

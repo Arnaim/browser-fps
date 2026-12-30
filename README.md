@@ -2,56 +2,36 @@
 
 [Play the development build](https://arnaim.github.io/browser-fps/)
 
-Original free-to-play browser arena FPS in development. Temporary project name; no downloads, accounts, payments, or paid assets are planned for the initial release.
+Original free-to-play browser arena FPS in development. Temporary project name. No accounts or paid assets planned.
 
-## Milestone 2 — offline combat foundation (v0.2.0)
+## Milestone 3 — multiplayer alpha (v0.3.0)
 
-A 3D training arena with sprint, jump/gravity, obstacle collision, a procedural first-person pulse carbine, aiming, recoil, cell reloading, six practice drones, hit markers, score/accuracy, optional drone return fire, health and respawning. Original synthesized cues cover shots, movement, hits and reloads. Multiplayer and mobile controls are not implemented yet. Maps and final character/weapon assets will be integrated later.
+Offline training is preserved. The online arena adds Colyseus public matchmaking, invite-code rooms, guest names, server-owned movement, jumping, firing, ammo, health, eliminations, respawns, scoreboards, smoothed snapshots, ping and a short reconnect window. Up to eight players per room and four rooms per process (configuration limits, NOT measured capacity). No rounds, ranked mode, bots online, persistent accounts, client prediction or lag compensation yet. Visuals are procedural and temporary.
 
-### Controls
-
-| Action | Control |
-|---|---|
-| Move | WASD |
-| Look | Mouse, or arrow keys |
-| Sprint / jump | Shift + W / Space |
-| Fire / aim | Left / right mouse button, or F / Q |
-| Reload | R |
-| Reset training | K |
-| Pause | Escape |
-
-Drone return fire can be disabled in the pause menu. On defeat, respawn at the starting point with health and ammunition restored; K resets score and the arena. No real combat with other users yet.
-
-### Local development
+### Local test
 
 Node.js 22.14+ (24 LTS recommended), WebGL 2 browser.
-
 ```sh
 npm install
 npm run dev
+# Separate terminal:
+npm run server
 ```
+Open the Vite URL. Select Online Multiplayer, leave the local server URL as http://localhost:2567, enter a nickname and create an invite room. Join the code from another browser session. WASD move, Shift sprint, Space jump, mouse/arrows look, F/left click fire, Q/right click aim, R reload, Esc opens the menu (online play continues). Offline mode also supports K to reset.
 
-Open the URL displayed by Vite (typically localhost:5173). In another terminal, `npm run server` starts the development health endpoint on port 2567 (override with PORT). GET /health reports milestone/protocol and explicitly indicates that multiplayer is not yet enabled.
+### Deploy the free backend on Render
+
+The frontend remains on GitHub Pages. The included render.yaml describes a **free** Node Web Service in Singapore with /health and no database. In Render Dashboard, create a Blueprint from this GitHub repository on main, verify the Free plan, and apply. Alternatively choose New Web Service and set region Singapore, runtime Node, build command npm install --omit=dev, start command npm run server, health path /health and NODE_VERSION=24. Do not select paid resources. Copy the assigned HTTPS service URL into the online lobby's Server URL field. The public client intentionally has no default production endpoint until the actual service is verified. Share the invite link, which includes the server URL and room code. The free service may sleep; join again if the cold start causes a timeout. Never expose credentials; no secret key is required. Free-tier limits and actual concurrent-player performance must be tested. Rooms and scores are ephemeral.
 
 ### Verification
 
 ```sh
-npm run typecheck
 npm test
 npm run build
-npx playwright install chromium
+npx playwright install --with-deps chromium
 npm run test:browser
 ```
+Checks cover controller/combat math, malformed input, cover occlusion, live multi-client server integration, offline browser gameplay, and independent browser sessions joining a local backend. GitHub Pages only publishes the static production build after the test workflow passes. A lockfile still needs to be generated and committed for reproducibility.
 
-On Linux CI, Playwright may require `npx playwright install --with-deps chromium`. A generated lockfile is still required for reproducible releases. The GitHub Pages workflow tests and builds main before deploying its static output. Live availability must be verified separately from CI.
-
-### Layout
-
-- `client/`: Three.js rendering, UI, controls, procedural first-person viewmodel, synthesized audio.
-- `shared/`: original arena data and deterministic movement/controller and combat-state rules for future authoritative networking.
-- `server/`: HTTP health foundation; Colyseus planned for M3.
-- `tests/`: unit, server and Chromium smoke checks.
-- `public/assets/`: verified asset manifest (empty until licensed artwork imports).
-- [Credits](CREDITS.md) and [roadmap](docs/ROADMAP.md).
-
-Hosting: static frontend on GitHub Pages; separate free backend host to be evaluated during M3. MIT project code; third-party assets retain their licenses.
+### Credits
+[Credits](CREDITS.md) and [roadmap](docs/ROADMAP.md). Original arena, avatars, carbine and synthesized cues; Three.js and Colyseus open-source dependencies. Licensed Quaternius/Kenney artwork has not been imported. MIT project code; third-party assets retain their licenses.
