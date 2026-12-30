@@ -86,3 +86,23 @@ test('V5 feedback responds to actual training hits and walking with bounded effe
  expect(Number(await v.getAttribute('data-effect-particles'))).toBeLessThanOrEqual(160);
  await page.keyboard.press('Escape');await expect(page.locator('#menu')).toBeVisible();await expect(v).toHaveAttribute('data-ambient-map','none');expect(errors).toEqual([]);
 });
+
+test('V6 tactical interface groups controls and remains usable on a narrow mobile viewport',async({page},info)=>{
+ test.setTimeout(90000);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/?map=hangar');
+ await expect(page.locator('html')).toHaveAttribute('data-interface','tactical-v6');
+ await expect(page.getByRole('heading',{name:'Training arena.'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Game mode'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Loadout',exact:true})).toBeVisible();
+ await expect(page.locator('#preview-map-title')).toHaveText('Orbital Hangar');
+ await expect(page.locator('#operatorselect option')).toHaveCount(4);
+ const panel=await page.locator('.tactical-panel').boundingBox();expect(panel!.width).toBeLessThanOrEqual(390);
+ await page.screenshot({path:info.outputPath('training-mobile-menu.png')});
+ await page.setViewportSize({width:1366,height:768});
+ await page.screenshot({path:info.outputPath('training-desktop-menu.png')});
+ await page.locator('#mapselect').selectOption('relay');
+ await expect(page.locator('#preview-map-title')).toHaveText('Crimson Relay');
+ await page.locator('#quality').selectOption('0.5');
+ await expect(page.locator('#quality')).toHaveValue('0.5');
+});

@@ -19,7 +19,9 @@ import {bindPreferences} from './preferences.ts';
 import { GameAudio } from './audio.ts';
 import {Footsteps,surfaceAt} from './feedback.ts';
 import { ViewModel } from './viewmodel.ts';
+import {bindArenaPreview} from './interface.ts';
 import './style.css';
+import './tactical-ui.css';
 
 function el<T extends HTMLElement=HTMLElement>(id:string):T{
  const e=document.getElementById(id);if(!e)throw new Error('Missing element '+id);return e as T;
@@ -35,7 +37,7 @@ const layoutPreview=mapKey===HANGAR_PREVIEW_KEY;
 const map=layoutPreview?HANGAR_LAYOUT:arenaMap(mapKey);
 let player=spawnController(map),combat=freshCombat(),score=0,hits=0,simulation=0,hitTime=0,damageTime=0,noticeTime=0,emptyTime=0;
 const audio=new GameAudio(),footsteps=new Footsteps();
-const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=map.id;el('mapname').textContent=map.name;el('mapdescription').textContent=map.description;
+const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=map.id;el('mapname').textContent=map.name;el('mapdescription').textContent=map.description;bindArenaPreview(mapSelect,'Offline practice');
 mapSelect.addEventListener('change',()=>{const url=new URL(location.href);url.searchParams.set('map',mapSelect.value);location.assign(url.href);});
 
 function boot(){
