@@ -11,6 +11,7 @@ import type {SlotId} from '../shared/weapons.ts';
 import {populateArmory,describeEquipment} from './armory.ts';
 import {HitSparks} from './effects.ts';
 import {adaptiveScale} from './performance.ts';
+import {frameSteps} from '../shared/presentation.ts';
 import {makeTouchControls} from './touch.ts';
 import {bindRoster} from './roster.ts';
 import {CareerPanel} from './progression.ts';
@@ -155,9 +156,9 @@ function boot(){
   position.textContent='X '+player.x.toFixed(1)+' / Z '+player.z.toFixed(1)+' / Y '+player.y.toFixed(1);
  }
  renderer.setAnimationLoop(now=>{
-  const rawDt=Math.max(0,(now-last)/1000);last=now;const dt=Math.min(rawDt,.05);
+  const rawDt=Math.max(0,(now-last)/1000);last=now;const dt=Math.min(rawDt,.12);
   let moving=false,sprinting=false,aiming=false;
-  if(active){
+  if(active)for(const dt of frameSteps(rawDt)){
    simulation+=dt;const old=combat;const tick=tickCombat(combat,dt);combat=tick.state;
    if(tick.respawned){view.setWeapon(combat.weapon);resetPlayer();tell('Simulation resumed');}
    if(old.reload>0&&combat.reload===0&&combat.health>0)audio.play('ready');
@@ -174,10 +175,11 @@ function boot(){
     if(before.grounded&&!player.grounded&&player.vy>0)audio.play('jump');if(!before.grounded&&player.grounded)audio.play('land');
     if(moving&&player.grounded){stepTime-=dt;if(stepTime<=0){audio.play('step');stepTime=sprinting?.26:.38;}}else stepTime=0;
    }
+   camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld(true);
+   updateDrones(dt);if(combat.health>0)shoot(fireHeld||keys.has('KeyF'));
   }
   camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);camera.rotation.set(pitch,yaw,0);
   const targetFov=aiming?58:sprinting?81:75;camera.fov=THREE.MathUtils.lerp(camera.fov,targetFov,Math.min(1,dt*12));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  if(active){updateDrones(dt);if(combat.health>0)shoot(fireHeld||keys.has('KeyF'));}
   sparks.update(dt);view.update(active?dt:0,!reduced.checked&&moving,sprinting,aiming,combat.reload,combat.health>0);
   game.classList.toggle('aim',aiming);renderer.info.reset();renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(view.scene,view.camera);viewport.dataset.drawCalls=String(renderer.info.render.calls);viewport.dataset.triangles=String(renderer.info.render.triangles);
   frames++;elapsed+=rawDt;if(elapsed>=.5){const measured=Math.round(frames/elapsed);fps.textContent=measured+' FPS';if(quality.value==='auto'&&active){perfSample+=elapsed;if(perfSample>=3){perfSample=0;const next=adaptiveScale(autoScale,measured);if(next!==autoScale){autoScale=next;resize();}}}viewport.dataset.renderScale=String(renderer.getPixelRatio());elapsed=0;frames=0;}hudElapsed+=rawDt;if(hudElapsed>=.065){hudElapsed=0;hud();}viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);if(detailedHangar){viewport.dataset.dockArt=String(environment.root.userData.dockArt??'');viewport.dataset.dockShip=String(environment.root.userData.dockShip??'');viewport.dataset.dockFixtures=String(environment.root.userData.dockFixtures??0);viewport.dataset.westArt=String(environment.root.userData.westArt??'');viewport.dataset.westFixtures=String(environment.root.userData.westFixtures??0);viewport.dataset.westProps=String(environment.root.userData.westProps??0);viewport.dataset.eastArt=String(environment.root.userData.eastArt??'');viewport.dataset.eastFixtures=String(environment.root.userData.eastFixtures??0);viewport.dataset.eastProps=String(environment.root.userData.eastProps??0);viewport.dataset.polishParts=String(environment.root.userData.polishParts??0);viewport.dataset.polishBatches=String(environment.root.userData.polishBatches??0);}viewport.dataset.relayFixtures=String(environment.root.userData.relayFixtures??0);viewport.dataset.map=layoutPreview?HANGAR_PREVIEW_KEY:map.id;viewport.dataset.ready='true';
