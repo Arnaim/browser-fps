@@ -38,3 +38,12 @@ test('dock artwork has solid matching cover, preserves clear routes and interrup
  // Both side lanes around the berth remain wide enough to navigate.
  for(const x of [-4.2,4.2])for(let z=-16;z<=-9;z+=.5)assert.ok(canStandAt(x,0,z,HANGAR_LAYOUT),'lane '+x+','+z);
 });
+
+test('continuous player input reaches crew doorway and traverses its complete path',()=>{
+ const map=HANGAR_LAYOUT;let p=spawnController(map);
+ const idle={forward:0,strafe:0,yaw:0,sprint:false,jump:false,aim:false};
+ for(let n=0;n<21;n++)p=stepController(p,{...idle,forward:1},.05,map);
+ assert.ok(Math.abs(p.z-18.75)<.1,JSON.stringify(p));
+ for(let n=0;n<40;n++)p=stepController(p,{...idle,strafe:1},.05,map);
+ assert.ok(p.x>11.5,JSON.stringify(p));assert.equal(layoutZone(p.x,p.z).name,'Crew quarters');
+});
