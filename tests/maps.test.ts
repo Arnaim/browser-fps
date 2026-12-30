@@ -29,3 +29,6 @@ test('expanded Relay sectors are connected and all shared obstacles are traversa
  add(0,map.trainingSpawn.z*2);for(let i=0;i<q.length;i++){const [x,z]=q[i];add(x+1,z);add(x-1,z);add(x,z+1);add(x,z-1);}
  let total=0;for(let x=-lim;x<=lim;x++)for(let z=-lim;z<=lim;z++)if(canStandAt(x/2,0,z/2,map))total++;assert.equal(seen.size,total);
 });
+
+import {navigationFor,segmentWalkable} from '../shared/navigation.ts';
+test('CPU navigation follows walkable routes around both arena partitions',()=>{for(const map of Object.values(MAPS)){const nav=navigationFor(map);assert.ok(nav.nodes.length>200);const from=map.trainingSpawn,to={x:map.spawns[4][0],z:map.spawns[4][1]},route=nav.route(from,to);assert.ok(route.length>0);let p=from;for(const q of route){assert.ok(segmentWalkable(map,p,q));p=q;}assert.ok(Math.hypot(p.x-to.x,p.z-to.z)<1.5);}});
