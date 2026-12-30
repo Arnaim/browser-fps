@@ -26,3 +26,8 @@ test('expanded Hangar is authoritative and renders the finished room art in two 
   await expect(a.locator('#count')).toHaveText('2 / 8');await expect(b.locator('#count')).toHaveText('2 / 8');await expect(a.locator('#position')).toContainText('Z 25.0');await expect(b.locator('#position')).toContainText('Z -25.0');await expect(b.locator('#mapname')).toHaveText('Orbital Hangar');
  }finally{await Promise.all(contexts.map(c=>c.close()));}
 });
+
+test('private team room adds identified CPU participants',async({page})=>{
+ test.setTimeout(60000);await page.goto('/online.html?map=relay');await page.locator('#endpoint').fill('http://127.0.0.1:2567');await page.locator('#mode').selectOption('team');await page.locator('#bots').selectOption('2');await page.locator('#nickname').fill('TeamHost');await page.getByRole('button',{name:'Create invite room'}).click();
+ await expect(page.locator('#count')).toHaveText('3 / 8');await expect(page.locator('#matchmode')).toHaveText('TEAM MATCH');await expect(page.locator('#players')).toContainText('[BOT]');await expect(page.locator('#roundinfo')).toContainText('CYAN');await page.getByRole('button',{name:'Leave room'}).click();
+});

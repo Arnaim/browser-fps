@@ -8,6 +8,7 @@ import { Avatar } from './avatar.ts';
 import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
 import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
 import { ViewModel } from './viewmodel.ts';
+import {matchMode} from '../shared/matches.ts';
 import {weaponId,weaponProfile} from '../shared/weapons.ts';
 import {HitSparks} from './effects.ts';
 import { GameAudio } from './audio.ts';
@@ -63,11 +64,11 @@ function attach(next:Room){
 async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  if(connecting||room)return;setBusy(true);message.textContent='Connecting… a sleeping free server may need time to wake up.';
  try{
-  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),weapon:weaponId(weaponSelect.value)};
+  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),weapon:weaponId(weaponSelect.value),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
   try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
-  const next=kind==='quick'?await client.joinOrCreate(options.map==='relay'?'public_relay':'public_arena',options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
+  const next=kind==='quick'?await client.joinOrCreate(options.mode==='team'?(options.map==='relay'?'public_team_relay':'public_team_hangar'):(options.map==='relay'?'public_relay':'public_arena'),options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
   attach(next);
  }catch(error){message.textContent='Unable to join: '+(error instanceof Error?error.message:'Check the server URL and try again.');}
  finally{setBusy(false);}
@@ -79,11 +80,11 @@ let view:ViewModel|undefined,sparks:HitSparks|undefined;
 function updateHud(s:Snapshot,p:PlayerSnapshot){
  el('weaponname').textContent=weaponProfile(p.weapon).name.toUpperCase();el('health').textContent=String(p.health);el('healthbar').style.width=p.health+'%';el('ammo').textContent=String(p.ammo);el('reserve').textContent=String(p.reserve);
  el('weaponstate').textContent=p.health<=0?'OFFLINE':p.reload>0?'RECHARGING':p.ammo===0?'EMPTY':'READY';
- el('count').textContent=s.players.length+' / 8';el('position').textContent='X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1);
+ const seconds=Math.ceil(s.round.seconds);const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');el('matchmode').textContent=s.round.mode==='team'?'TEAM MATCH':'FREE FOR ALL';el('roundinfo').textContent=s.round.phase==='intermission'?s.round.winner+' · Next round '+time:'Round '+s.round.round+' · '+time+(s.round.mode==='team'?' · '+s.round.cyan+' : '+s.round.amber+' · '+p.team.toUpperCase():'');el('count').textContent=s.players.length+' / 8';el('position').textContent='X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1);
  el('death').hidden=p.health>0;el('respawn').textContent='Respawn in '+Math.max(0,p.respawn).toFixed(1)+' s';
  const rows=s.players.slice().sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths).map(q=>{
   const r=document.createElement('div');r.className='board-row'+(q.id===p.id?' self':'');
-  const name=document.createElement('span'),score=document.createElement('span');name.textContent=q.name+(q.id===p.id?' (you)':'');score.textContent=q.kills+' / '+q.deaths;r.append(name,score);return r;
+  const name=document.createElement('span'),score=document.createElement('span');name.textContent=(q.team!=='none'?(q.team==='cyan'?'◆ ':'◇ '):'')+q.name+(q.bot?' [BOT]':'')+(q.id===p.id?' (you)':'');name.dataset.team=q.team;score.textContent=q.kills+' / '+q.deaths;r.append(name,score);return r;
  });el('players').replaceChildren(...rows);
 }
 function boot(){
@@ -97,7 +98,7 @@ function boot(){
  const avatars=new Map<string,{model:Avatar;shots:number}>();
  function avatar(p:PlayerSnapshot){
   let a=avatars.get(p.id);if(a)return a;
-  const model=new Avatar();model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots};avatars.set(p.id,a);return a;
+  const model=new Avatar();model.setTeam(p.team);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots};avatars.set(p.id,a);return a;
  }
  function resize(){renderer.setPixelRatio(Number(quality.value));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gun.resize(camera.aspect);}
  resize();window.addEventListener('resize',resize);quality.addEventListener('change',resize);volume.addEventListener('input',()=>audio.setVolume(Number(volume.value)));
@@ -112,11 +113,11 @@ function boot(){
  renderer.setAnimationLoop(now=>{
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));elapsed+=Math.max(0,(now-last)/1000);last=now;frames++;if(elapsed>=.5){fps=Math.round(frames/elapsed);elapsed=0;frames=0;}
   let f=0,s=0,aiming=false,sprint=false;
-  if(active&&self&&self.health>0){
+  if(active&&self&&self.health>0&&snapshot?.round.phase==='playing'){
    f=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));aiming=aim||keys.has('KeyQ');sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&f>0&&!aiming;
    yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*1.7;pitch=THREE.MathUtils.clamp(pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.4,-1.45,1.45);yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
   }
-  if(room&&self&&now-lastSend>=1000/30){lastSend=now;send(active&&self.health>0?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:jumpPulse||keys.has('Space'),fire:fire||keys.has('KeyF'),reload:reloadPulse||keys.has('KeyR')}:neutral());jumpPulse=false;reloadPulse=false;}
+  if(room&&self&&now-lastSend>=1000/30){lastSend=now;send(active&&self.health>0&&snapshot?.round.phase==='playing'?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:jumpPulse||keys.has('Space'),fire:fire||keys.has('KeyF'),reload:reloadPulse||keys.has('KeyR')}:neutral());jumpPulse=false;reloadPulse=false;}
   if(room&&now-lastPing>=2000){lastPing=now;try{room.send('ping',performance.now());}catch{}}
   if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
   const nextMap=arenaMap(snapshot?.map??mapSelect.value);
