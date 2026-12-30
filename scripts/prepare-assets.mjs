@@ -1,8 +1,8 @@
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {dirname,resolve} from 'node:path';
-const expected='24e656c8858c8c6aa37b39e01c57dcc44f6c91f3a52378f88e84eca4c8067ed2';
-const names=new Set(['quaternius/pulse-carbine.glb','kenney/astronaut.glb','kenney/barrel.glb','kenney/satellite-dish.glb','kenney/cargo-craft.glb','kenney/generator.glb','quaternius/solar-panel.glb','quaternius/roof-vent.glb','licenses/quaternius-space.txt','licenses/quaternius-guns.txt','licenses/kenney-space.txt','manifest.json']);
+const expected='07c8fd050fc52692e86cd67e5b0dffaab3606336d4d0fb32ca5a42a91e62a670';
+const names=new Set(['quaternius/pulse-carbine.glb','quaternius/spark-projector.glb','quaternius/ion-caster.glb','quaternius/arc-lance.glb','quaternius/flare-launcher.glb','quaternius/prism-repeater.glb','quaternius/glint-sidearm.glb','quaternius/echo-sidearm.glb','kenney/astronaut.glb','kenney/barrel.glb','kenney/satellite-dish.glb','kenney/cargo-craft.glb','kenney/generator.glb','quaternius/solar-panel.glb','quaternius/roof-vent.glb','licenses/quaternius-space.txt','licenses/quaternius-guns.txt','licenses/kenney-space.txt','manifest.json']);
 const bytes=await readFile(new URL('../browser-fps-assets.zip',import.meta.url)).catch(()=>{throw Error('Missing browser-fps-assets.zip. Upload the prepared CC0 model bundle to the repository root.');});
 if(createHash('sha256').update(bytes).digest('hex')!==expected)throw Error('Asset bundle hash mismatch; use the exact prepared ZIP.');
 const root=resolve('public/assets/vendor');const entries=new Map();let at=0;
@@ -19,4 +19,4 @@ for(const file of manifest.files){
  const b=entries.get(file.path);if(!b||file.license!=='CC0-1.0'||b.length!==file.bytes||createHash('sha256').update(b).digest('hex')!==file.sha256)throw Error('Invalid asset: '+file.path);
 }
 for(const [name,b] of entries){const destination=resolve(root,name);await mkdir(dirname(destination),{recursive:true});await writeFile(destination,b);}
-console.log('Verified and extracted eight CC0 GLB models and original license notices.');
+console.log('Verified and extracted 15 CC0 GLB models and original license notices.');

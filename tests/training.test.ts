@@ -44,4 +44,13 @@ test('adaptive quality is bounded and reacts only to slow or fast sample',()=>{a
 
 import {resolveLoadout} from '../shared/loadouts.ts';
 import {OPERATORS} from '../shared/operators.ts';
-test('operator catalog has four stable identities and ignores injected stats',()=>{assert.equal(Object.keys(OPERATORS).length,4);const l=resolveLoadout({operator:'specter',primary:'ion',speed:999,damage:999});assert.deepEqual(l,{operator:'specter',primary:'ion'});assert.deepEqual(resolveLoadout({operator:'unknown',primary:'invalid'}),{operator:'vanguard',primary:'pulse'});assert.equal(Object.isFrozen(l),true);});
+test('operator catalog has four stable identities and ignores injected stats',()=>{assert.equal(Object.keys(OPERATORS).length,4);const l=resolveLoadout({operator:'specter',primary:'ion',speed:999,damage:999});assert.deepEqual(l,{operator:'specter',primary:'ion',secondary:'glint'});assert.deepEqual(resolveLoadout({operator:'unknown',primary:'invalid'}),{operator:'vanguard',primary:'pulse',secondary:'glint'});assert.equal(Object.isFrozen(l),true);});
+
+import {switchEquipment} from '../shared/training.ts';
+test('armory switching preserves two magazines, cancels recharge and restores loadout on respawn',()=>{
+ let s=freshCombat('arc','echo');s=tryFire(s,true).state;assert.equal(s.ammo,9);s=beginReload(s);s=switchEquipment(s,'secondary');assert.equal(s.weapon,'echo');assert.equal(s.ammo,18);assert.equal(s.reload,0);assert.equal(s.stowed.ammo,9);s=advance(s,.5);s=tryFire(s,true).state;assert.equal(s.ammo,17);s=switchEquipment(s,'primary');assert.equal(s.ammo,9);assert.equal(s.stowed.ammo,17);const respawned=advance(damage(s,120),2.4);assert.equal(respawned.slot,'primary');assert.equal(respawned.weapon,'arc');assert.equal(respawned.ammo,10);assert.equal(respawned.stowed.weapon,'echo');assert.equal(respawned.stowed.ammo,18);
+});
+test('semi requires a trigger edge, burst consumes exactly three cells per activation',()=>{
+ let s=freshCombat('arc');s=tryFire(s,true).state;s=advance(s,.4);const hold=tryFire(s,true);assert.equal(hold.fired,false);s=tryFire(hold.state,false).state;assert.equal(tryFire(s,true).fired,true);
+ s=freshCombat('prism');s=tryFire(s,true).state;for(let n=0;n<2;n++){s=advance(s,.15);const shot=tryFire(s,false);assert.equal(shot.fired,true);s=shot.state;}assert.equal(s.ammo,18);s=advance(s,.2);assert.equal(tryFire(s,false).fired,false);
+});

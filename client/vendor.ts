@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-type Model='quaternius/pulse-carbine.glb'|'kenney/astronaut.glb'|'kenney/barrel.glb'|'kenney/satellite-dish.glb'|'kenney/cargo-craft.glb'|'kenney/generator.glb'|'quaternius/solar-panel.glb'|'quaternius/roof-vent.glb';
+type Model='quaternius/pulse-carbine.glb'|'quaternius/spark-projector.glb'|'quaternius/ion-caster.glb'|'quaternius/arc-lance.glb'|'quaternius/flare-launcher.glb'|'quaternius/prism-repeater.glb'|'quaternius/glint-sidearm.glb'|'quaternius/echo-sidearm.glb'|'kenney/astronaut.glb'|'kenney/barrel.glb'|'kenney/satellite-dish.glb'|'kenney/cargo-craft.glb'|'kenney/generator.glb'|'quaternius/solar-panel.glb'|'quaternius/roof-vent.glb';
 const cache=new Map<Model,Promise<THREE.Group>>();
 const loader=new GLTFLoader();
 function source(path:Model){

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {operatorProfile} from '../shared/operators.ts';
 import type {OperatorId} from '../shared/operators.ts';
+import {weaponProfile} from '../shared/weapons.ts';
+import type {WeaponId} from '../shared/weapons.ts';
 import type {Team} from '../shared/matches.ts';
 import { fittedModel } from './vendor.ts';
 // Shared geometries and materials; limbs are articulated per-player.
@@ -9,7 +11,7 @@ function palette(id:OperatorId){let p=palettes.get(id);if(!p){const c=operatorPr
 const cube=new THREE.BoxGeometry(1,1,1),helmet=new THREE.SphereGeometry(.245,10,8);
 function part(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,mat:THREE.Material,geo:THREE.BufferGeometry=cube){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
 export class Avatar{
- readonly group=new THREE.Group();private arms:THREE.Object3D[]=[];private legs:THREE.Object3D[]=[];private phase=0;private flashTime=0;private flash:THREE.Mesh;private indicator:THREE.Mesh;
+ readonly group=new THREE.Group();private arms:THREE.Object3D[]=[];private legs:THREE.Object3D[]=[];private phase=0;private flashTime=0;private flash:THREE.Mesh;private indicator:THREE.Mesh;private equipment=new THREE.Group();private shown:THREE.Group|undefined;private equipmentId:WeaponId|undefined;private fallbackWeapon=new THREE.Group();
  constructor(id:OperatorId='vanguard'){
   const identity=operatorProfile(id),{armor,suit,plates,visor}=palette(id);const g=this.group;g.userData.operator=id;g.name=identity.name;
   part(g,0,1.08,0,.55,.60,.33,suit);part(g,0,1.19,-.045,.57,.35,.33,armor);part(g,0,1.40,.02,.48,.12,.32,plates);part(g,0,.82,0,.47,.16,.30,plates);
@@ -38,7 +40,7 @@ export class Avatar{
    part(g,0,1.15,.26,.31,.44,.15,plates);
   }
   const fallback=g.children.slice();
-  part(g,.26,1.16,-.36,.16,.17,.55,suit);part(g,.26,1.23,-.39,.18,.10,.35,plates);part(g,.26,1.15,-.65,.10,.10,.13,visor);
+  this.equipment.position.set(.26,1.16,-.36);g.add(this.equipment);this.equipment.add(this.fallbackWeapon);part(this.fallbackWeapon,0,0,0,.16,.17,.55,suit);part(this.fallbackWeapon,0,.07,-.03,.18,.10,.35,plates);part(this.fallbackWeapon,0,-.01,-.29,.10,.10,.13,visor);
   this.flash=part(g,.26,1.15,-.77,.19,.19,.19,visor);this.flash.visible=false;
   this.indicator=new THREE.Mesh(new THREE.RingGeometry(.48,.58,16),new THREE.MeshBasicMaterial({color:0x6de6e8,side:THREE.DoubleSide}));this.indicator.rotation.x=-Math.PI/2;this.indicator.position.y=.035;this.indicator.visible=false;g.add(this.indicator);
   if(id==='vanguard')void fittedModel('kenney/astronaut.glb',1.76,'y',Math.PI).then(model=>{
@@ -48,6 +50,7 @@ export class Avatar{
    this.legs=legs as THREE.Object3D[];this.arms=arms as THREE.Object3D[];g.userData.vendor=true;
   }).catch(()=>{});
  }
+ setEquipment(id:WeaponId){if(this.equipmentId===id)return;this.equipmentId=id;this.group.userData.weapon=id;if(this.shown){this.equipment.remove(this.shown);this.shown=undefined;}this.fallbackWeapon.visible=true;const p=weaponProfile(id);void fittedModel(p.asset as Parameters<typeof fittedModel>[0],p.scale*.78,'z',Math.PI/2).then(model=>{if(this.equipmentId!==id)return;model.position.set(0,-.08,-.03);this.equipment.add(model);this.shown=model;this.fallbackWeapon.visible=false;}).catch(()=>{});}
  setTeam(team:Team){this.indicator.visible=team!=='none';(this.indicator.material as THREE.MeshBasicMaterial).color.setHex(team==='amber'?0xffbd68:0x73e2f0);}
  fire(){this.flashTime=.08;}
  animate(dt:number,speed:number,grounded:boolean,pitch:number){
