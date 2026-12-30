@@ -4,8 +4,8 @@
 <title>Browser FPS | Training Arena</title></head>
 <body><main id="game" aria-label="First-person training arena">
 <div id="viewport"></div>
-<aside id="layout-hud" class="layout-hud" hidden><div class="tag">LAYOUT LAB / OFFLINE</div><canvas id="layout-map" width="180" height="180" aria-label="Experimental hangar map"></canvas><strong id="layout-zone">Arrival hall</strong></aside>
-<header class="topbar"><div><span class="brand">BROWSER<span class="accent"> / </span>FPS</span><span class="tag"> DEVELOPMENT BUILD 04.7</span></div><span id="fps" class="mono">-- FPS</span></header>
+<aside id="layout-hud" class="layout-hud" hidden><div class="tag">MAP / OFFLINE</div><canvas id="layout-map" width="180" height="180" aria-label="Experimental hangar map"></canvas><strong id="layout-zone">Arrival hall</strong></aside>
+<header class="topbar"><div><span class="brand">BROWSER<span class="accent"> / </span>FPS</span><span class="tag"> DEVELOPMENT BUILD 04.8</span></div><span id="fps" class="mono">-- FPS</span></header>
 <div id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="hitmarker" aria-hidden="true">×</div><div id="damageflash" aria-hidden="true"></div>
 <div class="score"><span class="tag">TRAINING SCORE</span><strong id="score">0</strong><small id="accuracy">0% accuracy</small></div>
@@ -19,7 +19,7 @@
 <section id="menu" class="menu" aria-label="Game menu"><div class="panel">
 <p class="eyebrow">TWO SECTORS / COMBAT SYSTEMS CHECK</p><h1>Training<br>arena<span class="accent">.</span></h1>
 <p class="sub">Test the pulse carbine against holographic training drones. Practice offline, or connect to the experimental multiplayer arena.</p>
-<label class="setting map-choice"><span>Training map</span><select id="mapselect"><option value="hangar">Orbital Hangar</option><option value="relay">Crimson Relay</option><option value="hangar-layout">Orbital Hangar — artwork preview</option></select></label><p class="sub" id="mapdescription"></p><button id="start" type="button">Enter training arena <span aria-hidden="true">→</span></button>
+<label class="setting map-choice"><span>Training map</span><select id="mapselect"><option value="hangar">Orbital Hangar</option><option value="relay">Crimson Relay</option></select></label><p class="sub" id="mapdescription"></p><button id="start" type="button">Enter training arena <span aria-hidden="true">→</span></button>
 <a href="./online.html" style="display:block;text-align:center;border:1px solid #68e7df;padding:12px;margin:10px 0;text-decoration:none;font-weight:700">ONLINE MULTIPLAYER →</a><div class="controls"><span><kbd>WASD</kbd> Move</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>R</kbd> Reload</span><span>Left click / <kbd>F</kbd> Fire</span><span>Right click / <kbd>Q</kbd> Aim</span><span>Mouse / arrows Look</span><span><kbd>ESC</kbd> Pause · <kbd>K</kbd> Reset</span></div>
 <label class="setting"><span>Look sensitivity</span><input id="sensitivity" type="range" min="0.0008" max="0.005" step="0.0002" value="0.0022"></label>
 <label class="setting"><span>Render scale</span><select id="quality"><option value="0.75">Low</option><option value="1" selected>Balanced</option><option value="1.5">High</option></select></label>

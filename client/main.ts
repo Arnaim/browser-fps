@@ -24,7 +24,7 @@ const layoutPreview=mapKey===HANGAR_PREVIEW_KEY;
 const map=layoutPreview?HANGAR_LAYOUT:arenaMap(mapKey);
 let player=spawnController(map),combat=freshCombat(),score=0,hits=0,simulation=0,hitTime=0,damageTime=0,noticeTime=0,stepTime=0,emptyTime=0;
 const audio=new GameAudio();
-const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=layoutPreview?HANGAR_PREVIEW_KEY:map.id;el('mapname').textContent=map.name;el('mapdescription').textContent=map.description;
+const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=map.id;el('mapname').textContent=map.name;el('mapdescription').textContent=map.description;
 mapSelect.addEventListener('change',()=>{const url=new URL(location.href);url.searchParams.set('map',mapSelect.value);location.assign(url.href);});
 
 function boot(){
@@ -33,8 +33,9 @@ function boot(){
  const scene=new THREE.Scene();
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';
  const view=new ViewModel();
- const environment=layoutPreview?buildHangarLayout(scene):buildEnvironment(scene,map),blockers=environment.blockers;
- const layoutHud=el('layout-hud'),layoutMap=el<HTMLCanvasElement>('layout-map'),layoutZone=el('layout-zone');layoutHud.hidden=!layoutPreview;let layoutMapTimer=0;
+ const detailedHangar=map.id==='hangar';
+ const environment=detailedHangar?buildHangarLayout(scene):buildEnvironment(scene,map),blockers=environment.blockers;
+ const layoutHud=el('layout-hud'),layoutMap=el<HTMLCanvasElement>('layout-map'),layoutZone=el('layout-zone');layoutHud.hidden=!detailedHangar;let layoutMapTimer=0;
  type Drone={group:THREE.Group;body:THREE.Mesh;material:THREE.MeshStandardMaterial;hp:number;down:number;nextPulse:number;originX:number;originZ:number;phase:number;index:number};
  const drones:Drone[]=[];
  const droneShell=new THREE.MeshStandardMaterial({color:0x37475a,metalness:.35,roughness:.6});
@@ -164,8 +165,8 @@ function boot(){
   if(active){updateDrones(dt);if((fireHeld||keys.has('KeyF'))&&combat.health>0)shoot();}
   view.update(active?dt:0,moving,sprinting,aiming,combat.reload,combat.health>0);
   game.classList.toggle('aim',aiming);renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(view.scene,view.camera);
-  frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hudElapsed+=rawDt;if(hudElapsed>=.065){hudElapsed=0;hud();}viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);if(layoutPreview){viewport.dataset.dockArt=String(environment.root.userData.dockArt??'');viewport.dataset.dockShip=String(environment.root.userData.dockShip??'');viewport.dataset.dockFixtures=String(environment.root.userData.dockFixtures??0);viewport.dataset.westArt=String(environment.root.userData.westArt??'');viewport.dataset.westFixtures=String(environment.root.userData.westFixtures??0);viewport.dataset.westProps=String(environment.root.userData.westProps??0);viewport.dataset.eastArt=String(environment.root.userData.eastArt??'');viewport.dataset.eastFixtures=String(environment.root.userData.eastFixtures??0);viewport.dataset.eastProps=String(environment.root.userData.eastProps??0);viewport.dataset.polishParts=String(environment.root.userData.polishParts??0);viewport.dataset.polishBatches=String(environment.root.userData.polishBatches??0);}viewport.dataset.map=layoutPreview?HANGAR_PREVIEW_KEY:map.id;viewport.dataset.ready='true';
-  if(layoutPreview){layoutMapTimer+=dt;if(layoutMapTimer>=.1){layoutMapTimer=0;drawLayoutMap(layoutMap,player.x,player.z,yaw);layoutZone.textContent=currentLayoutZone(player.x,player.z).name;}}
+  frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hudElapsed+=rawDt;if(hudElapsed>=.065){hudElapsed=0;hud();}viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);if(detailedHangar){viewport.dataset.dockArt=String(environment.root.userData.dockArt??'');viewport.dataset.dockShip=String(environment.root.userData.dockShip??'');viewport.dataset.dockFixtures=String(environment.root.userData.dockFixtures??0);viewport.dataset.westArt=String(environment.root.userData.westArt??'');viewport.dataset.westFixtures=String(environment.root.userData.westFixtures??0);viewport.dataset.westProps=String(environment.root.userData.westProps??0);viewport.dataset.eastArt=String(environment.root.userData.eastArt??'');viewport.dataset.eastFixtures=String(environment.root.userData.eastFixtures??0);viewport.dataset.eastProps=String(environment.root.userData.eastProps??0);viewport.dataset.polishParts=String(environment.root.userData.polishParts??0);viewport.dataset.polishBatches=String(environment.root.userData.polishBatches??0);}viewport.dataset.map=layoutPreview?HANGAR_PREVIEW_KEY:map.id;viewport.dataset.ready='true';
+  if(detailedHangar){layoutMapTimer+=dt;if(layoutMapTimer>=.1){layoutMapTimer=0;drawLayoutMap(layoutMap,player.x,player.z,yaw);layoutZone.textContent=currentLayoutZone(player.x,player.z).name;}}
  });
 }
 try{boot();}catch(error){console.error(error);start.disabled=true;message.textContent='Unable to initialize WebGL 2. Try a browser with hardware acceleration enabled.';}

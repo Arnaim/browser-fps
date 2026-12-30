@@ -3,7 +3,7 @@ import { MAPS } from './maps.ts';
 import type { ArenaMap,MapId } from './maps.ts';
 import { spawnController } from './controller.ts';
 import type { Controller,MoveInput } from './controller.ts';
-export const NET_PROTOCOL=2, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
+export const NET_PROTOCOL=3, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
 export type Input=MoveInput & {pitch:number;fire:boolean;reload:boolean};
 export type PlayerSnapshot=Controller & {id:string;name:string;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean};
 export type Snapshot={map:MapId;tick:number;players:PlayerSnapshot[]};

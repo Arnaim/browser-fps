@@ -16,3 +16,13 @@ test('two browser sessions can join an invite room and receive server state',asy
   await pa.keyboard.press('Escape');await expect(pa.locator('#menu')).toBeVisible();await pa.getByRole('button',{name:'Leave room'}).click();await expect(pb.locator('#count')).toHaveText('1 / 8');
  }finally{await a.close();await b.close();}
 });
+
+test('expanded Hangar is authoritative and renders the finished room art in two browsers',async({browser})=>{
+ test.setTimeout(90000);const contexts=await Promise.all([browser.newContext(),browser.newContext()]);
+ try{const [a,b]=await Promise.all(contexts.map(c=>c.newPage()));
+  for(const p of [a,b]){await p.goto('/online.html?map=hangar');await p.locator('#endpoint').fill('http://127.0.0.1:2567');await p.locator('#quality').selectOption('.75');await expect(p.locator('#viewport')).toHaveAttribute('data-map','hangar');await expect.poll(async()=>Number(await p.locator('#viewport').getAttribute('data-hangar-art'))).toBeGreaterThan(100);}
+  await a.locator('#nickname').fill('HangarAlpha');await a.getByRole('button',{name:'Create invite room'}).click();await expect(a.locator('#count')).toHaveText('1 / 8');
+  await b.locator('#nickname').fill('HangarBravo');await b.locator('#invite').fill((await a.locator('#sharecode').textContent())!);await b.getByRole('button',{name:'Join invite room'}).click();
+  await expect(a.locator('#count')).toHaveText('2 / 8');await expect(b.locator('#count')).toHaveText('2 / 8');await expect(a.locator('#position')).toContainText('Z 25.0');await expect(b.locator('#position')).toContainText('Z -25.0');await expect(b.locator('#mapname')).toHaveText('Orbital Hangar');
+ }finally{await Promise.all(contexts.map(c=>c.close()));}
+});

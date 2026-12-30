@@ -19,7 +19,7 @@ test('production training arena supports movement, jump, target hits, reload and
  await expect.poll(async()=>Number(await page.locator('#reserve').textContent())).toBeLessThan(96);
  await page.keyboard.press('Space');
  await expect.poll(async()=>Number((await page.locator('#position').textContent())?.match(/Y ([\d.]+)/)?.[1]??0),{intervals:[30,50,80,100],timeout:5000}).toBeGreaterThan(0);
- await page.keyboard.down('KeyW');try{await expect.poll(async()=>await page.locator('#position').textContent()).not.toContain('Z 12.0');}finally{await page.keyboard.up('KeyW');}
+ await page.keyboard.down('KeyW');try{await expect.poll(async()=>await page.locator('#position').textContent()).not.toContain('Z 25.0');}finally{await page.keyboard.up('KeyW');}
  await page.keyboard.press('KeyK');await expect(page.locator('#score')).toHaveText('0');await expect(page.locator('#health')).toHaveText('100');
  await page.keyboard.press('Escape');await expect(page.locator('#menu')).toBeVisible();expect(errors).toEqual([]);
 });

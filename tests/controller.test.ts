@@ -15,8 +15,8 @@ test('jump only starts on ground and returns safely to floor',()=>{
  assert.equal(p.y,0);assert.equal(p.vy,0);assert.equal(p.grounded,true);
 });
 test('controller respects boundaries and cover',()=>{
- assert.equal(canStandAt(20,0,0),false);assert.equal(canStandAt(0,0,-1),false);assert.equal(canStandAt(0,1.7,-1),true);
- const p={x:0,y:0,z:.8,vy:0,grounded:true};assert.equal(stepController(p,{...input,forward:1,sprint:true},.05).z,p.z);
+ assert.equal(canStandAt(30,0,0),false);assert.equal(canStandAt(0,0,3.4),false);assert.equal(canStandAt(0,1.7,3.4),true);
+ const p={x:0,y:0,z:4.65,vy:0,grounded:true};assert.equal(stepController(p,{...input,forward:1,sprint:true},.05).z,p.z);
 });
 test('diagonal movement normalized and invalid inputs ignored',()=>{
  const p=spawnController(),q=stepController(p,{...input,forward:1,strafe:1},.05);
