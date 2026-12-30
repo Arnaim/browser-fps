@@ -50,9 +50,11 @@ const weaponSelect=el<HTMLSelectElement>('weaponselect'),secondarySelect=el<HTML
  populateArmory(weaponSelect,secondarySelect);reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('online',[quality,sensitivity,volume,weaponSelect,secondarySelect,reduced,touchMode]);describeEquipment(weaponSelect,secondarySelect,el('armorydetail'));
 const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=mapId(params.get('map'));const refreshArenaPreview=bindArenaPreview(mapSelect,'Live matches');
 const updateMapLabel=()=>{const map=arenaMap(snapshot?.map??mapSelect.value);el('mapdescription').textContent=map.description;el('mapname').textContent=map.name;};updateMapLabel();mapSelect.addEventListener('change',updateMapLabel);
-const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':OFFICIAL_SERVER;
+const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?(location.port==='2567'?location.origin:'http://localhost:2567'):OFFICIAL_SERVER;
+// Direct hosting intentionally defaults to its own origin, not a previously saved custom host.
+const sameServerPage=location.origin===OFFICIAL_SERVER||location.port==='2567'&&['localhost','127.0.0.1'].includes(location.hostname);
 let savedEndpoint:string|null=null;try{savedEndpoint=localStorage.getItem('fps-server');nickname.value=localStorage.getItem('fps-guest')||'';}catch{}
-endpoint.value=chooseEndpoint(params.get('server'),savedEndpoint,import.meta.env.VITE_GAME_SERVER_URL||'',defaultEndpoint,location.protocol);
+endpoint.value=chooseEndpoint(params.get('server'),sameServerPage?null:savedEndpoint,sameServerPage?'':import.meta.env.VITE_GAME_SERVER_URL||'',defaultEndpoint,location.protocol);
 invite.value=params.get('room')||'';
 function serverUrl(){return normalizeServer(endpoint.value,location.protocol);}
 const statusLink=el<HTMLAnchorElement>('server-health-link'),statusLabel=el('server-check-result'),resetServer=el<HTMLButtonElement>('reset-server'),testServer=el<HTMLButtonElement>('test-server');
