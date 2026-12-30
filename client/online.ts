@@ -165,9 +165,17 @@ function boot(){
   radarTime+=dt;el('radar-panel').hidden=!active||!self;
   if(active&&self&&snapshot&&radarTime>=.125){radarTime=0;drawRadar(el<HTMLCanvasElement>('radar'),selected,snapshot,self);}
   const present=new Set<string>();
-  for(const p of snapshot?.players??[]){if(p.id===room?.sessionId)continue;present.add(p.id);const a=avatar(p),g=a.model.group;a.model.setEquipment(p.weapon);g.visible=p.health>0;const pos=new THREE.Vector3(p.x,p.y,p.z);const distance=g.position.distanceTo(pos);if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));g.rotation.y=p.yaw;if(p.shots>a.shots)a.model.fire();a.shots=p.shots;a.model.animate(dt,Math.min(9,distance*15),p.grounded,p.pitch,p.reload>0);}
-  for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);avatars.delete(id);}
-  viewport.dataset.vendorAvatars=String([...avatars.values()].filter(a=>a.model.group.userData.vendor===true).length);viewport.dataset.remoteOperators=[...avatars.values()].map(a=>String(a.model.group.userData.operator)).sort().join(',');
+  for(const p of snapshot?.players??[]){
+   if(p.id===room?.sessionId)continue;present.add(p.id);
+   const a=avatar(p),g=a.model.group;a.model.setEquipment(p.weapon);a.model.setAlive(p.health>0);
+   const pos=new THREE.Vector3(p.x,p.y,p.z),dx=pos.x-g.position.x,dz=pos.z-g.position.z,distance=g.position.distanceTo(pos);
+   if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));
+   g.rotation.y=p.yaw;if(p.shots>a.shots)a.model.fire();a.shots=p.shots;
+   const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=distance>4?0:Math.min(9,Math.hypot(dx,dz)*15);
+   a.model.animate(dt,speed,p.grounded,p.pitch,p.reload>0,dx*c-dz*s,dx*s+dz*c);
+  }
+  for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);a.model.dispose();avatars.delete(id);}
+  viewport.dataset.humanAvatars=String([...avatars.values()].filter(a=>a.model.group.userData.human===true).length);viewport.dataset.remotePoses=[...avatars.values()].map(a=>String(a.model.group.userData.pose)).sort().join(',');viewport.dataset.remoteOperators=[...avatars.values()].map(a=>String(a.model.group.userData.operator)).sort().join(',');
   if(self){const local=now-lastSnapshot<500&&self.health>0?(predicted??self):self;const dest=new THREE.Vector3(local.x,local.y+EYE_HEIGHT,local.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
   camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!reduced.checked&&!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0);
   hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);el('hitmarker').style.opacity=String(Math.min(1,hitTime*9));el('damageflash').style.opacity=String(reduced.checked?Math.min(.25,damageTime):Math.min(.7,damageTime*2));el('game').classList.toggle('aim',aiming);

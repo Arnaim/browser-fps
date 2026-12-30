@@ -1,42 +1,43 @@
 import type {OperatorProfile} from '../shared/operators.ts';
-// Original vector portraits: each matches its playable model's palette and silhouette.
+// Original grounded vector portraits matching the human operator uniforms.
 export function operatorPortrait(p:Readonly<OperatorProfile>):SVGSVGElement{
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  const col=(n:number)=>'#'+n.toString(16).padStart(6,'0');
- const shape=(d:string,fill:string,stroke='#15222b')=>{const e=document.createElementNS(ns,'path');e.setAttribute('d',d);e.setAttribute('fill',fill);e.setAttribute('stroke',stroke);e.setAttribute('stroke-width','1.2');e.setAttribute('stroke-linejoin','round');svg.append(e);};
+ const shape=(d:string,fill:string,stroke='#29322e')=>{const e=document.createElementNS(ns,'path');e.setAttribute('d',d);e.setAttribute('fill',fill);e.setAttribute('stroke',stroke);e.setAttribute('stroke-width','1.1');e.setAttribute('stroke-linejoin','round');svg.append(e);};
  const suit=col(p.suit),armor=col(p.armor),plate=col(p.plates),visor=col(p.visor);
  svg.setAttribute('viewBox','0 0 96 108');svg.setAttribute('aria-hidden','true');svg.classList.add('operator-portrait');
- shape('M2 2H94V106H2Z','#0e1c2b','#486071');
- shape('M2 77L94 42V106H2Z','#142b3a','none');
- shape('M11 102L14 83 26 67 40 61H56L70 67 83 83 85 102Z',suit);
- shape('M22 74L33 66 40 82 48 88 56 82 64 66 76 74 68 96H28Z',armor);
- shape('M16 79L28 70 33 83 28 98H12Z',plate);
- shape('M80 79L68 70 63 83 68 98H84Z',plate);
- shape('M33 97L38 91H58L63 97 60 102H36Z',plate);
- shape('M42 73H54L52 79H44Z',visor,'none');
- if(p.id==='vanguard'){
-  shape('M27 22Q48 8 69 22L77 37 75 55 63 67H33L21 55 19 37Z',plate);
-  shape('M23 28L30 18 38 16 34 28Z',armor);
-  shape('M73 28L66 18 58 16 62 28Z',armor);
-  shape('M24 38Q48 31 72 38L69 51Q48 61 27 51Z',suit);
-  shape('M31 39Q49 35 65 39L63 45Q48 49 33 45Z',visor,'none');
- }else if(p.id==='scout'){
-  shape('M48 10L73 24 78 45 66 65 48 73 30 65 18 45 23 24Z',suit);
-  shape('M25 29L48 18 71 29 65 47 57 60H39L31 47Z',armor);
-  shape('M26 37H70L64 47H32Z',visor);
-  shape('M66 15L69 4 73 5 72 21Z',plate);
- }else if(p.id==='engineer'){
-  shape('M23 23L34 15H62L73 23 80 49 67 67H29L16 49Z',armor);
-  shape('M30 26H66L70 34H26Z',plate);
-  shape('M23 38H73V52L64 57H32L23 52Z',suit);
-  shape('M29 41H67V48H29Z',visor,'none');
-  shape('M36 57H60V64H36Z',plate);
- }else{
-  shape('M29 17H67L79 35 72 56 60 69H36L24 56 17 35Z',suit);
-  shape('M29 19L41 22 48 34 55 22 67 19 74 32 66 44 60 57 48 66 36 57 30 44 22 32Z',armor);
-  shape('M28 37L43 41 41 48 31 44Z',visor,'none');
-  shape('M68 37L53 41 55 48 65 44Z',visor,'none');
-  shape('M44 46H52L51 58 48 62 45 58Z',plate);
+ shape('M2 2H94V106H2Z','#323b37','#737c70');
+ shape('M2 78L94 37V106H2Z','#465048','none');
+ shape('M7 105L12 83 27 68 39 61H57L69 68 84 83 89 105Z',suit);
+ shape('M26 76L35 65 40 80H56L61 65 71 76 65 105H31Z',armor);
+ shape('M32 86H45V102H32ZM51 86H64V102H51Z',plate);
+ shape('M31 83H46V88H31ZM50 83H65V88H50Z','#454b40');
+ shape('M39 55H57V73L48 78 39 73Z','#9b795f');
+ shape('M31 31Q48 22 65 31L66 51 59 64 48 70 37 64 30 51Z','#ba9375');
+ shape('M29 42L25 40 25 51 32 55ZM67 42L71 40 71 51 64 55Z','#a17b62');
+ const mask=p.id==='scout'||p.id==='specter';
+ if(mask)shape('M30 45L48 49 66 45 64 59 57 66 48 70 39 66 32 59Z',suit);
+ else{
+  shape('M35 43H44L43 47H36ZM52 43H61L60 47H53Z','#41443b','none');
+  shape('M47 46L44 55 51 55Z','#98755e','none');
+  shape('M42 61Q48 58 54 61L52 63H44Z','#80624f','none');
  }
+ if(p.id==='scout'){
+  shape('M25 36L27 23 37 15H60L70 25 72 35Z',armor);
+  shape('M26 35H73L69 40H30Z',plate);
+ }else{
+  shape('M23 37L26 23 35 15 48 12 61 15 70 23 73 37 67 42H29Z',plate);
+  shape('M25 35H71L68 41H28Z',armor);
+  shape('M27 41H34V54H27ZM62 41H69V54H62Z',armor);
+ }
+ if(p.id==='specter'||p.id==='vanguard'){
+  shape('M30 42L48 43 66 42 64 52H32Z','#303734');
+  shape('M33 44H45V50H34ZM51 44H63L62 50H51Z',visor);
+ }else if(p.id==='engineer'){
+  shape('M35 31H61V37H35Z','#343d38');shape('M37 32H46V36H37ZM50 32H59V36H50Z',visor);
+ }
+ shape('M24 43H30V54H24ZM66 43H72V54H66Z','#303632');
+ shape('M26 53L34 56H40V58H33L26 55Z','#323934','none');
+ if(p.id==='scout')shape('M23 81L24 67H29L30 81Z','#424a41');
  return svg;
 }
