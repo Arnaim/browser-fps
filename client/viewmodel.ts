@@ -8,6 +8,7 @@ import {weaponProfile} from '../shared/weapons.ts';
 import type {WeaponId} from '../shared/weapons.ts';
 import {createDeviceArt,visualReload} from './device-art.ts';
 import {flashGeometry} from './effects.ts';
+import {weaponFeedback} from './weapon-feedback.ts';
 import type {DeviceArt} from './device-art.ts';
 
 const rounded=new RoundedBoxGeometry(1,1,1,1,.13),round=new THREE.SphereGeometry(.5,12,8);
@@ -53,8 +54,10 @@ export class ViewModel{
  setOperator(id:OperatorId){const p=operatorProfile(id);this.sleeveMat.color.setHex(p.suit);this.gloveMat.color.setHex(p.armor).multiplyScalar(.60);if(typeof document!=='undefined')document.documentElement.dataset.operator=id;}
  setCosmetic(id:CosmeticId){this.trimMat.color.setHex(COSMETICS[id].color);}
  private refresh(){
-  this.flash.position.copy(this.art.tip);
-  if(typeof document!=='undefined'){const d=document.documentElement.dataset;d.weapon=this.weapon;d.weaponArt='tactical-ready';d.vendorWeapon='original';}
+  this.flash.position.copy(this.art.tip);this.flash.geometry.dispose();this.flash.geometry=flashGeometry(this.weapon);
+  (this.flash.material as THREE.MeshBasicMaterial).color.setHex(weaponProfile(this.weapon).color);
+  this.flash.visible=false;
+  if(typeof document!=='undefined'){const d=document.documentElement.dataset;d.weapon=this.weapon;d.weaponArt='tactical-ready';d.vendorWeapon='original';d.weaponFeedback=this.weapon;}
  }
  setWeapon(id:WeaponId){
   if(this.weapon===id)return;this.held.remove(this.art.group);
@@ -62,7 +65,7 @@ export class ViewModel{
   this.art=next;this.weapon=id;this.held.add(this.art.group);this.art.cell.position.copy(this.art.cellHome);this.switchTime=.25;this.recoil=0;this.kick=0;this.flashTime=0;this.refresh();
  }
  resize(aspect:number){this.camera.aspect=aspect;this.camera.updateProjectionMatrix();}
- fire(){this.recoil=Math.min(.105,this.recoil+(this.weapon==='ion'?.072:this.weapon==='spark'?.031:.046));this.kick=Math.min(.13,this.kick+.048);this.flashTime=.060;this.flash.visible=true;}
+ fire(){const f=weaponFeedback(this.weapon);this.recoil=Math.min(.14,this.recoil+f.recoil);this.kick=Math.min(.15,this.kick+f.kick);this.flashTime=f.duration;this.flash.visible=true;}
  private positionArm(a:Arm,anchor:THREE.Vector3,rotate:number){
   // Anchors are derived from rendered artwork, not input/gameplay.
   const wrist=anchor.clone().add(new THREE.Vector3(a.side*.018,-.024,.035));
@@ -74,7 +77,8 @@ export class ViewModel{
  update(dt:number,moving:boolean,sprint:boolean,aim:boolean,reload:number,alive:boolean,reduced=false){
   const t=THREE.MathUtils.clamp(dt,0,.12),p=weaponProfile(this.weapon);
   this.gun.visible=alive;this.phase+=t*(sprint?13:9);
-  this.recoil*=Math.exp(-t*14);this.kick*=Math.exp(-t*13);this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=alive&&this.flashTime>0&&!reduced;(this.flash.material as THREE.MeshBasicMaterial).opacity=.86*this.flashTime/.060;this.flash.scale.setScalar(.65+.60*this.flashTime/.060);this.flash.rotation.z=this.phase*.7;
+  const fx=weaponFeedback(this.weapon);this.recoil*=Math.exp(-t*fx.recovery);this.kick*=Math.exp(-t*(fx.recovery-.8));this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=alive&&this.flashTime>0&&!reduced;const fade=this.flashTime/fx.duration;
+  (this.flash.material as THREE.MeshBasicMaterial).opacity=.88*fade;const size=.65+.6*fade;this.flash.scale.set(fx.flashX*size,fx.flashY*size,1);this.flash.rotation.z=this.weapon==='arc'?0:this.phase*.7;
   this.aiming=THREE.MathUtils.lerp(this.aiming,aim?1:0,Math.min(1,t*15));
   this.run=THREE.MathUtils.lerp(this.run,sprint?1:0,Math.min(1,t*10));
   this.switchTime=Math.max(0,this.switchTime-t);

@@ -9,14 +9,14 @@ import { freshCombat,beginReload,tryFire,tickCombat,damage,switchEquipment,TARGE
 import {weaponProfile,primaryWeaponId,secondaryWeaponId} from '../shared/weapons.ts';
 import type {SlotId} from '../shared/weapons.ts';
 import {populateArmory,describeEquipment} from './armory.ts';
-import {HitSparks} from './effects.ts';
+import {HitSparks,WeaponTrail} from './effects.ts';
 import {AdaptiveResolution,FrameGate,setData,setText} from './performance.ts';
 import {frameSteps} from '../shared/presentation.ts';
 import {makeTouchControls} from './touch.ts';
 import {bindRoster} from './roster.ts';
 import {CareerPanel} from './progression.ts';
 import {bindPreferences} from './preferences.ts';
-import { GameAudio } from './audio.ts';
+import { GameAudio,weaponReloadCue,weaponImpactCue } from './audio.ts';
 import {Footsteps,surfaceAt} from './feedback.ts';
 import { ViewModel } from './viewmodel.ts';
 import {bindArenaPreview} from './interface.ts';
@@ -69,43 +69,41 @@ function boot(){
   drones.push({group,body,material,hp:TARGET_HEALTH,down:0,nextPulse:7+index*.8,originX:x,originZ:z,phase:index*.7,index});
  }
  const ray=new THREE.Raycaster(),lineRay=new THREE.Raycaster();
- const lineGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
- const lineMat=new THREE.LineBasicMaterial({color:0x7cfbe5,transparent:true,opacity:.8});
- const trace=new THREE.Line(lineGeometry,lineMat);trace.frustumCulled=false;trace.visible=false;scene.add(trace);
+ const trace=new WeaponTrail(scene);
  const enemyGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
  const enemyMat=new THREE.LineBasicMaterial({color:0xff9b58,transparent:true,opacity:.85});
  const enemyTrace=new THREE.Line(enemyGeometry,enemyMat);enemyTrace.frustumCulled=false;enemyTrace.visible=false;scene.add(enemyTrace);
- let traceTime=0,enemyTime=0;
+ let enemyTime=0;
  function beam(line:THREE.Line,a:THREE.Vector3,b:THREE.Vector3){
   const p=line.geometry.getAttribute('position');p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;line.visible=true;
  }
  function tell(text:string,seconds=1.1){notice.textContent=text;noticeTime=seconds;}
  function resetPlayer(){footsteps.reset();player=spawnController(map);yaw=0;pitch=0;fireHeld=false;aimHeld=false;jumpQueued=false;damageTime=0;emptyTime=0;for(const d of drones)d.nextPulse=simulation+7+d.index*.8;}
  function resetTraining(){
-  combat=freshCombat(weaponSelect.value,secondarySelect.value);view.setWeapon(combat.weapon);score=0;hits=0;simulation=0;hitTime=0;noticeTime=0;traceTime=0;enemyTime=0;trace.visible=false;enemyTrace.visible=false;sparks.clear();
+  combat=freshCombat(weaponSelect.value,secondarySelect.value);view.setWeapon(combat.weapon);score=0;hits=0;simulation=0;hitTime=0;noticeTime=0;enemyTime=0;trace.clear();enemyTrace.visible=false;sparks.clear();
   resetPlayer();for(const d of drones){d.hp=TARGET_HEALTH;d.down=0;d.group.visible=true;d.material.color.setHex(0xff9e51);d.group.position.set(d.originX,EYE_HEIGHT,d.originZ);}
   tell('Training reset');
  }
- function reload(){const next=beginReload(combat);if(next!==combat){combat=next;audio.play('reload');tell('Recharging cell',1.3);}}
+ function reload(){const next=beginReload(combat);if(next!==combat){combat=next;audio.play(weaponReloadCue(combat.weapon));tell('Recharging cell',1.3);}}
  function equipSlot(slot:SlotId){const next=switchEquipment(combat,slot);if(next===combat)return;combat=next;view.setWeapon(combat.weapon);audio.play('switch');tell(weaponProfile(combat.weapon).name);}
  function shoot(held:boolean){
   if(combat.health<=0)return;
   if(held&&combat.ammo===0){if(combat.reserve>0){reload();}else if(emptyTime<=0){audio.play('empty');tell('No cells remaining · K resets training',2);emptyTime=.4;}}
   const shot=tryFire(combat,held);combat=shot.state;if(!shot.fired)return;
-  audio.play(combat.weapon==='pulse'?'shot':combat.weapon);view.fire();lineMat.color.setHex(weaponProfile(combat.weapon).color);camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
+  audio.play(combat.weapon==='pulse'?'shot':combat.weapon);view.fire();camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
   ray.setFromCamera(new THREE.Vector2(0,0),camera);ray.far=weaponProfile(combat.weapon).reach;
   const visible=drones.filter(d=>d.hp>0);
   const hit=ray.intersectObjects([...blockers,...visible.map(d=>d.body)],false)[0];
   const end=hit?hit.point:ray.ray.at(ray.far,new THREE.Vector3());
-  beam(trace,camera.position.clone().add(new THREE.Vector3(.22,-.17,-.45).applyQuaternion(camera.quaternion)),end);traceTime=reduced.checked?.025:.045;
+  trace.show(camera.position.clone().add(new THREE.Vector3(.22,-.17,-.45).applyQuaternion(camera.quaternion)),end,combat.weapon,reduced.checked);
   const target=hit&&visible.find(d=>d.body===hit.object);
   if(target){
-   sparks.burst(end.x,end.y,end.z,weaponProfile(combat.weapon).color);hits++;target.hp=Math.max(0,target.hp-weaponProfile(combat.weapon).trainingDamage);hitTime=.18;hitmarker.style.color='#eee8d7';audio.play('hit');target.material.color.setHex(0xff5252);
+   sparks.burst(end.x,end.y,end.z,weaponProfile(combat.weapon).color,combat.weapon);audio.play(weaponImpactCue(combat.weapon));hits++;target.hp=Math.max(0,target.hp-weaponProfile(combat.weapon).trainingDamage);hitTime=.18;hitmarker.style.color='#eee8d7';audio.play('hit');target.material.color.setHex(0xff5252);
    if(target.hp===0){target.down=TARGET_RESPAWN;target.group.visible=false;score++;career.trainingTarget();hitmarker.style.color='#e5bd7b';audio.play('kill');tell('+1  DRONE DISABLED');}
   }else if(hit?.face){
    const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld),surface=surfaceAt(map.id,end.x,end.z);
-   if(!reduced.checked)sparks.impact(end.x,end.y,end.z,normal,surface);
-   audio.playAt(surface==='metal'?'impact-metal':'impact-concrete',end.x,end.z,.75);
+   if(!reduced.checked)sparks.impact(end.x,end.y,end.z,normal,surface,combat.weapon);
+   audio.playAt(surface==='metal'?'impact-metal':'impact-concrete',end.x,end.z,.5);audio.playAt(weaponImpactCue(combat.weapon),end.x,end.z,.55);
   }
   pitch=THREE.MathUtils.clamp(pitch+(combat.weapon==='ion'?.018:combat.weapon==='spark'?.008:.012),-1.45,1.45);
  }
@@ -173,7 +171,7 @@ function boot(){
    if(tick.respawned){view.setWeapon(combat.weapon);resetPlayer();tell('Simulation resumed');}
    if(old.reload>0&&combat.reload===0&&combat.health>0)audio.play('ready');
    hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);noticeTime=Math.max(0,noticeTime-dt);emptyTime=Math.max(0,emptyTime-dt);
-   traceTime=Math.max(0,traceTime-dt);trace.visible=traceTime>0;enemyTime=Math.max(0,enemyTime-dt);enemyTrace.visible=enemyTime>0;
+   trace.update(dt);enemyTime=Math.max(0,enemyTime-dt);enemyTrace.visible=enemyTime>0;
    if(combat.health>0){
     aiming=aimHeld||keys.has('KeyQ');const f=Number(keys.has('KeyW'))-Number(keys.has('KeyS')),s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
     sprinting=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&f>0&&!aiming;

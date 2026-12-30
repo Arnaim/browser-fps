@@ -1,13 +1,19 @@
 import type {MapId} from '../shared/maps.ts';
 import {spatialMix} from './feedback.ts';
 import type {Surface} from './feedback.ts';
+import {weaponFeedback} from './weapon-feedback.ts';
+import type {WeaponId} from '../shared/weapons.ts';
 
 // Original synthetic game cues, rendered once into small reusable buffers.
 // The layers are artistic envelopes, not recordings or physical simulations.
-export type Cue='spark'|'ion'|'arc'|'flare'|'prism'|'glint'|'echo'|'shot'|'hit'|'kill'|'reload'|'ready'|'empty'|'step'|'damage'|'jump'|'land'|'roundstart'|'roundend'|'step-metal'|'step-concrete'|'impact-metal'|'impact-concrete'|'switch';
+type BaseCue='spark'|'ion'|'arc'|'flare'|'prism'|'glint'|'echo'|'shot'|'hit'|'kill'|'reload'|'ready'|'empty'|'step'|'damage'|'jump'|'land'|'roundstart'|'roundend'|'step-metal'|'step-concrete'|'impact-metal'|'impact-concrete'|'switch';
+export type Cue=BaseCue|`reload-${WeaponId}`|`impact-${WeaponId}`;
+export function weaponReloadCue(id:WeaponId):Cue{return `reload-${id}`;}
+export function weaponImpactCue(id:WeaponId):Cue{return `impact-${id}`;}
+const shotIds:Partial<Record<BaseCue,WeaponId>>={shot:'pulse',spark:'spark',ion:'ion',arc:'arc',flare:'flare',prism:'prism',glint:'glint',echo:'echo'};
 type Recipe={duration:number;from:number;to:number;tone:number;noise:number;bright:number;decay:number;accent:number};
 function recipe(duration:number,from:number,to:number,tone:number,noise:number,bright:number,decay:number,accent=0):Recipe{return {duration,from,to,tone,noise,bright,decay,accent};}
-const cues:Record<Cue,Recipe>={
+const cues:Record<BaseCue,Recipe>={
  shot:recipe(.22,180,65,.34,.52,.48,6,.12),spark:recipe(.14,230,94,.24,.43,.72,8,.12),
  ion:recipe(.33,108,42,.46,.45,.23,5,.07),arc:recipe(.28,310,110,.33,.46,.57,6,.10),
  flare:recipe(.29,125,49,.37,.55,.27,5,.11),prism:recipe(.17,210,85,.29,.46,.63,7,.14),
@@ -21,7 +27,10 @@ const cues:Record<Cue,Recipe>={
  damage:recipe(.20,105,52,.20,.16,.30,5,.04),roundstart:recipe(.32,330,660,.17,.035,.25,2,.10),roundend:recipe(.38,510,220,.17,.04,.22,2,.08)
 };
 export function renderCue(cue:Cue,sampleRate=22050,seed=1):Float32Array{
- const r=cues[cue],length=Math.ceil(sampleRate*r.duration),out=new Float32Array(length);
+ const reload=cue.startsWith('reload-'),impact=cue.startsWith('impact-')&&cue!=='impact-metal'&&cue!=='impact-concrete';
+ const id=reload||impact?cue.slice(7) as WeaponId:shotIds[cue as BaseCue],f=id===undefined?undefined:weaponFeedback(id);
+ const r=reload?recipe(.27+f!.duration*.7,180+f!.sound*.12,100+f!.sound*.08,.12,.23,.64,4,.16):impact?recipe(.12+f!.particleLife*.32,260+f!.sound*.35,90+f!.sound*.14,.19,.21,.52,6,.09):cues[cue as BaseCue];
+ const length=Math.ceil(sampleRate*r.duration),out=new Float32Array(length);
  let phase=0,filtered=0,state=seed>>>0;
  for(let i=0;i<length;i++){
   const t=i/sampleRate,p=t/r.duration;state=(Math.imul(state,1664525)+1013904223)>>>0;
@@ -31,7 +40,13 @@ export function renderCue(cue:Cue,sampleRate=22050,seed=1):Float32Array{
   const pulse=Math.sin(phase)*r.tone+Math.sin(phase*1.98)*r.tone*.16;
   const texture=(filtered*(1-r.bright*.45)+white*r.bright*.45)*r.noise;
   const transient=(white*.65+Math.sin(phase*3.1)*.35)*r.accent*(Math.exp(-t*95)+.25*Math.exp(-Math.abs(t-.065)*85));
-  out[i]=Math.tanh((pulse*tail+texture*tail+transient)*attack*end)*.90;
+  let signature=0;if(f){const hz=f.sound*(reload?.55:impact?.85:1),chirp=hz*t+(id==='arc'?1700:id==='ion'?-30:110)*t*t;
+   const wave=Math.sin(2*Math.PI*chirp),mod=f.modulation?(.55+.45*Math.cos(2*Math.PI*f.modulation*t)):1;
+   const harmonics=id==='prism'?Math.sin(2*Math.PI*chirp*1.5)*.35:id==='ion'?Math.sin(2*Math.PI*chirp*.5)*.5:id==='flare'?filtered*.7:Math.sin(2*Math.PI*chirp*2.03)*.16;
+   const contour=reload?(.35+Math.exp(-Math.abs(t-.10)*30)*.65):1;
+   signature=(wave+harmonics)*mod*contour*tail*(reload?.15:impact?.22:.36);
+  }
+  out[i]=Math.tanh((pulse*tail+texture*tail+transient+signature)*attack*end)*.90;
  }
  return out;
 }

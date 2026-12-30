@@ -24,7 +24,7 @@ import {drawRadar} from './radar.ts';
 import {makeTouchControls} from './touch.ts';
 import {CareerPanel} from './progression.ts';
 import {bindPreferences} from './preferences.ts';
-import { GameAudio } from './audio.ts';
+import { GameAudio,weaponReloadCue,weaponImpactCue } from './audio.ts';
 import {Footsteps,surfaceAt} from './feedback.ts';
 import './style.css';
 import './online.css';
@@ -84,7 +84,7 @@ function attach(next:Room){
   if(!self||p.weapon!==self.weapon){view?.setWeapon(p.weapon);if(self&&active)audio.play('switch');}if(!self||p.operator!==self.operator)view?.setOperator(p.operator);
   if(self&&p.shots>self.shots){audio.play(p.weapon==='pulse'?'shot':p.weapon);view?.fire();}
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
-  if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
+  if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play(weaponReloadCue(p.weapon));
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
   const outcome=matchOutcome(s.round,p);if(outcome&&(p.shots>0||s.round.mode==='control'&&p.ready))career?.match(next.roomId+':'+s.round.round,outcome,p.kills);
   if(!self||snapshot?.map!==s.map||snapshot?.round.round!==s.round.round||p.health<=0||self.health<=0)localSteps.reset();
@@ -92,7 +92,7 @@ function attach(next:Room){
   if(snapshot?.round.phase!==s.round.phase){if(s.round.phase==='playing')audio.play('roundstart');else if(s.round.phase==='intermission')audio.play('roundend');}
   const mapChanged=!snapshot||snapshot.map!==s.map;self=p;snapshot=s;if(mapChanged){mapSelect.value=mapId(s.map);refreshArenaPreview();updateMapLabel();}lastSnapshot=performance.now();updateHud(s,p);
  });
- next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{if(room!==next)return;hitTime=.2;el('hitmarker').style.color=event.killed?'#e5bd7b':'#eee8d7';audio.play(event.killed?'kill':'hit');sparks?.burst(event.x,event.y,event.z,weaponProfile(self?.weapon).color);});
+ next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{if(room!==next)return;hitTime=.2;el('hitmarker').style.color=event.killed?'#e5bd7b':'#eee8d7';audio.play(event.killed?'kill':'hit');const id=weaponProfile(self?.weapon).id;sparks?.burst(event.x,event.y,event.z,weaponProfile(id).color,id);audio.play(weaponImpactCue(id));});
  next.onMessage('purchase-result',(result:{ok:boolean})=>{if(room===next)el('shop-result').textContent=result.ok?'Equipment acquired.':'Purchase unavailable.';});
  next.onMessage('pong',(sent:number)=>{latency=Math.round(Math.max(0,performance.now()-sent));});
  next.onError((_code,msg)=>{if(room===next)message.textContent=msg||'Connection error';});
