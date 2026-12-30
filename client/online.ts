@@ -3,6 +3,7 @@ import { Client,Room } from 'colyseus.js';
 import { EYE_HEIGHT } from '../shared/arena.ts';
 import { arenaMap,mapId } from '../shared/maps.ts';
 import { buildEnvironment } from './environment.ts';
+import { buildHangarLayout } from './hangar-layout.ts';
 import { Avatar } from './avatar.ts';
 import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
 import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
@@ -87,7 +88,8 @@ function boot(){
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';camera.position.set(0,EYE_HEIGHT,12);
  const gun=new ViewModel();view=gun;
  let selected=arenaMap(mapSelect.value);
- let environment=buildEnvironment(scene,selected);
+ const makeEnvironment=()=>selected.id==='hangar'?buildHangarLayout(scene):buildEnvironment(scene,selected);
+ let environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);
  const avatars=new Map<string,{model:Avatar;shots:number}>();
  function avatar(p:PlayerSnapshot){
   let a=avatars.get(p.id);if(a)return a;
@@ -114,8 +116,8 @@ function boot(){
   if(room&&now-lastPing>=2000){lastPing=now;try{room.send('ping',performance.now());}catch{}}
   if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
   const nextMap=arenaMap(snapshot?.map??mapSelect.value);
-  if(nextMap.id!==selected.id){environment.dispose();selected=nextMap;environment=buildEnvironment(scene,selected);camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
-  viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.map=selected.id;
+  if(nextMap.id!==selected.id){environment.dispose();selected=nextMap;environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
+  viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.map=selected.id;viewport.dataset.hangarArt=String(environment.root.userData.polishParts??0);
   const present=new Set<string>();
   for(const p of snapshot?.players??[]){if(p.id===room?.sessionId)continue;present.add(p.id);const a=avatar(p),g=a.model.group;g.visible=p.health>0;const pos=new THREE.Vector3(p.x,p.y,p.z);const distance=g.position.distanceTo(pos);if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));g.rotation.y=p.yaw;if(p.shots>a.shots)a.model.fire();a.shots=p.shots;a.model.animate(dt,Math.min(9,distance*15),p.grounded,p.pitch);}
   for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);avatars.delete(id);}

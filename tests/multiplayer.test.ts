@@ -13,7 +13,7 @@ test('two independent network clients share a private room, move and fight autho
  const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');const addr=probe.address();assert.ok(addr&&typeof addr==='object');const port=addr.port;await new Promise<void>(r=>probe.close(()=>r()));
  const child=spawn(process.execPath,['--experimental-strip-types','server/index.ts'],{env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','pipe']});
  let logs='';child.stdout.on('data',d=>logs+=String(d));child.stderr.on('data',d=>logs+=String(d));
- const url='http://127.0.0.1:'+port;let a:Room|undefined,b:Room|undefined,publicRoom:Room|undefined;
+ const url='http://127.0.0.1:'+port;let a:Room|undefined,b:Room|undefined,publicRoom:Room|undefined;const extra:Room[]=[];
  try{
   let ready=false;for(let n=0;n<80;n++){try{const res=await fetch(url+'/health');if(res.ok&&(await res.json()).multiplayer){ready=true;break;}}catch{}await sleep(100);}
   assert.ok(ready,logs);
@@ -24,18 +24,22 @@ test('two independent network clients share a private room, move and fight autho
   assert.equal(a.roomId,b.roomId);const bid=b.sessionId,aid=a.sessionId;assert.notEqual(aid,bid);
   const before=sa!.players.find(p=>p.id===bid)!;
   b.send('input',{...idleInput(),yaw:Math.PI,strafe:1,x:999,health:999});await until(()=>Math.abs((sa?.players.find(p=>p.id===bid)?.x??0)-before.x)>.2);
-  b.send('input',{...idleInput(),yaw:Math.PI});assert.ok(Math.abs(sa!.players.find(p=>p.id===bid)!.x)<20);
-  // Fresh room makes the two initial spawn positions deterministic for the combat check.
-  await a.leave();await b.leave();a=await ca.create('invite',{name:'Alpha',protocol:NET_PROTOCOL});b=await cb.joinById(a.roomId,{name:'Bravo',protocol:NET_PROTOCOL});const target=b.sessionId;sa=undefined;
-  a.onMessage('snapshot',(s:Snapshot)=>sa=s);b.onMessage('snapshot',()=>{});a.onMessage('hit',()=>{});
-  await until(()=>sa?.players.length===2);
-  for(let n=0;n<20;n++){a.send('input',{...idleInput(),fire:true,yaw:0,pitch:0});await sleep(55);}
-  a.send('input',idleInput());await until(()=>sa?.players.find(p=>p.id===a!.sessionId)?.kills===1);
-  assert.equal(sa!.players.find(p=>p.id===target)!.deaths,1);assert.ok(sa!.players.find(p=>p.id===a!.sessionId)!.ammo<24);
+  b.send('input',{...idleInput(),yaw:Math.PI});assert.ok(Math.abs(sa!.players.find(p=>p.id===bid)!.x)<30);
+  // The expanded hangar deliberately separates the first two spawn points.
+  // Three additional independent clients populate the side aisle; two have
+  // a known unobstructed in-game sightline through the connecting doorways.
+  await a.leave();await b.leave();a=await ca.create('invite',{name:'Alpha',protocol:NET_PROTOCOL});b=await cb.joinById(a.roomId,{name:'Bravo',protocol:NET_PROTOCOL});sa=undefined;
+  a.onMessage('snapshot',(s:Snapshot)=>sa=s);b.onMessage('snapshot',()=>{});
+  for(const name of ['Charlie','Delta','Echo']){const r=await new Client(url).joinById(a.roomId,{name,protocol:NET_PROTOCOL});r.onMessage('snapshot',()=>{});r.onMessage('hit',()=>{});extra.push(r);}
+  await until(()=>sa?.players.length===5);assert.equal(sa!.map,'hangar');
+  const shooter=extra[0],target=extra[2].sessionId;
+  for(let n=0;n<20;n++){shooter.send('input',{...idleInput(),fire:true,yaw:0,pitch:0});await sleep(55);}
+  shooter.send('input',idleInput());await until(()=>sa?.players.find(p=>p.id===shooter.sessionId)?.kills===1);
+  assert.equal(sa!.players.find(p=>p.id===target)!.deaths,1);assert.ok(sa!.players.find(p=>p.id===shooter.sessionId)!.ammo<24);
   publicRoom=await ca.joinOrCreate('public_arena',{name:'Public',protocol:NET_PROTOCOL});publicRoom.onMessage('snapshot',()=>{});assert.notEqual(publicRoom.roomId,a.roomId);
   await publicRoom.leave();publicRoom=await ca.joinOrCreate('public_relay',{name:'Relay',protocol:NET_PROTOCOL,map:'hangar'});let relay:Snapshot|undefined;publicRoom.onMessage('snapshot',(s:Snapshot)=>relay=s);
   await until(()=>relay?.map==='relay');assert.equal(relay!.players[0].z,16);
   await publicRoom.leave();publicRoom=await ca.create('invite',{name:'Host',protocol:NET_PROTOCOL,map:'relay'});relay=undefined;publicRoom.onMessage('snapshot',(s:Snapshot)=>relay=s);await until(()=>relay?.map==='relay');
  }catch(e){throw new Error(String(e)+'\nServer log: '+logs);}
- finally{for(const r of [a,b,publicRoom])if(r)try{await r.leave();}catch{}child.kill();}
+ finally{for(const r of [a,b,publicRoom,...extra])if(r)try{await r.leave();}catch{}child.kill();}
 });

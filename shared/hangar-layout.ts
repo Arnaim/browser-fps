@@ -1,4 +1,4 @@
-// Offline blockout only. This does not change the authoritative online map.
+// Shared Orbital Hangar geometry; the original layout URL remains a training alias.
 import type { ArenaMap } from './maps.ts';
 import type { Obstacle } from './arena.ts';
 import { DOCK_FIXTURES } from './dock-art.ts';

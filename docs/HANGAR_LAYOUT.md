@@ -25,3 +25,6 @@ Open `/?map=hangar-layout`. The existing online protocol and both production map
 
 ## 4.2B.4 — Architectural finish
 Thin modular wall panels, vents, room-coded lighting and recessed ceiling fixtures unify the complete hangar. Surface details are batched in at most six instanced draws, add no collision, and preserve the ten openings and all 34 solid fixtures. Offline HUD writes are throttled to about 15 Hz without changing input simulation. Browser checks assert decorative batches and traverse a doorway. Actual UHD 630 frame rate remains unmeasured; this is not online integration.
+
+## 4.2C — Authoritative Hangar
+The completed 60 m arena replaces the production Hangar geometry in both offline and online modes. The original layout-lab URL remains available. Protocol 3 rejects older clients to prevent geometry mismatch. Tests cover clear spawns, existing door paths, side-aisle simulation, five independent clients and two browser sessions. Relay remains unchanged.
