@@ -1,0 +1,46 @@
+import * as THREE from 'three';
+export class ViewModel {
+ readonly scene=new THREE.Scene();
+ readonly camera=new THREE.PerspectiveCamera(65,1,.02,10);
+ readonly gun=new THREE.Group();
+ readonly flash:THREE.Mesh;
+ private recoil=0;private flashTime=0;private phase=0;
+ constructor(){
+  const metal=new THREE.MeshStandardMaterial({color:0x26394b,metalness:.45,roughness:.55});
+  const shell=new THREE.MeshStandardMaterial({color:0xb8cbd7,metalness:.25,roughness:.55});
+  const dark=new THREE.MeshStandardMaterial({color:0x101923,roughness:.8});
+  const glow=new THREE.MeshBasicMaterial({color:0x60f5dc});
+  const box=(x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material)=>{
+   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);this.gun.add(mesh);return mesh;
+  };
+  // Stylized fictional energy carbine; original low-poly geometry.
+  box(0,0,-.11,.19,.17,.48,metal);
+  box(0,.06,-.19,.21,.09,.31,shell);
+  box(0,-.035,-.34,.15,.12,.30,metal);
+  box(0,.035,-.37,.13,.035,.25,glow);
+  box(-.102,.015,-.13,.015,.05,.20,glow);
+  box(.102,.015,-.13,.015,.05,.20,glow);
+  box(0,-.115,-.01,.12,.18,.14,dark).rotation.x=-.22;
+  box(0,-.09,-.21,.13,.13,.11,shell);
+  box(0,.12,-.06,.085,.045,.085,dark);
+  box(0,.148,-.06,.025,.015,.035,glow);
+  const ring=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.095,8),metal);ring.rotation.x=Math.PI/2;ring.position.z=-.52;this.gun.add(ring);
+  this.flash=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),new THREE.MeshBasicMaterial({color:0xffed98,transparent:true,opacity:.9}));this.flash.position.z=-.60;this.flash.visible=false;this.gun.add(this.flash);
+  this.scene.add(this.gun,new THREE.HemisphereLight(0xd6eeff,0x243044,2.2));
+  const light=new THREE.DirectionalLight(0xffdfb0,2.0);light.position.set(-2,3,1);this.scene.add(light);
+  this.gun.position.set(.30,-.24,-.56);
+ }
+ resize(aspect:number){this.camera.aspect=aspect;this.camera.updateProjectionMatrix();}
+ fire(){this.recoil=Math.min(.12,this.recoil+.058);this.flashTime=.065;this.flash.visible=true;}
+ update(dt:number,moving:boolean,sprint:boolean,aim:boolean,reload:number,alive:boolean){
+  this.gun.visible=alive;this.phase+=dt*(sprint?15:10);this.recoil=Math.max(0,this.recoil-dt*.44);
+  this.flashTime=Math.max(0,this.flashTime-dt);this.flash.visible=this.flashTime>0;
+  const b=moving?(sprint?.024:.012):.003;
+  const r=reload>0?Math.sin(Math.min(1,reload/1.3)*Math.PI):0;
+  const targetX=(aim?0:.30)+Math.sin(this.phase)*b;
+  const targetY=(aim?-.16:-.24)+Math.abs(Math.cos(this.phase))*b-.30*r-(sprint?.08:0);
+  this.gun.position.x=THREE.MathUtils.lerp(this.gun.position.x,targetX,Math.min(1,dt*14));
+  this.gun.position.y=THREE.MathUtils.lerp(this.gun.position.y,targetY,Math.min(1,dt*14));
+  this.gun.position.z=-.56+this.recoil;this.gun.rotation.set(-this.recoil*2-r*.65,0,-r*.42-(sprint?.17:0));
+ }
+}

@@ -1,0 +1,23 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { freshCombat,tryFire,beginReload,tickCombat,damage,MAGAZINE,START_RESERVE } from '../shared/training.ts';
+import type { CombatState } from '../shared/training.ts';
+const advance=(s:CombatState,t:number)=>{for(let n=0;n<Math.ceil(t/.05);n++)s=tickCombat(s,.05).state;return s;};
+test('shots consume ammunition and enforce cooldown',()=>{
+ const first=tryFire(freshCombat());assert.equal(first.fired,true);assert.equal(first.state.ammo,MAGAZINE-1);
+ assert.equal(tryFire(first.state).fired,false);
+ assert.equal(tryFire(advance(first.state,.2)).fired,true);
+});
+test('reload transfers only missing ammo after duration',()=>{
+ let s=tryFire(freshCombat()).state;s=beginReload(s);assert.ok(s.reload>0);assert.equal(tryFire(s).fired,false);
+ s=advance(s,1.5);assert.equal(s.ammo,MAGAZINE);assert.equal(s.reserve,START_RESERVE-1);assert.equal(s.reload,0);
+ const partial=advance(beginReload({...s,ammo:0,reserve:3}),1.5);assert.equal(partial.ammo,3);assert.equal(partial.reserve,0);
+});
+test('empty and eliminated players cannot fire; automatic respawn restores loadout',()=>{
+ assert.equal(tryFire({...freshCombat(),ammo:0}).fired,false);
+ const dead=damage(tryFire(freshCombat()).state,120);assert.equal(dead.health,0);assert.equal(tryFire(dead).fired,false);
+ assert.equal(beginReload(dead),dead);const revived=advance(dead,2.4);assert.equal(revived.health,100);assert.equal(revived.ammo,MAGAZINE);assert.equal(revived.shots,1);
+});
+test('invalid damage and timer inputs leave state unchanged',()=>{
+ const s=freshCombat();assert.equal(damage(s,-20),s);assert.equal(tickCombat(s,NaN).state,s);
+});
