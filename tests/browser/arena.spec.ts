@@ -32,3 +32,7 @@ test('second map renders and starts from its distinct training spawn',async({pag
  await expect(page.locator('#position')).toContainText('Z 16.0');
  await page.keyboard.down('KeyF');try{await expect.poll(async()=>Number(await page.locator('#score').textContent()),{timeout:10000}).toBeGreaterThan(0);}finally{await page.keyboard.up('KeyF');}
 });
+
+test('training supports distinct energy devices',async({page})=>{
+ await page.goto('/?map=relay');await expect(page.locator('#viewport')).toHaveAttribute('data-ready','true');await page.locator('#weaponselect').selectOption('ion');await expect(page.locator('#ammo')).toHaveText('8');await expect(page.locator('#weaponname')).toHaveText('ION CASTER');await page.locator('#weaponselect').selectOption('spark');await expect(page.locator('#ammo')).toHaveText('32');await expect(page.locator('html')).toHaveAttribute('data-weapon','spark');
+});

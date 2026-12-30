@@ -8,6 +8,8 @@ import { Avatar } from './avatar.ts';
 import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
 import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
 import { ViewModel } from './viewmodel.ts';
+import {weaponId,weaponProfile} from '../shared/weapons.ts';
+import {HitSparks} from './effects.ts';
 import { GameAudio } from './audio.ts';
 import './style.css';
 import './online.css';
@@ -22,6 +24,7 @@ let room:Room|undefined,client:Client|undefined,token='',snapshot:Snapshot|undef
 let active=false,connecting=false,fire=false,aim=false,jumpPulse=false,reloadPulse=false,yaw=0,pitch=0,intentional=false,canRender=true,latency=0,hitTime=0,damageTime=0,lastPing=0,lastSend=0,lastSnapshot=0;
 const audio=new GameAudio();
 const params=new URLSearchParams(location.search);
+const weaponSelect=el<HTMLSelectElement>('weaponselect');
 const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=mapId(params.get('map'));
 const updateMapLabel=()=>{const map=arenaMap(snapshot?.map??mapSelect.value);el('mapdescription').textContent=map.description;el('mapname').textContent=map.name;};updateMapLabel();mapSelect.addEventListener('change',updateMapLabel);
 const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':'https://arnaim-browser-fps-server.onrender.com';
@@ -45,13 +48,14 @@ function attach(next:Room){
   if(room!==next)return;
   const p=s.players.find(p=>p.id===next.sessionId);if(!p)return;
   if(!self||(self.health<=0&&p.health>0)){yaw=p.yaw;pitch=p.pitch;}
-  if(self&&p.shots>self.shots){audio.play('shot');view?.fire();}
+  if(!self||p.weapon!==self.weapon)view?.setWeapon(p.weapon);
+  if(self&&p.shots>self.shots){audio.play(p.weapon==='pulse'?'shot':p.weapon);view?.fire();}
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
   if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
   self=p;snapshot=s;mapSelect.value=mapId(s.map);updateMapLabel();lastSnapshot=performance.now();updateHud(s,p);
  });
- next.onMessage('hit',(event:{killed:boolean})=>{hitTime=.2;audio.play(event.killed?'kill':'hit');});
+ next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{hitTime=.2;audio.play(event.killed?'kill':'hit');sparks?.burst(event.x,event.y,event.z,weaponProfile(self?.weapon).color);});
  next.onMessage('pong',(sent:number)=>{latency=Math.round(Math.max(0,performance.now()-sent));});
  next.onError((_code,msg)=>{if(room===next)message.textContent=msg||'Connection error';});
  next.onLeave(()=>{if(room!==next)return;disconnectUI(intentional?'You left the room.':'Connection lost. Reconnect within 15 seconds if the server still has your slot.',!intentional&&!!token);});
@@ -59,7 +63,7 @@ function attach(next:Room){
 async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  if(connecting||room)return;setBusy(true);message.textContent='Connecting… a sleeping free server may need time to wake up.';
  try{
-  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value)};
+  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),weapon:weaponId(weaponSelect.value)};
   try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
@@ -71,9 +75,9 @@ async function connect(kind:'quick'|'private'|'join'|'reconnect'){
 el('quick').addEventListener('click',()=>void connect('quick'));el('private').addEventListener('click',()=>void connect('private'));el('join').addEventListener('click',()=>void connect('join'));el('reconnect').addEventListener('click',()=>void connect('reconnect'));
 el('leave').addEventListener('click',()=>{const current=room;intentional=true;token='';pause();disconnectUI('You left the room.',false);if(current)void current.leave().catch(()=>{});});
 el('copy').addEventListener('click',async()=>{if(!room)return;const url=new URL(location.href);url.search='';url.searchParams.set('room',room.roomId);url.searchParams.set('map',mapId(snapshot?.map??mapSelect.value));url.searchParams.set('server',serverUrl());try{await navigator.clipboard.writeText(url.href);message.textContent='Invite link copied.';}catch{message.textContent=url.href;}});
-let view:ViewModel|undefined;
+let view:ViewModel|undefined,sparks:HitSparks|undefined;
 function updateHud(s:Snapshot,p:PlayerSnapshot){
- el('health').textContent=String(p.health);el('healthbar').style.width=p.health+'%';el('ammo').textContent=String(p.ammo);el('reserve').textContent=String(p.reserve);
+ el('weaponname').textContent=weaponProfile(p.weapon).name.toUpperCase();el('health').textContent=String(p.health);el('healthbar').style.width=p.health+'%';el('ammo').textContent=String(p.ammo);el('reserve').textContent=String(p.reserve);
  el('weaponstate').textContent=p.health<=0?'OFFLINE':p.reload>0?'RECHARGING':p.ammo===0?'EMPTY':'READY';
  el('count').textContent=s.players.length+' / 8';el('position').textContent='X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1);
  el('death').hidden=p.health>0;el('respawn').textContent='Respawn in '+Math.max(0,p.respawn).toFixed(1)+' s';
@@ -84,7 +88,7 @@ function updateHud(s:Snapshot,p:PlayerSnapshot){
 }
 function boot(){
  const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
- const scene=new THREE.Scene();
+ const scene=new THREE.Scene();sparks=new HitSparks(scene);
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';camera.position.set(0,EYE_HEIGHT,12);
  const gun=new ViewModel();view=gun;
  let selected=arenaMap(mapSelect.value);
@@ -125,7 +129,7 @@ function boot(){
   if(self){const dest=new THREE.Vector3(self.x,self.y+EYE_HEIGHT,self.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
   camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0);
   hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);el('hitmarker').style.opacity=String(Math.min(1,hitTime*9));el('damageflash').style.opacity=String(Math.min(.7,damageTime*2));el('game').classList.toggle('aim',aiming);
-  renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(gun.scene,gun.camera);viewport.dataset.ready='true';
+  sparks?.update(dt);renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(gun.scene,gun.camera);viewport.dataset.ready='true';
  });
 }
 try{boot();}catch(error){console.error(error);canRender=false;setBusy(false);message.textContent='WebGL 2 is required. Offline training remains available from the main page.';}

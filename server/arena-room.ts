@@ -6,6 +6,7 @@ import { arenaSpawn,guestName,idleInput,parseInput,targetHit,NET_PROTOCOL,TICK_R
 import type { Input,Snapshot,PlayerSnapshot } from '../shared/net.ts';
 import { stepController } from '../shared/controller.ts';
 import type { Controller } from '../shared/controller.ts';
+import {weaponProfile} from '../shared/weapons.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage } from '../shared/training.ts';
 import type { CombatState } from '../shared/training.ts';
 type Member={id:string;name:string;slot:number;position:Controller;input:Input;combat:CombatState;yaw:number;pitch:number;kills:number;deaths:number;hits:number;connected:boolean;lastInput:number;lastPing:number;windowStart:number;messages:number;jumpQueued:boolean;client:Client};
@@ -30,11 +31,11 @@ export class ArenaRoom extends Room {
   this.onMessage('ping',(client,data:unknown)=>{const p=this.members.get(client.sessionId),now=Date.now();if(p&&p.connected&&now-p.lastPing>=500&&typeof data==='number'&&Number.isFinite(data)){p.lastPing=now;client.send('pong',data);}});
   this.setSimulationInterval(()=>this.simulate(),1000/TICK_RATE);
  }
- onJoin(client:Client,options:{name?:unknown;protocol?:unknown}){
+ onJoin(client:Client,options:{name?:unknown;protocol?:unknown;weapon?:unknown}){
   if(options?.protocol!==NET_PROTOCOL)throw new Error('Incompatible game version. Refresh the game.');
   const used=new Set([...this.members.values()].map(p=>p.slot));let slot=0;while(used.has(slot))slot++;
   const spawn=arenaSpawn(slot,this.map);
-  this.members.set(client.sessionId,{id:client.sessionId,name:guestName(options.name),slot,position:spawn.position,yaw:spawn.yaw,pitch:0,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(),kills:0,deaths:0,hits:0,connected:true,lastInput:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false,client});
+  this.members.set(client.sessionId,{id:client.sessionId,name:guestName(options.name),slot,position:spawn.position,yaw:spawn.yaw,pitch:0,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(options.weapon),kills:0,deaths:0,hits:0,connected:true,lastInput:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false,client});
  }
  async onLeave(client:Client,consented:boolean){
   const p=this.members.get(client.sessionId);if(!p)return;
@@ -63,15 +64,15 @@ export class ArenaRoom extends Room {
    const target=targetHit(p.position,p.yaw,p.pitch,members.filter(q=>q!==p&&q.combat.health>0).map(q=>({id:q.id,position:q.position})),this.map);
    if(target){
     const victim=this.members.get(target);if(victim&&victim.combat.health>0){
-     p.hits++;victim.combat=damage(victim.combat,25);
+     p.hits++;victim.combat=damage(victim.combat,weaponProfile(p.combat.weapon).damage);
      const killed=victim.combat.health===0;
      if(killed){p.kills++;victim.deaths++;victim.jumpQueued=false;}
-     p.client.send('hit',{killed});
+     p.client.send('hit',{killed,x:victim.position.x,y:victim.position.y+1,z:victim.position.z});
     }
    }
   }
   if(this.tick%2===0){
-   const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected}));
+   const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,weapon:p.combat.weapon,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected}));
    const snapshot:Snapshot={map:this.map.id,tick:this.tick,players};this.broadcast('snapshot',snapshot);
   }
  }

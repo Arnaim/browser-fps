@@ -6,6 +6,8 @@ import { HANGAR_LAYOUT,HANGAR_PREVIEW_KEY } from '../shared/hangar-layout.ts';
 import { buildHangarLayout,drawLayoutMap,currentLayoutZone } from './hangar-layout.ts';
 import { spawnController,stepController } from '../shared/controller.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage,TARGET_HEALTH,TARGET_RESPAWN } from '../shared/training.ts';
+import {weaponProfile,weaponId} from '../shared/weapons.ts';
+import {HitSparks} from './effects.ts';
 import { GameAudio } from './audio.ts';
 import { ViewModel } from './viewmodel.ts';
 import './style.css';
@@ -30,9 +32,10 @@ mapSelect.addEventListener('change',()=>{const url=new URL(location.href);url.se
 function boot(){
  const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default'});
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
- const scene=new THREE.Scene();
+ const scene=new THREE.Scene();const sparks=new HitSparks(scene);
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';
- const view=new ViewModel();
+ const view=new ViewModel();const weaponSelect=el<HTMLSelectElement>('weaponselect');
+ weaponSelect.addEventListener('change',()=>{combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);resetTraining();});
  const detailedHangar=map.id==='hangar';
  const environment=detailedHangar?buildHangarLayout(scene):buildEnvironment(scene,map),blockers=environment.blockers;
  const layoutHud=el('layout-hud'),layoutMap=el<HTMLCanvasElement>('layout-map'),layoutZone=el('layout-zone');layoutHud.hidden=!detailedHangar;let layoutMapTimer=0;
@@ -65,7 +68,7 @@ function boot(){
  function tell(text:string,seconds=1.1){notice.textContent=text;noticeTime=seconds;}
  function resetPlayer(){player=spawnController(map);yaw=0;pitch=0;fireHeld=false;aimHeld=false;jumpQueued=false;damageTime=0;emptyTime=0;for(const d of drones)d.nextPulse=simulation+7+d.index*.8;}
  function resetTraining(){
-  combat=freshCombat();score=0;hits=0;simulation=0;hitTime=0;noticeTime=0;traceTime=0;enemyTime=0;trace.visible=false;enemyTrace.visible=false;
+  combat=freshCombat(combat.weapon);score=0;hits=0;simulation=0;hitTime=0;noticeTime=0;traceTime=0;enemyTime=0;trace.visible=false;enemyTrace.visible=false;
   resetPlayer();for(const d of drones){d.hp=TARGET_HEALTH;d.down=0;d.group.visible=true;d.material.color.setHex(0xff9e51);d.group.position.set(d.originX,EYE_HEIGHT,d.originZ);}
   tell('Training reset');
  }
@@ -74,7 +77,7 @@ function boot(){
   if(combat.health<=0||combat.reload>0||combat.cooldown>0)return;
   if(combat.ammo===0){if(combat.reserve>0){reload();}else if(emptyTime<=0){audio.play('empty');tell('No cells remaining · K resets training',2);emptyTime=.4;}return;}
   const shot=tryFire(combat);combat=shot.state;if(!shot.fired)return;
-  audio.play('shot');view.fire();camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
+  audio.play(combat.weapon==='pulse'?'shot':combat.weapon);view.fire();lineMat.color.setHex(weaponProfile(combat.weapon).color);camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
   ray.setFromCamera(new THREE.Vector2(0,0),camera);ray.far=65;
   const visible=drones.filter(d=>d.hp>0);
   const hit=ray.intersectObjects([...blockers,...visible.map(d=>d.body)],false)[0];
@@ -82,10 +85,10 @@ function boot(){
   beam(trace,camera.position.clone().add(new THREE.Vector3(.22,-.17,-.45).applyQuaternion(camera.quaternion)),end);traceTime=.065;
   const target=hit&&visible.find(d=>d.body===hit.object);
   if(target){
-   hits++;target.hp--;hitTime=.18;audio.play('hit');target.material.color.setHex(0xff5252);
+   sparks.burst(end.x,end.y,end.z,weaponProfile(combat.weapon).color);hits++;target.hp=Math.max(0,target.hp-weaponProfile(combat.weapon).trainingDamage);hitTime=.18;audio.play('hit');target.material.color.setHex(0xff5252);
    if(target.hp===0){target.down=TARGET_RESPAWN;target.group.visible=false;score++;audio.play('kill');tell('+1  DRONE DISABLED');}
   }
-  pitch=THREE.MathUtils.clamp(pitch+.012,-1.45,1.45);
+  pitch=THREE.MathUtils.clamp(pitch+(combat.weapon==='ion'?.018:combat.weapon==='spark'?.008:.012),-1.45,1.45);
  }
  function updateDrones(dt:number){
   for(const d of drones){
@@ -130,7 +133,7 @@ function boot(){
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();start.disabled=true;message.textContent='Graphics context lost. Reload to restart.';renderer.setAnimationLoop(null);});
  resize();let last=performance.now(),elapsed=0,frames=0,hudElapsed=.1;
  function hud(){
-  ammo.textContent=String(combat.ammo);reserve.textContent=String(combat.reserve);health.textContent=String(combat.health);
+  el('weaponname').textContent=weaponProfile(combat.weapon).name.toUpperCase();ammo.textContent=String(combat.ammo);reserve.textContent=String(combat.reserve);health.textContent=String(combat.health);
   healthbar.style.width=combat.health+'%';healthbar.style.background=combat.health<=30?'#ff7477':'#68e7df';
   scoreEl.textContent=String(score);accuracy.textContent=(combat.shots?Math.round(hits/combat.shots*100):0)+'% accuracy';
   weaponstate.textContent=combat.health<=0?'OFFLINE':combat.reload>0?'RECHARGING':combat.ammo===0?'EMPTY':'READY';
@@ -163,7 +166,7 @@ function boot(){
   camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);camera.rotation.set(pitch,yaw,0);
   const targetFov=aiming?58:sprinting?81:75;camera.fov=THREE.MathUtils.lerp(camera.fov,targetFov,Math.min(1,dt*12));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   if(active){updateDrones(dt);if((fireHeld||keys.has('KeyF'))&&combat.health>0)shoot();}
-  view.update(active?dt:0,moving,sprinting,aiming,combat.reload,combat.health>0);
+  sparks.update(dt);view.update(active?dt:0,moving,sprinting,aiming,combat.reload,combat.health>0);
   game.classList.toggle('aim',aiming);renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(view.scene,view.camera);
   frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hudElapsed+=rawDt;if(hudElapsed>=.065){hudElapsed=0;hud();}viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);if(detailedHangar){viewport.dataset.dockArt=String(environment.root.userData.dockArt??'');viewport.dataset.dockShip=String(environment.root.userData.dockShip??'');viewport.dataset.dockFixtures=String(environment.root.userData.dockFixtures??0);viewport.dataset.westArt=String(environment.root.userData.westArt??'');viewport.dataset.westFixtures=String(environment.root.userData.westFixtures??0);viewport.dataset.westProps=String(environment.root.userData.westProps??0);viewport.dataset.eastArt=String(environment.root.userData.eastArt??'');viewport.dataset.eastFixtures=String(environment.root.userData.eastFixtures??0);viewport.dataset.eastProps=String(environment.root.userData.eastProps??0);viewport.dataset.polishParts=String(environment.root.userData.polishParts??0);viewport.dataset.polishBatches=String(environment.root.userData.polishBatches??0);}viewport.dataset.relayFixtures=String(environment.root.userData.relayFixtures??0);viewport.dataset.map=layoutPreview?HANGAR_PREVIEW_KEY:map.id;viewport.dataset.ready='true';
   if(detailedHangar){layoutMapTimer+=dt;if(layoutMapTimer>=.1){layoutMapTimer=0;drawLayoutMap(layoutMap,player.x,player.z,yaw);layoutZone.textContent=currentLayoutZone(player.x,player.z).name;}}

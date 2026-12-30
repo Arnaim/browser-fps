@@ -21,3 +21,8 @@ test('empty and eliminated players cannot fire; automatic respawn restores loado
 test('invalid damage and timer inputs leave state unchanged',()=>{
  const s=freshCombat();assert.equal(damage(s,-20),s);assert.equal(tickCombat(s,NaN).state,s);
 });
+
+test('fictional energy devices have independent ammunition, cooldown and respawn',()=>{
+ const a=freshCombat('spark'),b=freshCombat('ion');assert.equal(a.ammo,32);assert.equal(b.ammo,8);assert.equal(freshCombat('invalid').weapon,'pulse');
+ assert.ok(tryFire(a).state.cooldown<tryFire(b).state.cooldown);const revived=advance(damage(tryFire(b).state,120),2.4);assert.equal(revived.weapon,'ion');assert.equal(revived.ammo,8);
+});
