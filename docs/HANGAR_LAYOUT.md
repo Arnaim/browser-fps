@@ -22,3 +22,6 @@ Open `/?map=hangar-layout`. The existing online protocol and both production map
 2. 4.2B: model placement and architectural art pass for this map only; inspect geometry and collisions of fitted models. Replace dock placeholder with cargo craft and modular docking equipment. Keep original room layout stable unless playtesting justifies a revision.
 3. 4.2C: balance and online integration of the approved map, protocol update, independent browser tests.
 4. 4.2D: repeat the process for Crimson Relay. Do not redesign guns, enemies or combat systems in these layout stages.
+
+## 4.2B.4 — Architectural finish
+Thin modular wall panels, vents, room-coded lighting and recessed ceiling fixtures unify the complete hangar. Surface details are batched in at most six instanced draws, add no collision, and preserve the ten openings and all 34 solid fixtures. Offline HUD writes are throttled to about 15 Hz without changing input simulation. Browser checks assert decorative batches and traverse a doorway. Actual UHD 630 frame rate remains unmeasured; this is not online integration.

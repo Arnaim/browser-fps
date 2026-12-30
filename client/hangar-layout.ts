@@ -4,6 +4,7 @@ import { HANGAR_LAYOUT,HANGAR_ZONES,HANGAR_PARTITIONS,HANGAR_DOORS,HANGAR_HALF,H
 import { buildDockArt,paintDockFloor } from './dock-art.ts';
 import { buildWestArt,paintWestFloor } from './west-art.ts';
 import { buildEastArt,paintEastFloor } from './east-art.ts';
+import { addHangarPolish } from './hangar-polish.ts';
 const half=HANGAR_HALF,size=half*2;
 const uv=(v:number)=>(v+half)/size;
 function floorTexture(){
@@ -80,6 +81,7 @@ export function buildHangarLayout(scene:THREE.Scene):Environment{
   box(0,6.36,z,10*HANGAR_SCALE,.08,.16,'glow');
  }
  const disposeDock=buildDockArt(root,blockers),disposeWest=buildWestArt(root,blockers),disposeEast=buildEastArt(root,blockers);
+ addHangarPolish(root);
  // Broad ambient lighting, no shadow maps or post-processing.
  root.add(new THREE.HemisphereLight(0xd7ecff,0x4a4e55,2.7));
  const light=new THREE.DirectionalLight(0xffedca,1.8);light.position.set(-12,25,10);root.add(light);
