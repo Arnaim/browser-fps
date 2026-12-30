@@ -13,8 +13,19 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  await expect(page.locator('#position')).toContainText('Z 25.0');
  await page.screenshot({path:info.outputPath('arrival-hall.png')});
  await page.keyboard.down('KeyF');try{await expect.poll(async()=>Number(await page.locator('#score').textContent()),{timeout:10000}).toBeGreaterThan(0);}finally{await page.keyboard.up('KeyF');}
- // Enter an adjacent room via the south doorway; the zone name changes.
- await page.keyboard.down('KeyW');try{await expect.poll(async()=>Number((await page.locator('#position').textContent())?.match(/Z (-?[\d.]+)/)?.[1]??25),{intervals:[50,100,150],timeout:5000}).toBeLessThan(20.5);}finally{await page.keyboard.up('KeyW');}
- await page.keyboard.down('KeyD');try{await expect(page.locator('#layout-zone')).toHaveText('Crew quarters',{timeout:7000});}finally{await page.keyboard.up('KeyD');}
+ // Navigate to the center of the doorway using current HUD position. Stop
+ // key input between adjustments so a slow CI render cannot overshoot it.
+ const readZ=async()=>Number((await page.locator('#position').textContent())?.match(/Z (-?[\d.]+)/)?.[1]??25);
+ for(let i=0;i<12;i++){
+  const z=await readZ();if(Math.abs(z-18.75)<.65)break;
+  const key=z>18.75?'KeyW':'KeyS';await page.keyboard.down(key);
+  try{await page.waitForFunction(({forward})=>{const v=Number(document.getElementById('position')?.textContent?.match(/Z (-?[\d.]+)/)?.[1]??25);return forward?v<=19:v>=18.5;},{forward:z>18.75},{timeout:8000});}
+  finally{await page.keyboard.up(key);}
+ }
+ expect(Math.abs((await readZ())-18.75)).toBeLessThan(1.0);
+ await page.keyboard.down('KeyD');
+ try{await page.waitForFunction(()=>Number(document.getElementById('position')?.textContent?.match(/X (-?[\d.]+)/)?.[1]??0)>11.5,undefined,{timeout:12000});}
+ finally{await page.keyboard.up('KeyD');}
+ await expect(page.locator('#layout-zone')).toHaveText('Crew quarters');
  expect(errors).toEqual([]);
 });
