@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fittedModel } from './vendor.ts';
 import type { ArenaMap } from '../shared/maps.ts';
 type ColorTheme={sky:number;fog:number;floor:number;wall:number;cover:number;dark:number;panel:number;trim:number;warm:number;sun:number};
 const THEMES:Record<ArenaMap['id'],ColorTheme>={
@@ -87,6 +88,24 @@ export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
   for(const [i,b] of list.entries()){matrix.compose(new THREE.Vector3(b.x,b.y,b.z),q,new THREE.Vector3(b.w,b.h,b.d));mesh.setMatrixAt(i,matrix);}
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);
  }
+ const vendorRoot=new THREE.Group();root.add(vendorRoot);let disposed=false,loaded=0;root.userData.vendorProps=0;
+ const prop=async(path:Parameters<typeof fittedModel>[0],size:number,x:number,y:number,z:number,axis:'x'|'y'|'z'='y',yaw=0)=>{
+  try{const model=await fittedModel(path,size,axis,yaw);if(disposed)return;model.position.set(x,y,z);vendorRoot.add(model);root.userData.vendorProps=++loaded;}catch{/* Original map geometry remains playable. */}
+ };
+ // Set dressing sits on high inaccessible cover or outside arena bounds.
+ if(map.id==='hangar'){
+  void prop('kenney/cargo-craft.glb',3.4,-8,3.24,-6,'z',Math.PI/2);
+  void prop('kenney/barrel.glb',.65,8,3.24,-6);
+  void prop('kenney/barrel.glb',.65,8.65,3.24,-6);
+  void prop('kenney/generator.glb',.85,-8,2.54,7);
+  void prop('quaternius/roof-vent.glb',.7,0,2.54,-13);
+ }else{
+  void prop('kenney/satellite-dish.glb',1.9,0,4.24,0);
+  void prop('quaternius/solar-panel.glb',2.8,-24,5.6,-12,'x');
+  void prop('quaternius/solar-panel.glb',2.8,24,5.6,8,'x',Math.PI);
+  void prop('kenney/generator.glb',.9,-8,3.24,-7);
+  void prop('kenney/barrel.glb',.6,8,3.24,7);
+ }
  root.updateMatrixWorld(true);
- return {root,blockers,dispose(){scene.remove(root);const geos=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geos)g.dispose();for(const m of mats)m.dispose();floorMap.dispose();}};
+ return {root,blockers,dispose(){disposed=true;root.remove(vendorRoot);scene.remove(root);const geos=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geos)g.dispose();for(const m of mats)m.dispose();floorMap.dispose();}};
 }

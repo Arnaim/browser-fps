@@ -115,10 +115,11 @@ function boot(){
   if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
   const nextMap=arenaMap(snapshot?.map??mapSelect.value);
   if(nextMap.id!==selected.id){environment.dispose();selected=nextMap;environment=buildEnvironment(scene,selected);camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
-  viewport.dataset.map=selected.id;
+  viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.map=selected.id;
   const present=new Set<string>();
   for(const p of snapshot?.players??[]){if(p.id===room?.sessionId)continue;present.add(p.id);const a=avatar(p),g=a.model.group;g.visible=p.health>0;const pos=new THREE.Vector3(p.x,p.y,p.z);const distance=g.position.distanceTo(pos);if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));g.rotation.y=p.yaw;if(p.shots>a.shots)a.model.fire();a.shots=p.shots;a.model.animate(dt,Math.min(9,distance*15),p.grounded,p.pitch);}
   for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);avatars.delete(id);}
+  viewport.dataset.vendorAvatars=String([...avatars.values()].filter(a=>a.model.group.userData.vendor===true).length);
   if(self){const dest=new THREE.Vector3(self.x,self.y+EYE_HEIGHT,self.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
   camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0);
   hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);el('hitmarker').style.opacity=String(Math.min(1,hitTime*9));el('damageflash').style.opacity=String(Math.min(.7,damageTime*2));el('game').classList.toggle('aim',aiming);

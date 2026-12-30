@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fittedModel } from './vendor.ts';
 export class ViewModel {
  readonly scene=new THREE.Scene();
  readonly camera=new THREE.PerspectiveCamera(65,1,.02,10);
@@ -12,8 +13,9 @@ export class ViewModel {
   const sleeve=new THREE.MeshStandardMaterial({color:0x9aa9b5,roughness:.7,metalness:.15});
   const dark=new THREE.MeshStandardMaterial({color:0x101923,roughness:.8});
   const glow=new THREE.MeshBasicMaterial({color:0x60f5dc});
+  const fallback:THREE.Mesh[]=[];
   const box=(x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material)=>{
-   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);this.gun.add(mesh);return mesh;
+   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);this.gun.add(mesh);if(m!==glove&&m!==sleeve)fallback.push(mesh);return mesh;
   };
   // Stylized fictional energy carbine; original low-poly geometry.
   box(0,0,-.11,.19,.17,.48,metal);
@@ -36,11 +38,17 @@ export class ViewModel {
   box(-.17,-.20,-.19,.16,.16,.24,sleeve).rotation.z=-.42;
   box(0,.055,-.44,.095,.055,.15,dark);
 
-  const ring=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.095,8),metal);ring.rotation.x=Math.PI/2;ring.position.z=-.52;this.gun.add(ring);
+  const ring=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.095,8),metal);ring.rotation.x=Math.PI/2;ring.position.z=-.52;this.gun.add(ring);fallback.push(ring);
   this.flash=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),new THREE.MeshBasicMaterial({color:0xffed98,transparent:true,opacity:.9}));this.flash.position.z=-.60;this.flash.visible=false;this.gun.add(this.flash);
   this.scene.add(this.gun,new THREE.HemisphereLight(0xd6eeff,0x243044,2.2));
   const light=new THREE.DirectionalLight(0xffdfb0,2.0);light.position.set(-2,3,1);this.scene.add(light);
   this.gun.position.set(.30,-.24,-.56);
+  void fittedModel('quaternius/pulse-carbine.glb',.85,'z',Math.PI/2).then(model=>{
+   model.position.set(0,-.14,-.16);this.gun.add(model);
+   for(const mesh of fallback)mesh.visible=false;
+   document.documentElement.dataset.vendorWeapon='ready';
+  }).catch(()=>{document.documentElement.dataset.vendorWeapon='fallback';});
+
  }
  resize(aspect:number){this.camera.aspect=aspect;this.camera.updateProjectionMatrix();}
  fire(){this.recoil=Math.min(.12,this.recoil+.058);this.flashTime=.065;this.flash.visible=true;}

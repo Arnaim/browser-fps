@@ -159,7 +159,7 @@ function boot(){
   if(active){updateDrones(dt);if((fireHeld||keys.has('KeyF'))&&combat.health>0)shoot();}
   view.update(active?dt:0,moving,sprinting,aiming,combat.reload,combat.health>0);
   game.classList.toggle('aim',aiming);renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(view.scene,view.camera);
-  frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hud();viewport.dataset.map=map.id;viewport.dataset.ready='true';
+  frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hud();viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.map=map.id;viewport.dataset.ready='true';
  });
 }
 try{boot();}catch(error){console.error(error);start.disabled=true;message.textContent='Unable to initialize WebGL 2. Try a browser with hardware acceleration enabled.';}
