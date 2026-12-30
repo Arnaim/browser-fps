@@ -7,6 +7,9 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  await page.goto('/?map=hangar-layout');await expect(page.locator('#viewport')).toHaveAttribute('data-map','hangar-layout');
  await expect(page.locator('#viewport')).toHaveAttribute('data-visual-style','tactical-hangar');
  await expect(page.locator('#viewport')).toHaveAttribute('data-material-tiles','3');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-architecture-portals','10');
+ await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-architecture-parts'))).toBeGreaterThan(150);
+ await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-architecture-batches'))).toBeLessThanOrEqual(16);
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-art','ready');
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-ship','ready',{timeout:15000});
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-fixtures','10');

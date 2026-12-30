@@ -5,6 +5,7 @@ import { buildDockArt,paintDockFloor } from './dock-art.ts';
 import { buildWestArt,paintWestFloor } from './west-art.ts';
 import { buildEastArt,paintEastFloor } from './east-art.ts';
 import { addHangarPolish } from './hangar-polish.ts';
+import { addHangarArchitecture } from './tactical-architecture.ts';
 import { addTacticalHangarSurfaces,finishHangarFloor,hangarStructuralGeometry } from './hangar-surfaces.ts';
 const half=HANGAR_HALF,size=half*2;
 const uv=(v:number)=>(v+half)/size;
@@ -84,12 +85,13 @@ export function buildHangarLayout(scene:THREE.Scene):Environment{
  }
  const disposeDock=buildDockArt(root,blockers),disposeWest=buildWestArt(root,blockers),disposeEast=buildEastArt(root,blockers);
  addHangarPolish(root);
+ const disposeArchitecture=addHangarArchitecture(root);
  const disposeSurfaces=addTacticalHangarSurfaces(root,materials.wall,materials.roof);
  // Broad ambient lighting, no shadow maps or post-processing.
  root.add(new THREE.HemisphereLight(0xf0eee5,0x777a72,1.9));
  const light=new THREE.DirectionalLight(0xffefd7,1.55);light.position.set(-12,25,10);root.add(light);
  root.updateMatrixWorld(true);
- return {root,blockers,dispose(){disposeSurfaces();disposeEast();disposeWest();disposeDock();scene.remove(root);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geometries)g.dispose();for(const m of mats)m.dispose();tex.dispose();for(const t of signTextures)t.dispose();}};
+ return {root,blockers,dispose(){disposeArchitecture();disposeSurfaces();disposeEast();disposeWest();disposeDock();scene.remove(root);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geometries)g.dispose();for(const m of mats)m.dispose();tex.dispose();for(const t of signTextures)t.dispose();}};
 }
 export function drawLayoutMap(canvas:HTMLCanvasElement,x:number,z:number,yaw:number){
  const c=canvas.getContext('2d');if(!c)return;const n=canvas.width;c.clearRect(0,0,n,n);const px=(v:number)=>uv(v)*n;

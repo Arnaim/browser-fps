@@ -161,7 +161,7 @@ function boot(){
   if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
   const nextMap=arenaMap(snapshot?.map??mapSelect.value);
   if(nextMap.id!==selected.id){environment.dispose();selected=nextMap;environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
-  viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.visualStyle=String(environment.root.userData.visualStyle??'legacy');viewport.dataset.materialTiles=String(environment.root.userData.materialTiles??0);viewport.dataset.map=selected.id;viewport.dataset.hangarArt=String(environment.root.userData.polishParts??0);
+  viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.visualStyle=String(environment.root.userData.visualStyle??'legacy');viewport.dataset.materialTiles=String(environment.root.userData.materialTiles??0);viewport.dataset.architectureParts=String(environment.root.userData.architectureParts??0);viewport.dataset.architectureBatches=String(environment.root.userData.architectureBatches??0);viewport.dataset.architecturePortals=String(environment.root.userData.architecturePortals??0);viewport.dataset.map=selected.id;viewport.dataset.hangarArt=String(environment.root.userData.polishParts??0);
   radarTime+=dt;el('radar-panel').hidden=!active||!self;
   if(active&&self&&snapshot&&radarTime>=.125){radarTime=0;drawRadar(el<HTMLCanvasElement>('radar'),selected,snapshot,self);}
   const present=new Set<string>();
