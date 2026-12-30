@@ -23,7 +23,7 @@ class Pool{
   for(const p of this.slots){
    if(p.life<=0)continue;p.life=Math.max(0,p.life-dt);if(!p.life)continue;
    p.vy-=this.gravity*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
-   this.position.set([p.x,p.y,p.z],count*3);const fade=.45+.55*p.life/p.max;this.color.set([p.ink.r*fade,p.ink.g*fade,p.ink.b*fade],count*3);count++;
+   const at=count*3,fade=.45+.55*p.life/p.max;this.position[at]=p.x;this.position[at+1]=p.y;this.position[at+2]=p.z;this.color[at]=p.ink.r*fade;this.color[at+1]=p.ink.g*fade;this.color[at+2]=p.ink.b*fade;count++;
   }
   this.geometry.setDrawRange(0,count);this.geometry.attributes.position.needsUpdate=count>0;this.geometry.attributes.color.needsUpdate=count>0;this.points.visible=count>0;return count;
  }
@@ -33,6 +33,7 @@ type Mark={p:THREE.Vector3;n:THREE.Vector3;life:number;size:number};
 export class HitSparks{
  private sparks:Pool;private dust:Pool;private marks:THREE.InstancedMesh;
  private markSlots:Mark[];private markCursor=0;private serial=0;
+ private readonly markRotation=new THREE.Quaternion();private readonly markMatrix=new THREE.Matrix4();private readonly markScale=new THREE.Vector3();private readonly markForward=new THREE.Vector3(0,0,1);
  hits=0;impacts=0;particles=0;markCount=0;
  constructor(scene:THREE.Scene){
   this.sparks=new Pool(scene,MAX_SPARKS,.055,.92,3.1);this.dust=new Pool(scene,MAX_DUST,.16,.32,.24);
@@ -62,7 +63,7 @@ export class HitSparks{
  }
  update(dt:number){
   dt=Math.min(.12,Math.max(0,dt));this.particles=this.sparks.update(dt)+this.dust.update(dt);
-  const q=new THREE.Quaternion(),matrix=new THREE.Matrix4(),scale=new THREE.Vector3(),forward=new THREE.Vector3(0,0,1);let count=0;
+  const q=this.markRotation,matrix=this.markMatrix,scale=this.markScale,forward=this.markForward;let count=0;
   for(const m of this.markSlots){if(m.life<=0)continue;m.life=Math.max(0,m.life-dt);if(!m.life)continue;q.setFromUnitVectors(forward,m.n);scale.set(m.size,m.size,1);this.marks.setMatrixAt(count++,matrix.compose(m.p,q,scale));}
   this.marks.count=count;this.marks.instanceMatrix.needsUpdate=count>0;this.markCount=count;
  }
