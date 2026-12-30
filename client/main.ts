@@ -67,7 +67,7 @@ function boot() {
   const pad = new THREE.Mesh(new THREE.RingGeometry(1.4,1.5,40),materials.trim);
   pad.rotation.x=-Math.PI/2;pad.position.set(SPAWN.x,.02,SPAWN.z);scene.add(pad);
   function resize() {
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Number(quality.value)));
+    renderer.setPixelRatio(Number(quality.value));
     renderer.setSize(window.innerWidth,window.innerHeight);
     camera.aspect=window.innerWidth/window.innerHeight;
     camera.updateProjectionMatrix();
@@ -80,8 +80,7 @@ function boot() {
     active=true;menu.hidden=true;message.textContent='';
     if(typeof renderer.domElement.requestPointerLock==='function') {
       try {
-        const result=renderer.domElement.requestPointerLock();
-        if(result) void result.catch(()=>{message.textContent='Mouse capture unavailable. Use arrow keys to look.';});
+        void Promise.resolve(renderer.domElement.requestPointerLock()).catch(()=>{message.textContent='Mouse capture unavailable. Use arrow keys to look.';});
       } catch { message.textContent='Mouse capture unavailable. Use arrow keys to look.'; }
     }
   });
