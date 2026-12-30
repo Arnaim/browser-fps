@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Generated from checked asset bundle
 /public/assets/vendor/
+
+/public/third-party-notices.txt
+/test-results/

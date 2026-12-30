@@ -1,11 +1,11 @@
 # Credits and asset licensing
 
-## Shipped content — milestones 1–4
-Two themed arenas, original floor textures, modular environment props, training drones, original articulated multiplayer avatars, fictional energy carbine model, interface elements and synthesized audio cues are original procedural work for this project. Original procedural fallbacks are retained. The selected CC0 third-party artwork below is extracted from the verified asset bundle at build time. No third-party music or sound recordings are included. Project code is MIT licensed.
+## Shipped content — milestones 1–10
+Two themed arenas, original floor textures, modular environment props, training drones, original articulated multiplayer avatars, fictional energy-device models, interface elements, original provisional emblem, cosmetic themes and synthesized audio cues are original procedural work for this project. Original procedural fallbacks are retained. The selected CC0 third-party artwork below is extracted from the verified asset bundle at build time. No third-party music or sound recordings are included. Project code is MIT licensed.
 
 ## Runtime library
-- [Three.js](https://threejs.org/) — Three.js contributors (MIT). Distributed through npm; preserve package license notices when releasing.
-- [Colyseus](https://colyseus.io/) — Colyseus contributors (MIT); server core, WebSocket transport and client SDK. Preserve package license notices.
+- [Three.js](https://threejs.org/) — Three.js contributors (MIT). Distributed through npm; the release build includes collected [runtime package notices](https://arnaim.github.io/browser-fps/third-party-notices.txt).
+- [Colyseus](https://colyseus.io/) — Colyseus contributors (MIT); server core, WebSocket transport and client SDK. The release build includes collected runtime notices.
 - Development tools: TypeScript, Vite, Playwright, Node.js and type definitions, under their respective licenses.
 
 ## Imported models — CC0 1.0 Universal

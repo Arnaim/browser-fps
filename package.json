@@ -16,7 +16,7 @@
     "test:browser": "playwright test",
     "smoke:hosted": "node --experimental-strip-types scripts/smoke-hosted.ts",
     "predev": "node scripts/prepare-assets.mjs",
-    "prebuild": "node scripts/prepare-assets.mjs"
+    "prebuild": "node scripts/prepare-assets.mjs && node scripts/prepare-notices.mjs"
   },
   "dependencies": {
     "three": "~0.180.0",
