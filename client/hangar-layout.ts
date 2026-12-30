@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Environment } from './environment.ts';
-import { HANGAR_LAYOUT,HANGAR_ZONES,HANGAR_PARTITIONS,HANGAR_COVER,HANGAR_DOORS,HANGAR_HALF,layoutZone } from '../shared/hangar-layout.ts';
+import { HANGAR_LAYOUT,HANGAR_ZONES,HANGAR_PARTITIONS,HANGAR_COVER,HANGAR_DOORS,HANGAR_HALF,HANGAR_SCALE,HANGAR_WING_EDGE,layoutZone } from '../shared/hangar-layout.ts';
 const half=HANGAR_HALF,size=half*2;
 const uv=(v:number)=>(v+half)/size;
 function floorTexture(){
@@ -12,7 +12,7 @@ function floorTexture(){
   ctx.font='bold 23px sans-serif';ctx.fillStyle='#e7edf4';ctx.textAlign='center';ctx.fillText(zone.short,x+w/2,y+h*.75);
  }
  ctx.strokeStyle='rgba(20,28,38,.35)';ctx.lineWidth=1;
- for(let i=0;i<=1024;i+=1024/24){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,1024);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(1024,i);ctx.stroke();}
+ for(let i=0;i<=1024;i+=1024/30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,1024);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(1024,i);ctx.stroke();}
  for(const door of HANGAR_DOORS){
   ctx.save();ctx.translate(uv(door.x)*1024,uv(door.z)*1024);if(door.axis==='x')ctx.rotate(Math.PI/2);
   ctx.fillStyle='#edc965';ctx.fillRect(-door.width/size*512,-5,door.width/size*1024,10);ctx.restore();
@@ -43,7 +43,7 @@ export function buildHangarLayout(scene:THREE.Scene):Environment{
   box(s*(half-.02),.12,0,.03,.24,size,'edge');
   box(0,.12,s*(half-.02),size,.24,.03,'edge');
   // Lower ceilings over side rooms give a distinct interior silhouette.
-  box(s*16.25,4.86,0,15.5,.26,size,'roof',true);
+  box(s*(HANGAR_HALF+HANGAR_WING_EDGE)/2,4.86,0,HANGAR_HALF-HANGAR_WING_EDGE,.26,size,'roof',true);
  }
  for(const o of HANGAR_PARTITIONS)box(o.x,o.height/2,o.z,o.width,o.height,o.depth,'wall',true);
  for(const o of HANGAR_COVER){
@@ -71,10 +71,10 @@ export function buildHangarLayout(scene:THREE.Scene):Environment{
   }
  }
  // Taller central hall: exposed trusses, not an uninterrupted flat roof.
- box(0,7.12,0,17.4,.25,size,'roof',true);
- for(const z of [-20,-10,0,10,20]){
-  box(0,6.63,z,17.4,.45,.44,'edge',true);
-  box(0,6.36,z,10,.08,.16,'glow');
+ box(0,7.12,0,HANGAR_WING_EDGE*2+.4,.25,size,'roof',true);
+ for(const z of [-20,-10,0,10,20].map(z=>z*HANGAR_SCALE)){
+  box(0,6.63,z,HANGAR_WING_EDGE*2+.4,.45,.44,'edge',true);
+  box(0,6.36,z,10*HANGAR_SCALE,.08,.16,'glow');
  }
  // Broad ambient lighting, no shadow maps or post-processing.
  root.add(new THREE.HemisphereLight(0xd7ecff,0x4a4e55,2.7));
