@@ -4,9 +4,9 @@
 
 Original free-to-play browser arena FPS in development. Temporary project name. No accounts or paid assets planned.
 
-## Milestone 3 — multiplayer alpha (v0.3.0)
+## Milestone 4 — themed arenas (v0.4.0)
 
-Offline training is preserved. The online arena adds Colyseus public matchmaking, invite-code rooms, guest names, server-owned movement, jumping, firing, ammo, health, eliminations, respawns, scoreboards, smoothed snapshots, ping and a short reconnect window. Up to eight players per room and four rooms per process (configuration limits, NOT measured capacity). No rounds, ranked mode, bots online, persistent accounts, client prediction or lag compensation yet. Visuals are procedural and temporary.
+Offline training is preserved. The online arena adds Colyseus public matchmaking, invite-code rooms, guest names, server-owned movement, jumping, firing, ammo, health, eliminations, respawns, scoreboards, smoothed snapshots, ping and a short reconnect window. Up to eight players per room and four rooms per process (configuration limits, NOT measured capacity). No rounds, ranked mode, bots online, persistent accounts, client prediction or lag compensation yet. Choose Orbital Hangar or Crimson Relay for offline training, public matchmaking or private rooms. The server selects the authoritative map on room creation and sends its ID to all participants. Both maps share collision, spawn and hit-occlusion rules with the client. Original textured floors, modular wall panels, lighting, overhead structures, articulated armored avatars and an enhanced carbine are included. Third-party models remain pending.
 
 ### Local test
 
@@ -21,7 +21,7 @@ Open the Vite URL. Select Online Multiplayer, leave the local server URL as http
 
 ### Deploy the free backend on Render
 
-The frontend remains on GitHub Pages. The included render.yaml describes a **free** Node Web Service in Singapore with /health and no database. In Render Dashboard, create a Blueprint from this GitHub repository on main, verify the Free plan, and apply. Alternatively choose New Web Service and set region Singapore, runtime Node, build command npm install --omit=dev, start command npm run server, health path /health and NODE_VERSION=24. Do not select paid resources. Copy the assigned HTTPS service URL into the online lobby's Server URL field. The public client intentionally has no default production endpoint until the actual service is verified. Share the invite link, which includes the server URL and room code. The free service may sleep; join again if the cold start causes a timeout. Never expose credentials; no secret key is required. Free-tier limits and actual concurrent-player performance must be tested. Rooms and scores are ephemeral.
+The frontend remains on GitHub Pages. The included render.yaml describes a **free** Node Web Service in Singapore with /health and no database. In Render Dashboard, create a Blueprint from this GitHub repository on main, verify the Free plan, and apply. Alternatively choose New Web Service and set region Singapore, runtime Node, build command npm install --omit=dev, start command npm run server, health path /health and NODE_VERSION=24. Do not select paid resources. Copy the assigned HTTPS service URL into the online lobby's Server URL field. The public client defaults to https://arnaim-browser-fps-server.onrender.com. Local development defaults to localhost:2567. Share the invite link, which includes the server URL and room code. The free service may sleep; join again if the cold start causes a timeout. Never expose credentials; no secret key is required. Free-tier limits and actual concurrent-player performance must be tested. Rooms and scores are ephemeral.
 
 ### Verification
 
@@ -34,4 +34,4 @@ npm run test:browser
 Checks cover controller/combat math, malformed input, cover occlusion, live multi-client server integration, offline browser gameplay, and independent browser sessions joining a local backend. GitHub Pages only publishes the static production build after the test workflow passes. A lockfile still needs to be generated and committed for reproducibility.
 
 ### Credits
-[Credits](CREDITS.md) and [roadmap](docs/ROADMAP.md). Original arena, avatars, carbine and synthesized cues; Three.js and Colyseus open-source dependencies. Licensed Quaternius/Kenney artwork has not been imported. MIT project code; third-party assets retain their licenses.
+[Credits](CREDITS.md) and [roadmap](docs/ROADMAP.md). Original arena, avatars, carbine and synthesized cues; Three.js and Colyseus open-source dependencies. Licensed Quaternius/Kenney artwork has not been imported: the original Kenney archive request failed (HTTP 403 on the CI runner). No unverified assets are distributed. MIT project code; third-party assets retain their licenses.

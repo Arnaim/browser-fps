@@ -5,7 +5,7 @@ const suit=new THREE.MeshStandardMaterial({color:0x263747,roughness:.8});
 const plates=new THREE.MeshStandardMaterial({color:0x9bb3c2,metalness:.32,roughness:.6});
 const visor=new THREE.MeshBasicMaterial({color:0x75efe8});
 const cube=new THREE.BoxGeometry(1,1,1),helmet=new THREE.SphereGeometry(.245,10,8);
-function part(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,mat:THREE.Material,geo= cube){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
+function part(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,mat:THREE.Material,geo:THREE.BufferGeometry=cube){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
 export class Avatar{
  readonly group=new THREE.Group();private arms:THREE.Group[]=[];private legs:THREE.Group[]=[];private phase=0;private flashTime=0;private flash:THREE.Mesh;
  constructor(){
