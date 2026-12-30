@@ -57,15 +57,16 @@ function serverUrl():string{
  if(u.protocol!=='https:'&&u.protocol!=='wss:'&&!(location.protocol!=='https:'&&['localhost','127.0.0.1'].includes(u.hostname)&&['http:','ws:'].includes(u.protocol)))throw new Error('Use a secure HTTPS server URL (HTTP allowed only for local testing).');
  return u.origin;
 }
+function setLoadoutLocked(locked:boolean){for(const id of ['operatorselect','weaponselect','secondaryselect'])el<HTMLSelectElement>(id).disabled=locked;el('loadout-lock').hidden=!locked;}
 function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disabled=b||!canRender;}
 function neutral(){return {...idleInput(),yaw,pitch};}
 function send(input:Input){try{if(!room)return;const move={...input,slot:desiredSlot,sequence:++sequence};room.send('input',move);if(self&&snapshot?.round.phase==='playing'){pending.push({sequence,input});pending=pending.slice(-MAX_PENDING);predicted=reconcile(self,pending,self.ack,arenaMap(snapshot.map)).position;}}catch{/* closed socket */}}
 let touch:ReturnType<typeof makeTouchControls>|undefined;
 function pause(){el('game').classList.remove('scoreboard-expanded');active=false;audio.setAmbience();localSteps.reset();touch?.show(false);keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
-function disconnectUI(text:string,offerReconnect:boolean){el('radar-panel').hidden=true;pause();room=undefined;snapshot=undefined;self=undefined;pending=[];predicted=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('match-banner').hidden=true;el('human-count').textContent='0 HUMAN · 0 CPU';el('roomid').textContent='—';el('players').replaceChildren();syncLobbyRows([],'Waiting for players');delete el('players').dataset.signature;el('death').hidden=true;}
+function disconnectUI(text:string,offerReconnect:boolean){el('radar-panel').hidden=true;pause();room=undefined;snapshot=undefined;self=undefined;pending=[];predicted=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;setLoadoutLocked(false);rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('match-banner').hidden=true;el('human-count').textContent='0 HUMAN · 0 CPU';el('roomid').textContent='—';el('players').replaceChildren();syncLobbyRows([],'Waiting for players');delete el('players').dataset.signature;el('death').hidden=true;}
 function attach(next:Room){
  room=next;token=next.reconnectionToken;intentional=false;self=undefined;snapshot=undefined;pending=[];predicted=undefined;lastSnapshot=performance.now();latency=0;lastPing=0;lastSend=0;
- joinform.hidden=true;joined.hidden=false;rejoinbox.hidden=true;menu.hidden=false;el('sharecode').textContent=next.roomId;el('roomid').textContent=next.roomId;message.textContent='Connected. Enter the arena when ready.';
+ joinform.hidden=true;joined.hidden=false;setLoadoutLocked(true);rejoinbox.hidden=true;menu.hidden=false;el('sharecode').textContent=next.roomId;el('roomid').textContent=next.roomId;message.textContent='Connected. Enter the arena when ready.';
  next.onMessage('snapshot',(s:Snapshot)=>{
   if(room!==next)return;
   const p=s.players.find(p=>p.id===next.sessionId);if(!p)return;
