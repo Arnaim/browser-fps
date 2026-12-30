@@ -61,3 +61,8 @@ test('public CPU fill yields to humans and lobby-warmup pauses without humans',(
 });
 
 test('team slot assignment prefers the underrepresented side and balances CPU removal',()=>{const members=[{slot:0,bot:false,team:'cyan' as const},{slot:2,bot:true,team:'cyan' as const},{slot:7,bot:true,team:'amber' as const}];assert.equal(chooseOpenSlot('team',members,8),1);assert.equal(chooseBotToRemove('team',members),2);assert.equal(chooseOpenSlot('team',members,8,true)%2,1);});
+
+import {botInput,newBotBrain} from '../server/bots.ts';
+import {MAPS} from '../shared/maps.ts';
+import {spawnController,stepController,canStandAt} from '../shared/controller.ts';
+test('CPU patrol stays in the shared virtual arena and makes meaningful progress',()=>{const map=MAPS.hangar;const origin=spawnController(map),brain=newBotBrain(0);let p=origin;for(let tick=0;tick<240;tick++){const input=botInput(brain,{id:'bot',slot:0,team:'none',position:p,health:100,weapon:'pulse',ammo:24,reserve:96},[],map,tick);p=stepController(p,input,1/30,map);assert.ok(canStandAt(p.x,p.y,p.z,map));assert.equal(input.fire,false);}assert.ok(Math.hypot(p.x-origin.x,p.z-origin.z)>2);});
