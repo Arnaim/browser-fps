@@ -6,7 +6,7 @@ import { stepController } from '../shared/controller.ts';
 import type { Controller } from '../shared/controller.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage } from '../shared/training.ts';
 import type { CombatState } from '../shared/training.ts';
-type Member={id:string;name:string;slot:number;position:Controller;input:Input;combat:CombatState;yaw:number;pitch:number;kills:number;deaths:number;hits:number;connected:boolean;lastInput:number;windowStart:number;messages:number;jumpQueued:boolean;client:Client};
+type Member={id:string;name:string;slot:number;position:Controller;input:Input;combat:CombatState;yaw:number;pitch:number;kills:number;deaths:number;hits:number;connected:boolean;lastInput:number;lastPing:number;windowStart:number;messages:number;jumpQueued:boolean;client:Client};
 let liveRooms=0;
 export class ArenaRoom extends Room {
  maxClients=MAX_PLAYERS;
@@ -24,14 +24,14 @@ export class ArenaRoom extends Room {
    if(input.jump&&!p.input.jump)p.jumpQueued=true;
    p.input=input;p.lastInput=now;
   });
-  this.onMessage('ping',(client,data:unknown)=>{if(typeof data==='number'&&Number.isFinite(data))client.send('pong',data);});
+  this.onMessage('ping',(client,data:unknown)=>{const p=this.members.get(client.sessionId),now=Date.now();if(p&&p.connected&&now-p.lastPing>=500&&typeof data==='number'&&Number.isFinite(data)){p.lastPing=now;client.send('pong',data);}});
   this.setSimulationInterval(()=>this.simulate(),1000/TICK_RATE);
  }
  onJoin(client:Client,options:{name?:unknown;protocol?:unknown}){
   if(options?.protocol!==NET_PROTOCOL)throw new Error('Incompatible game version. Refresh the game.');
   const used=new Set([...this.members.values()].map(p=>p.slot));let slot=0;while(used.has(slot))slot++;
   const spawn=arenaSpawn(slot);
-  this.members.set(client.sessionId,{id:client.sessionId,name:guestName(options.name),slot,position:spawn.position,yaw:spawn.yaw,pitch:0,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(),kills:0,deaths:0,hits:0,connected:true,lastInput:0,windowStart:0,messages:0,jumpQueued:false,client});
+  this.members.set(client.sessionId,{id:client.sessionId,name:guestName(options.name),slot,position:spawn.position,yaw:spawn.yaw,pitch:0,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(),kills:0,deaths:0,hits:0,connected:true,lastInput:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false,client});
  }
  async onLeave(client:Client,consented:boolean){
   const p=this.members.get(client.sessionId);if(!p)return;

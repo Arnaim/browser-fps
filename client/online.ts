@@ -15,7 +15,7 @@ const quality=el<HTMLSelectElement>('quality'),sensitivity=el<HTMLInputElement>(
 const buttons=['quick','private','join','reconnect'].map(id=>el<HTMLButtonElement>(id));
 const keys=new Set<string>(),allowed=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','KeyF','KeyQ','KeyR']);
 let room:Room|undefined,client:Client|undefined,token='',snapshot:Snapshot|undefined,self:PlayerSnapshot|undefined;
-let active=false,connecting=false,fire=false,aim=false,yaw=0,pitch=0,intentional=false,canRender=true,latency=0,hitTime=0,damageTime=0,lastPing=0,lastSend=0,lastSnapshot=0;
+let active=false,connecting=false,fire=false,aim=false,jumpPulse=false,reloadPulse=false,yaw=0,pitch=0,intentional=false,canRender=true,latency=0,hitTime=0,damageTime=0,lastPing=0,lastSend=0,lastSnapshot=0;
 const audio=new GameAudio();
 const params=new URLSearchParams(location.search);
 try{endpoint.value=params.get('server')||localStorage.getItem('fps-server')||import.meta.env.VITE_GAME_SERVER_URL||(['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':'');nickname.value=localStorage.getItem('fps-guest')||'';}catch{endpoint.value=params.get('server')||'';}
@@ -29,7 +29,7 @@ function serverUrl():string{
 function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disabled=b||!canRender;}
 function neutral(){return {...idleInput(),yaw,pitch};}
 function send(input:Input){try{room?.send('input',input);}catch{/* closed socket */}}
-function pause(){active=false;keys.clear();fire=false;aim=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
+function pause(){active=false;keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
 function disconnectUI(text:string,offerReconnect:boolean){pause();room=undefined;snapshot=undefined;self=undefined;joined.hidden=true;joinform.hidden=false;rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('roomid').textContent='—';el('players').replaceChildren();el('death').hidden=true;}
 function attach(next:Room){
  room=next;token=next.reconnectionToken;intentional=false;self=undefined;snapshot=undefined;lastSnapshot=performance.now();latency=0;lastPing=0;lastSend=0;
@@ -40,8 +40,8 @@ function attach(next:Room){
   if(!self||(self.health<=0&&p.health>0)){yaw=p.yaw;pitch=p.pitch;}
   if(self&&p.shots>self.shots){audio.play('shot');view?.fire();}
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
-  if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('ready');
-  if(self&&p.reload>0&&self.reload===0&&p.ammo>self.ammo)audio.play('ready');
+  if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
+  if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
   self=p;snapshot=s;lastSnapshot=performance.now();updateHud(s,p);
  });
  next.onMessage('hit',(event:{killed:boolean})=>{hitTime=.2;audio.play(event.killed?'kill':'hit');});
@@ -97,7 +97,7 @@ function boot(){
  el('enter').addEventListener('click',()=>{if(!room||!self){message.textContent='Waiting for the first server update.';return;}active=true;menu.hidden=true;audio.setVolume(Number(volume.value));audio.enable();try{if(renderer.domElement.requestPointerLock)void Promise.resolve(renderer.domElement.requestPointerLock()).catch(()=>{});}catch{}});
  document.addEventListener('pointerlockchange',()=>{if(active&&!document.pointerLockElement)pause();});
  document.addEventListener('mousemove',e=>{if(!active||document.pointerLockElement!==renderer.domElement)return;const s=Number(sensitivity.value)*(aim||keys.has('KeyQ')?.65:1);yaw-=e.movementX*s;pitch=THREE.MathUtils.clamp(pitch-e.movementY*s,-1.45,1.45);});
- window.addEventListener('keydown',e=>{if(e.code==='Escape'&&active){pause();return;}if(active&&allowed.has(e.code)){e.preventDefault();keys.add(e.code);}});
+ window.addEventListener('keydown',e=>{if(e.code==='Escape'&&active){pause();return;}if(active&&allowed.has(e.code)){e.preventDefault();keys.add(e.code);if(!e.repeat){if(e.code==='Space')jumpPulse=true;if(e.code==='KeyR')reloadPulse=true;}}});
  window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{if(active)pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)pause();});
  renderer.domElement.addEventListener('mousedown',e=>{if(!active)return;e.preventDefault();if(e.button===0)fire=true;if(e.button===2)aim=true;});renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());window.addEventListener('mouseup',e=>{if(e.button===0)fire=false;if(e.button===2)aim=false;});
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();canRender=false;pause();setBusy(false);el<HTMLButtonElement>('enter').disabled=true;message.textContent='Graphics context lost. Refresh to restart.';renderer.setAnimationLoop(null);});
@@ -109,7 +109,7 @@ function boot(){
    f=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));aiming=aim||keys.has('KeyQ');sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&f>0&&!aiming;
    yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*1.7;pitch=THREE.MathUtils.clamp(pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.4,-1.45,1.45);yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
   }
-  if(room&&now-lastSend>=1000/30){lastSend=now;send(active&&self&&self.health>0?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:keys.has('Space'),fire:fire||keys.has('KeyF'),reload:keys.has('KeyR')}:neutral());}
+  if(room&&self&&now-lastSend>=1000/30){lastSend=now;send(active&&self.health>0?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:jumpPulse||keys.has('Space'),fire:fire||keys.has('KeyF'),reload:reloadPulse||keys.has('KeyR')}:neutral());jumpPulse=false;reloadPulse=false;}
   if(room&&now-lastPing>=2000){lastPing=now;try{room.send('ping',performance.now());}catch{}}
   if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
   const present=new Set<string>();
