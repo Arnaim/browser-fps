@@ -31,3 +31,9 @@ test('private team room adds identified CPU participants',async({page})=>{
  test.setTimeout(60000);await page.goto('/online.html?map=relay');await page.locator('#endpoint').fill('http://127.0.0.1:2567');await page.locator('#mode').selectOption('team');await page.locator('#bots').selectOption('2');await page.locator('#nickname').fill('TeamHost');await page.getByRole('button',{name:'Create invite room'}).click();
  await expect(page.locator('#count')).toHaveText('3 / 8');await expect(page.locator('#matchmode')).toHaveText('TEAM MATCH');await expect(page.locator('#players')).toContainText('[BOT]');await expect(page.locator('#roundinfo')).toContainText('CYAN');await page.getByRole('button',{name:'Leave room'}).click();
 });
+
+test('lobby directory lists only public rooms and supports joining',async({browser})=>{
+ test.setTimeout(60000);const [a,b]=await Promise.all([browser.newContext(),browser.newContext()]);
+ try{const pa=await a.newPage(),pb=await b.newPage();for(const p of [pa,pb]){await p.goto('/online.html?map=relay');await p.locator('#endpoint').fill('http://127.0.0.1:2567');}
+ await pa.getByRole('button',{name:'Quick play'}).click();await expect(pa.locator('#count')).toHaveText('1 / 8');await pb.getByRole('button',{name:'Refresh',exact:true}).click();await expect(pb.locator('#roomlist')).toContainText('Crimson Relay');await pb.locator('#roomlist button').filter({hasText:'Crimson Relay'}).first().click();await expect(pa.locator('#count')).toHaveText('2 / 8');await expect(pb.locator('#count')).toHaveText('2 / 8');await pa.getByRole('button',{name:'Leave room'}).click();await pb.getByRole('button',{name:'Leave room'}).click();}finally{await a.close();await b.close();}
+});

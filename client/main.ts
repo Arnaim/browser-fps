@@ -8,6 +8,7 @@ import { spawnController,stepController } from '../shared/controller.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage,TARGET_HEALTH,TARGET_RESPAWN } from '../shared/training.ts';
 import {weaponProfile,weaponId} from '../shared/weapons.ts';
 import {HitSparks} from './effects.ts';
+import {bindPreferences} from './preferences.ts';
 import { GameAudio } from './audio.ts';
 import { ViewModel } from './viewmodel.ts';
 import './style.css';
@@ -34,7 +35,8 @@ function boot(){
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
  const scene=new THREE.Scene();const sparks=new HitSparks(scene);
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';
- const view=new ViewModel();const weaponSelect=el<HTMLSelectElement>('weaponselect');
+ const view=new ViewModel();const weaponSelect=el<HTMLSelectElement>('weaponselect'),reduced=el<HTMLInputElement>('reducedmotion');
+ reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('training',[quality,sensitivity,volume,threats,weaponSelect,reduced]);combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);
  weaponSelect.addEventListener('change',()=>{combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);resetTraining();});
  const detailedHangar=map.id==='hangar';
  const environment=detailedHangar?buildHangarLayout(scene):buildEnvironment(scene,map),blockers=environment.blockers;
@@ -138,7 +140,7 @@ function boot(){
   scoreEl.textContent=String(score);accuracy.textContent=(combat.shots?Math.round(hits/combat.shots*100):0)+'% accuracy';
   weaponstate.textContent=combat.health<=0?'OFFLINE':combat.reload>0?'RECHARGING':combat.ammo===0?'EMPTY':'READY';
   death.hidden=combat.health>0;respawn.textContent='Respawning in '+Math.max(0,combat.respawn).toFixed(1)+' s';
-  hitmarker.style.opacity=String(Math.min(1,hitTime*9));damageflash.style.opacity=String(Math.min(.7,damageTime*2));
+  hitmarker.style.opacity=String(Math.min(1,hitTime*9));damageflash.style.opacity=String(reduced.checked?Math.min(.25,damageTime):Math.min(.7,damageTime*2));
   if(noticeTime<=0)notice.textContent='';
   position.textContent='X '+player.x.toFixed(1)+' / Z '+player.z.toFixed(1)+' / Y '+player.y.toFixed(1);
  }
@@ -166,7 +168,7 @@ function boot(){
   camera.position.set(player.x,player.y+EYE_HEIGHT,player.z);camera.rotation.set(pitch,yaw,0);
   const targetFov=aiming?58:sprinting?81:75;camera.fov=THREE.MathUtils.lerp(camera.fov,targetFov,Math.min(1,dt*12));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   if(active){updateDrones(dt);if((fireHeld||keys.has('KeyF'))&&combat.health>0)shoot();}
-  sparks.update(dt);view.update(active?dt:0,moving,sprinting,aiming,combat.reload,combat.health>0);
+  sparks.update(dt);view.update(active?dt:0,!reduced.checked&&moving,sprinting,aiming,combat.reload,combat.health>0);
   game.classList.toggle('aim',aiming);renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(view.scene,view.camera);
   frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hudElapsed+=rawDt;if(hudElapsed>=.065){hudElapsed=0;hud();}viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);if(detailedHangar){viewport.dataset.dockArt=String(environment.root.userData.dockArt??'');viewport.dataset.dockShip=String(environment.root.userData.dockShip??'');viewport.dataset.dockFixtures=String(environment.root.userData.dockFixtures??0);viewport.dataset.westArt=String(environment.root.userData.westArt??'');viewport.dataset.westFixtures=String(environment.root.userData.westFixtures??0);viewport.dataset.westProps=String(environment.root.userData.westProps??0);viewport.dataset.eastArt=String(environment.root.userData.eastArt??'');viewport.dataset.eastFixtures=String(environment.root.userData.eastFixtures??0);viewport.dataset.eastProps=String(environment.root.userData.eastProps??0);viewport.dataset.polishParts=String(environment.root.userData.polishParts??0);viewport.dataset.polishBatches=String(environment.root.userData.polishBatches??0);}viewport.dataset.relayFixtures=String(environment.root.userData.relayFixtures??0);viewport.dataset.map=layoutPreview?HANGAR_PREVIEW_KEY:map.id;viewport.dataset.ready='true';
   if(detailedHangar){layoutMapTimer+=dt;if(layoutMapTimer>=.1){layoutMapTimer=0;drawLayoutMap(layoutMap,player.x,player.z,yaw);layoutZone.textContent=currentLayoutZone(player.x,player.z).name;}}

@@ -13,6 +13,10 @@ import { freshCombat,beginReload,tryFire,tickCombat,damage } from '../shared/tra
 import type { CombatState } from '../shared/training.ts';
 type Member={id:string;name:string;slot:number;team:Team;bot:boolean;position:Controller;input:Input;combat:CombatState;yaw:number;pitch:number;kills:number;deaths:number;hits:number;connected:boolean;lastInput:number;lastPing:number;windowStart:number;messages:number;jumpQueued:boolean;client?:Client};
 let liveRooms=0;
+type PublicRoomSummary={id:string;map:string;mode:string;players:number;maxPlayers:number;phase:string};
+const publicRooms=new Map<string,()=>PublicRoomSummary>();
+export function listPublicRooms(){return [...publicRooms.values()].map(read=>read()).filter(r=>r.players>0);}
+
 export class ArenaRoom extends Room {
  maxClients=MAX_PLAYERS;
  private members=new Map<string,Member>();
@@ -24,6 +28,7 @@ export class ArenaRoom extends Room {
   if(liveRooms>=MAX_ROOMS)throw new Error('Free server is at room capacity. Try again later.');
   liveRooms++;this.counted=true;
   if(this.roomName==='invite')await this.setPrivate(true);
+  else publicRooms.set(this.roomId,()=>({id:this.roomId,map:this.map.id,mode:this.round.mode,players:[...this.members.values()].filter(p=>p.connected&&!p.bot).length,maxPlayers:MAX_PLAYERS,phase:this.round.phase}));
   this.onMessage('input',(client,data:unknown)=>{
    const p=this.members.get(client.sessionId);if(!p||!p.connected)return;
    const now=Date.now();if(now-p.windowStart>=1000){p.windowStart=now;p.messages=0;}
@@ -50,7 +55,7 @@ export class ArenaRoom extends Room {
   }
   this.members.delete(client.sessionId);this.syncBots();
  }
- onDispose(){if(this.counted){liveRooms=Math.max(0,liveRooms-1);this.counted=false;}this.members.clear();}
+ onDispose(){publicRooms.delete(this.roomId);if(this.counted){liveRooms=Math.max(0,liveRooms-1);this.counted=false;}this.members.clear();}
  private syncBots(){
   const humans=[...this.members.values()].filter(p=>!p.bot).length;
   const desired=humans>0?Math.min(this.botCount,MAX_PLAYERS-humans):0;
