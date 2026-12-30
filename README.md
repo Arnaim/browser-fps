@@ -1,6 +1,6 @@
 # Browser FPS
 
-Visual upgrade pilot: [tactical art direction and Crimson Relay compound](docs/TACTICAL_VISUALS.md). Grounded industrial surfaces and lighting, with the existing shared map geometry preserved.
+Tactical visuals V1: [grounded industrial art direction for both maps](docs/TACTICAL_VISUALS.md). Textured surfaces, practical lighting and baked ambient shadows with existing shared map geometry preserved.
 
 **Version 1.1.0 — arena architecture:** [design and implementation](docs/GAME_ARCHITECTURE.md). Four selectable operators, eight fictional energy devices with separate primary/sidearm slots, three fire modes, server-owned match lifecycle and a public PvP-first experience. CPU participants fill matches to four only when a connected human exists, yield to incoming humans and stop when the last human disconnects. Private CPU practice is optional. Original operator portraits and animated models, ally-only minimap, adaptive rendering, local career statistics and cosmetic unlocks complete the candidate. Protocol 11 requires matching client and server; see the [release checklist](docs/RELEASE.md).
 
