@@ -1,31 +1,29 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#101827" />
-  <title>Browser FPS | Development Arena</title>
-</head>
-<body>
-  <main id="game" aria-label="First-person test arena">
-    <div id="viewport"></div>
-    <header class="topbar"><div><span class="brand">BROWSER<span class="accent"> / </span>FPS</span><span class="tag"> DEVELOPMENT BUILD 01</span></div><span id="fps" class="mono">-- FPS</span></header>
-    <div id="crosshair" aria-hidden="true"></div>
-    <div class="bottom"><span class="tag">OFFLINE · TEST ARENA</span><span id="position" class="mono">X 0.0 / Z 0.0</span></div>
-    <section id="menu" class="menu" aria-label="Game menu">
-      <div class="panel">
-        <p class="eyebrow">SECTOR 01 / SYSTEMS CHECK</p>
-        <h1>Development<br>arena<span class="accent">.</span></h1>
-        <p class="sub">Explore a lightweight 3D test environment. This build verifies the rendering, camera and movement foundation.</p>
-        <button id="start" type="button">Enter test arena <span aria-hidden="true">→</span></button>
-        <div class="controls"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Look</span><span><kbd>ESC</kbd> Pause</span><span>Mouse look when captured</span></div>
-        <label class="setting"><span>Look sensitivity</span><input id="sensitivity" type="range" min="0.0008" max="0.005" step="0.0002" value="0.0022"></label>
-        <label class="setting"><span>Render scale</span><select id="quality"><option value="0.75">Low</option><option value="1" selected>Balanced</option><option value="1.5">High</option></select></label>
-        <p id="message" role="status" aria-live="polite"></p>
-        <footer>Milestone 1 · Original prototype geometry · Multiplayer coming later</footer>
-      </div>
-    </section>
-  </main>
-  <script type="module" src="/client/main.ts"></script>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#101827">
+<title>Browser FPS | Training Arena</title></head>
+<body><main id="game" aria-label="First-person training arena">
+<div id="viewport"></div>
+<header class="topbar"><div><span class="brand">BROWSER<span class="accent"> / </span>FPS</span><span class="tag"> DEVELOPMENT BUILD 02</span></div><span id="fps" class="mono">-- FPS</span></header>
+<div id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="hitmarker" aria-hidden="true">×</div><div id="damageflash" aria-hidden="true"></div>
+<div class="score"><span class="tag">TRAINING SCORE</span><strong id="score">0</strong><small id="accuracy">0% accuracy</small></div>
+<div id="notice" class="notice" role="status"></div>
+<div id="death" class="death" hidden><strong>SIMULATION RESET</strong><span id="respawn">Respawning…</span></div>
+<div class="combat-hud">
+ <div class="hudblock health"><span class="tag">SHIELD / HEALTH</span><strong id="health">100</strong><div class="meter"><i id="healthbar"></i></div></div>
+ <div class="hudblock weapon"><span class="tag">PULSE CARBINE</span><div><strong id="ammo">24</strong><span class="reserve"> / <span id="reserve">96</span></span></div><small id="weaponstate">READY</small></div>
+</div>
+<div class="bottom"><span class="tag">OFFLINE · TRAINING ARENA</span><span id="position" class="mono">X 0.0 / Z 12.0 / Y 0.0</span></div>
+<section id="menu" class="menu" aria-label="Game menu"><div class="panel">
+<p class="eyebrow">SECTOR 01 / COMBAT SYSTEMS CHECK</p><h1>Training<br>arena<span class="accent">.</span></h1>
+<p class="sub">Test the pulse carbine against holographic training drones. Learn the movement and combat controls before online play arrives.</p>
+<button id="start" type="button">Enter training arena <span aria-hidden="true">→</span></button>
+<div class="controls"><span><kbd>WASD</kbd> Move</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>R</kbd> Reload</span><span>Left click / <kbd>F</kbd> Fire</span><span>Right click / <kbd>Q</kbd> Aim</span><span>Mouse / arrows Look</span><span><kbd>ESC</kbd> Pause · <kbd>K</kbd> Reset</span></div>
+<label class="setting"><span>Look sensitivity</span><input id="sensitivity" type="range" min="0.0008" max="0.005" step="0.0002" value="0.0022"></label>
+<label class="setting"><span>Render scale</span><select id="quality"><option value="0.75">Low</option><option value="1" selected>Balanced</option><option value="1.5">High</option></select></label>
+<label class="setting"><span>Sound volume</span><input id="volume" type="range" min="0" max="1" step="0.05" value="0.4"></label>
+<label class="setting"><span>Drone return fire</span><input id="threats" type="checkbox" checked></label>
+<p id="message" role="status" aria-live="polite"></p>
+<footer>Milestone 2 · Offline keyboard/mouse prototype · Original procedural art and audio · <a href="https://github.com/Arnaim/browser-fps/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">Credits</a></footer>
+</div></section></main><script type="module" src="/client/main.ts"></script></body></html>

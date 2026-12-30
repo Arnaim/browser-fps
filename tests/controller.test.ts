@@ -1,0 +1,25 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnController,stepController,canStandAt } from '../shared/controller.ts';
+import { WALK_SPEED } from '../shared/arena.ts';
+const input={forward:0,strafe:0,yaw:0,sprint:false,jump:false,aim:false};
+test('sprint is faster than walking; aiming is slower',()=>{
+ const p=spawnController(),walk=stepController(p,{...input,forward:1},.05),sprint=stepController(p,{...input,forward:1,sprint:true},.05),aim=stepController(p,{...input,forward:1,aim:true,sprint:true},.05);
+ assert.ok(sprint.z<walk.z&&aim.z>walk.z);
+ assert.ok(Math.abs(p.z-walk.z-WALK_SPEED*.05)<1e-8);
+});
+test('jump only starts on ground and returns safely to floor',()=>{
+ let p=stepController(spawnController(),{...input,jump:true},.05);assert.ok(p.y>0&&!p.grounded);
+ const q=stepController(p,{...input,jump:true},.05);assert.ok(q.vy<p.vy);
+ p=q;for(let n=0;n<60;n++)p=stepController(p,input,.05);
+ assert.equal(p.y,0);assert.equal(p.vy,0);assert.equal(p.grounded,true);
+});
+test('controller respects boundaries and cover',()=>{
+ assert.equal(canStandAt(20,0,0),false);assert.equal(canStandAt(0,0,-1),false);assert.equal(canStandAt(0,1.7,-1),true);
+ const p={x:0,y:0,z:.8,vy:0,grounded:true};assert.equal(stepController(p,{...input,forward:1,sprint:true},.05).z,p.z);
+});
+test('diagonal movement normalized and invalid inputs ignored',()=>{
+ const p=spawnController(),q=stepController(p,{...input,forward:1,strafe:1},.05);
+ assert.ok(Math.abs(Math.hypot(p.x-q.x,p.z-q.z)-WALK_SPEED*.05)<1e-8);
+ assert.deepEqual(stepController(p,{...input,forward:NaN},.05),p);
+});

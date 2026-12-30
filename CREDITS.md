@@ -1,14 +1,14 @@
 # Credits and asset licensing
 
-## Shipped content — milestone 1
-All arena geometry and interface elements are original procedural work created for this project. No third-party art, fonts, sounds or music have been imported. The project code is MIT licensed.
+## Shipped content — milestones 1–2
+Arena geometry, training drones, fictional energy carbine model, interface elements and synthesized audio cues are original procedural work for this project. No third-party art, fonts, sound recordings or music have been imported. Project code is MIT licensed.
 
 ## Runtime library
 - [Three.js](https://threejs.org/) — Three.js contributors (MIT). Distributed through npm; preserve package license notices when releasing.
 - Development tools: TypeScript, Vite, Playwright, Node.js and type definitions, under their respective licenses.
 
 ## Candidate asset packs — not imported yet
-These are the agreed research shortlist, not an assertion that a particular download has been inspected. Before importing any asset, verify the actual downloaded archive, license, author, permitted redistribution and exact file names. Credit the author even when CC0 does not require attribution.
+Before importing, verify the actual downloaded archive, license, author, permitted redistribution and exact file names. Credit the creator even when CC0 does not require attribution.
 
 | Pack | Creator | Intended use | Source |
 | --- | --- | --- | --- |
@@ -25,4 +25,4 @@ These are the agreed research shortlist, not an assertion that a particular down
 | Weird Sci-Fi SFX | ognomo | Sound effects | https://ognomo.itch.io/weird-sci-fi-sfx-pack |
 
 ## Import requirements
-Record each used file in `public/assets/manifest.json`: creator, pack, original URL, license identifier, retained license path, asset path, and modification notes. Bundle only required assets. Keep original notices under `public/assets/licenses/`. Never include a paid-only subset, ripped commercial game assets, or assets without confirmed redistribution rights.
+Record each used file in `public/assets/manifest.json`: creator, pack, original URL, license identifier, retained license path, asset path, modification notes. Bundle only required assets. Keep original notices under `public/assets/licenses/`. Never include paid-only content or assets without confirmed redistribution rights.
