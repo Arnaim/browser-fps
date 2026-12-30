@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { fittedModel } from './vendor.ts';
 import type { ArenaMap } from '../shared/maps.ts';
+import { RELAY_FIXTURES } from '../shared/relay-layout.ts';
 type ColorTheme={sky:number;fog:number;floor:number;wall:number;cover:number;dark:number;panel:number;trim:number;warm:number;sun:number};
 const THEMES:Record<ArenaMap['id'],ColorTheme>={
  hangar:{sky:0x0c1629,fog:0x192d44,floor:0x344758,wall:0x233b52,cover:0x4a6275,dark:0x122338,panel:0x748c9c,trim:0x66e4ed,warm:0xffb14d,sun:0xa9c9f8},
@@ -19,7 +20,7 @@ function floorTexture(theme:ColorTheme,id:ArenaMap['id']){
 }
 export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
  const theme=THEMES[map.id],root=new THREE.Group();root.name=map.name;scene.add(root);scene.background=new THREE.Color(theme.sky);scene.fog=new THREE.Fog(theme.fog,30,100);
- const blockers:THREE.Mesh[]=[];const cube=new THREE.BoxGeometry(1,1,1);const floorMap=floorTexture(theme,map.id);
+ const blockers:THREE.Mesh[]=[];const decals:THREE.Texture[]=[];const cube=new THREE.BoxGeometry(1,1,1);const floorMap=floorTexture(theme,map.id);
  const material={
   floor:new THREE.MeshStandardMaterial({map:floorMap,roughness:1}),wall:new THREE.MeshStandardMaterial({color:theme.wall,roughness:.83}),
   cover:new THREE.MeshStandardMaterial({color:theme.cover,roughness:.7,metalness:.2}),dark:new THREE.MeshStandardMaterial({color:theme.dark,roughness:.8}),
@@ -40,7 +41,7 @@ export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
   box(side*(h+.28),2.8,0,.56,5.6,size+1,'wall',true);box(0,2.8,side*(h+.28),size+1,5.6,.56,'wall',true);
   box(side*(h-.008),.13,0,.015,.24,size,'dark');box(0,.13,side*(h-.008),size,.24,.015,'dark');
   box(side*(h-.009),4.9,0,.018,.08,size,'trim');box(0,4.9,side*(h-.009),size,.08,.018,'trim');
-  for(let i=-16;i<=16;i+=4){
+  for(let i=-h+4;i<=h-4;i+=4){
    box(side*(h+.03),2.65,i,.09,4.6,.45,'panel');box(i,2.65,side*(h+.03),.45,4.6,.09,'panel');
    box(side*(h-.01),3.9,i+.85,.02,.24,1.35,'trim');box(i+.85,3.9,side*(h-.01),1.35,.24,.02,'trim');
    box(side*(h-.012),1.2,i+.9,.022,.95,2.4,'dark');box(i+.9,1.2,side*(h-.012),2.4,.95,.022,'dark');
@@ -48,7 +49,8 @@ export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
  }
  for(const [i,o] of map.obstacles.entries()){
   const x=o.x,z=o.z,w=o.width,d=o.depth,hh=o.height;
-  box(x,hh/2,z,w,hh,d,'cover',true);
+  const fixture=map.id==='relay'?RELAY_FIXTURES.find(f=>f===o):undefined;
+  box(x,hh/2,z,w,hh,d,fixture?.kind==='bulkhead'?'wall':'cover',true);
   // Thin surface panels and inset edge bands, preserving the shared AABB.
   for(const s of [-1,1]){
    box(x+s*(w/2+.006),hh*.23,z,.012,hh*.14,d*.95,'dark');
@@ -63,10 +65,30 @@ export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
   box(x,hh+.004,z,w,.008,d,'dark');
   box(x,hh+.011,z,w*.72,.014,d*.7,'panel');
   for(let k=-1;k<=1;k++)box(x+k*w*.19,hh+.020,z,.10,.014,d*.62,'dark');
+  if(fixture?.kind==='bulkhead'){
+   // Modular buttresses and a continuous lintel make this read as architecture.
+   for(const side of [-1,1])for(let j=-w/2+.45;j<w/2;j+=1.6){box(x+j,hh*.5,z+side*(d/2+.035),.14,hh*.90,.066,'dark');box(x+j,hh*.75,z+side*(d/2+.08),.17,.10,.04,'warm');}
+  }else if(fixture?.kind==='solar'){
+   for(let j=-2;j<=2;j++)box(x+j*w*.17,hh+.055,z,w*.14,.07,d*.84,'dark');
+   box(x,hh+.1,z,w*.90,.05,.13,'trim');
+  }else if(fixture?.kind==='generator'){
+   for(const side of [-1,1])for(let j=0;j<4;j++)box(x-w*.32+j*w*.21,hh*.47,z+side*(d/2+.018),.13,hh*.55,.03,'black');
+   box(x,hh+.075,z,w*.68,.13,d*.52,'dark');
+  }else if(fixture?.kind==='terminal'){
+   const canvas=document.createElement('canvas');canvas.width=384;canvas.height=160;const c=canvas.getContext('2d')!;
+   c.fillStyle='#172e36';c.fillRect(0,0,384,160);c.fillStyle='#b9f5e8';c.font='bold 26px monospace';c.fillText('RELAY / NETWORK',15,38);c.strokeStyle='#78d8ca';c.lineWidth=3;c.beginPath();
+   for(let j=0;j<13;j++){const px=20+j*28,py=95+Math.sin(j*1.9)*22;j===0?c.moveTo(px,py):c.lineTo(px,py);}c.stroke();c.fillStyle='#eab76b';c.fillRect(16,130,240,9);
+   const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;decals.push(t);const panel=new THREE.Mesh(new THREE.PlaneGeometry(w*.66,hh*.35),new THREE.MeshBasicMaterial({map:t}));panel.position.set(x,hh*.58,z+d/2+.020);root.add(panel);
+  }else if(fixture?.kind==='cargo'){
+   for(const side of [-1,1])for(let j=-1;j<=1;j++)box(x+j*w*.28,hh*.5,z+side*(d/2+.025),.16,hh*.9,.05,'dark');
+  }else if(fixture?.kind==='reactor'){
+   for(const y of [.48,hh*.48,hh*.88])for(const side of [-1,1]){box(x+side*(w/2+.02),y,z,.04,.14,d*.91,'trim');box(x,y,z+side*(d/2+.02),w*.91,.14,.04,'trim');}
+  }
+
  }
  // Floor markings never add physical obstacles.
  for(const side of [-1,1]){
-  for(let z=-17;z<=17;z+=3)box(side*3.3,.002,z,.10,.008,1.4,'warm');
+  for(let z=-h+3;z<=h-3;z+=3)box(side*3.3,.002,z,.10,.008,1.4,'warm');
   box(side*(h-1.4),.002,0,.12,.008,size-2,'trim');box(0,.002,side*(h-1.4),size-2,.008,.12,'trim');
  }
  const pad=new THREE.Mesh(new THREE.RingGeometry(1.12,1.22,40),material.trim);pad.rotation.x=-Math.PI/2;pad.position.set(map.trainingSpawn.x,.013,map.trainingSpawn.z);root.add(pad);
@@ -78,7 +100,9 @@ export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
   for(const x of [-10,10])for(const z of [-12,0,12]){box(x,6.94,z,5,.10,1.8,'dark');box(x,6.87,z,4.6,.06,1.45,'trim');}
  }else{
   // Decorative relay antenna above the central reactor; outside accessible height.
-  box(0,4.55,0,.55,.7,.55,'dark');box(0,5.6,0,.18,2.2,.18,'panel');box(0,6.6,0,2.6,.12,.2,'warm');
+  box(0,4.55,0,2.8,.7,2.8,'dark');box(0,5.6,0,.18,2.2,.18,'panel');box(0,6.6,0,2.6,.12,.2,'warm');
+  const tower=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.25,1.65,12),material.panel);tower.position.set(0,5.2,0);root.add(tower);
+  for(const side of [-1,1]){for(const z of [-9,9]){box(side*14.7,4.25,z,4.7,.31,.8,'dark');box(side*14.7,4.05,z,3.8,.06,.22,'warm');}box(side*10,.003,0,.095,.012,h*2-3,'trim');}
   for(const s of [-1,1])for(let j=0;j<6;j++){const x=s*(25+j%2*6),z=-24+j*10;box(x,2+j%3,z,4+j%2,4+j%3*2,5,'wall');}
   const planet=new THREE.Mesh(new THREE.SphereGeometry(6,20,14),new THREE.MeshBasicMaterial({color:0xffc389}));planet.position.set(-37,30,-55);root.add(planet);
  }
@@ -101,11 +125,12 @@ export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
   void prop('quaternius/roof-vent.glb',.7,0,2.54,-13);
  }else{
   void prop('kenney/satellite-dish.glb',1.9,0,4.24,0);
-  void prop('quaternius/solar-panel.glb',2.8,-24,5.6,-12,'x');
-  void prop('quaternius/solar-panel.glb',2.8,24,5.6,8,'x',Math.PI);
-  void prop('kenney/generator.glb',.9,-8,3.24,-7);
-  void prop('kenney/barrel.glb',.6,8,3.24,7);
+  void prop('quaternius/solar-panel.glb',2.8,-18,2.49,0,'x');
+  void prop('quaternius/solar-panel.glb',2.8,18,2.49,0,'x',Math.PI);
+  void prop('kenney/generator.glb',.9,9,2.49,-16);
+  void prop('kenney/barrel.glb',.6,-11,2.25,16);
+  root.userData.relayFixtures=RELAY_FIXTURES.length;
  }
  root.updateMatrixWorld(true);
- return {root,blockers,dispose(){disposed=true;root.remove(vendorRoot);scene.remove(root);const geos=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geos)g.dispose();for(const m of mats)m.dispose();floorMap.dispose();}};
+ return {root,blockers,dispose(){disposed=true;root.remove(vendorRoot);scene.remove(root);const geos=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geos)g.dispose();for(const m of mats)m.dispose();floorMap.dispose();for(const t of decals)t.dispose();}};
 }
