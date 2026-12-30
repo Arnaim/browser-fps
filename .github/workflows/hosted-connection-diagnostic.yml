@@ -1,0 +1,28 @@
+name: Hosted connection diagnostic
+on:
+  push:
+    branches: [hotfix-hosted-connection]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Probe public endpoint and matchmaking CORS
+        run: |
+          curl -sS --max-time 100 --retry 1 -D - -H 'Origin: https://arnaim.github.io' https://arnaim-browser-fps-server.onrender.com/health
+          echo
+          curl -sS --max-time 30 -D - -X OPTIONS -H 'Origin: https://arnaim.github.io' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' https://arnaim-browser-fps-server.onrender.com/matchmake/create/invite
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify live Pages to Render private bot match
+        run: node scripts/hosted-browser-smoke.mjs
+      - name: Verify isolated public CPU match
+        run: npm run smoke:hosted -- https://arnaim-browser-fps-server.onrender.com --public
