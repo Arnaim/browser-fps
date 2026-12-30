@@ -5,8 +5,9 @@ const MAX_SPARKS=96,MAX_DUST=64,MAX_MARKS=24;
 type Particle={x:number;y:number;z:number;vx:number;vy:number;vz:number;life:number;max:number;ink:THREE.Color};
 class Pool{
  private readonly position:Float32Array;private readonly color:Float32Array;private readonly geometry=new THREE.BufferGeometry();
- private readonly points:THREE.Points;private readonly slots:Particle[];private cursor=0;
- constructor(scene:THREE.Scene,private readonly capacity:number,size:number,opacity:number,private readonly gravity:number){
+ private readonly points:THREE.Points;private readonly slots:Particle[];private cursor=0;private readonly capacity:number;private readonly gravity:number;
+ constructor(scene:THREE.Scene,capacity:number,size:number,opacity:number,gravity:number){
+  this.capacity=capacity;this.gravity=gravity;
   this.position=new Float32Array(capacity*3);this.color=new Float32Array(capacity*3);
   this.geometry.setAttribute('position',new THREE.BufferAttribute(this.position,3).setUsage(THREE.DynamicDrawUsage));
   this.geometry.setAttribute('color',new THREE.BufferAttribute(this.color,3).setUsage(THREE.DynamicDrawUsage));
