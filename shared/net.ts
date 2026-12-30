@@ -1,10 +1,12 @@
-import { OBSTACLES,EYE_HEIGHT } from './arena.ts';
+import { EYE_HEIGHT } from './arena.ts';
+import { MAPS } from './maps.ts';
+import type { ArenaMap,MapId } from './maps.ts';
 import { spawnController } from './controller.ts';
 import type { Controller,MoveInput } from './controller.ts';
-export const NET_PROTOCOL=1, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
+export const NET_PROTOCOL=2, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
 export type Input=MoveInput & {pitch:number;fire:boolean;reload:boolean};
 export type PlayerSnapshot=Controller & {id:string;name:string;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean};
-export type Snapshot={tick:number;players:PlayerSnapshot[]};
+export type Snapshot={map:MapId;tick:number;players:PlayerSnapshot[]};
 export const idleInput=():Input=>({forward:0,strafe:0,yaw:0,pitch:0,sprint:false,jump:false,aim:false,fire:false,reload:false});
 export function parseInput(value:unknown):Input|null{
  if(!value||typeof value!=='object'||Array.isArray(value))return null;
@@ -18,8 +20,7 @@ export function guestName(value:unknown):string{
  const s=typeof value==='string'?value.replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,18):'';
  return s||'Guest';
 }
-const SPAWNS=[[0,12,0],[0,6,Math.PI],[-15,12,0],[15,-12,Math.PI],[-15,-12,Math.PI],[15,12,0],[-5,-16,Math.PI],[5,16,0]] as const;
-export function arenaSpawn(index:number){const [x,z,yaw]=SPAWNS[index%SPAWNS.length];return {position:{...spawnController(),x,z},yaw};}
+export function arenaSpawn(index:number,map:ArenaMap=MAPS.hangar){const [x,z,yaw]=map.spawns[index%map.spawns.length];return {position:{...spawnController(map),x,z},yaw};}
 type Vec={x:number;y:number;z:number};
 type Bounds={min:Vec;max:Vec};
 // Game-space AABB intersection; the nearest solid cover or avatar wins.
@@ -32,11 +33,11 @@ export function rayBox(origin:Vec,dir:Vec,b:Bounds):number|null{
  }
  return lo;
 }
-export function targetHit(shooter:Controller,yaw:number,pitch:number,targets:{id:string;position:Controller}[]):string|null{
+export function targetHit(shooter:Controller,yaw:number,pitch:number,targets:{id:string;position:Controller}[],map:ArenaMap=MAPS.hangar):string|null{
  const origin={x:shooter.x,y:shooter.y+EYE_HEIGHT,z:shooter.z};
  const dir={x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};
  let distance=60,result:string|null=null;
- for(const o of OBSTACLES){
+ for(const o of map.obstacles){
   const t=rayBox(origin,dir,{min:{x:o.x-o.width/2,y:0,z:o.z-o.depth/2},max:{x:o.x+o.width/2,y:o.height,z:o.z+o.depth/2}});
   if(t!==null)distance=Math.min(distance,t);
  }

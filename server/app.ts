@@ -6,7 +6,7 @@ export function createGameServer(multiplayer=false) {
   res.setHeader('Cache-Control','no-store');
   res.setHeader('Access-Control-Allow-Origin','*');
   if(req.method==='GET'&&req.url==='/health'){
-   res.writeHead(200);res.end(JSON.stringify({status:'ok',milestone:3,protocol:NET_PROTOCOL,multiplayer}));
+   res.writeHead(200);res.end(JSON.stringify({status:'ok',milestone:4,protocol:NET_PROTOCOL,multiplayer}));
   }else{res.writeHead(404);res.end(JSON.stringify({error:'Not found'}));}
  });
 }

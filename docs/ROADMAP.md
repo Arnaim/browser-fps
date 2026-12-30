@@ -5,7 +5,7 @@ Working repository name: browser-fps. Final name and branding remain undecided.
 1. Foundation: rendering, movement, test arena, client/server/shared boundary, tests, asset inventory.
 2. Core FPS: sprint, jump, player controller, fictional weapons, hit feedback, health and respawns.
 3. Multiplayer: Colyseus rooms, authoritative input simulation, snapshots, interpolation, prediction, reconnection, server-side validation. Start with 2–8 players.
-4. Artwork: verify CC0 downloads, select and optimize GLB models, two original arena layouts, animations and documented attribution.
+4. Artwork: two original themed arenas, shared authoritative map layouts, original animated armored avatars and improved weapon. Third-party CC0 downloads remain pending; integrate verified GLB models and attribution when available.
 5. Combat polish: weapon variety, audio, particles and balancing.
 6. Matches: free-for-all, team deathmatch, bots, practice mode, scoring and rotation.
 7. Presentation: branding, lobby browser, room codes, settings, accessible controls, in-game credits.

@@ -1,7 +1,7 @@
 # Credits and asset licensing
 
-## Shipped content — milestones 1–3
-Arena geometry, training drones, temporary multiplayer avatars, fictional energy carbine model, interface elements and synthesized audio cues are original procedural work for this project. No third-party art, fonts, sound recordings or music have been imported. Project code is MIT licensed.
+## Shipped content — milestones 1–4
+Two themed arenas, original floor textures, modular environment props, training drones, original articulated multiplayer avatars, fictional energy carbine model, interface elements and synthesized audio cues are original procedural work for this project. No third-party art, fonts, sound recordings or music have been imported. Project code is MIT licensed.
 
 ## Runtime library
 - [Three.js](https://threejs.org/) — Three.js contributors (MIT). Distributed through npm; preserve package license notices when releasing.
@@ -9,6 +9,7 @@ Arena geometry, training drones, temporary multiplayer avatars, fictional energy
 - Development tools: TypeScript, Vite, Playwright, Node.js and type definitions, under their respective licenses.
 
 ## Candidate asset packs — not imported yet
+The Kenney Space Kit creator page identifies the pack as CC0; the actual archive could not be retrieved (HTTP 403 on GitHub Actions). No third-party models were imported. Do not mark any pack as shipped until the archive and exact files have been inspected.
 Before importing, verify the actual downloaded archive, license, author, permitted redistribution and exact file names. Credit the creator even when CC0 does not require attribution.
 
 | Pack | Creator | Intended use | Source |

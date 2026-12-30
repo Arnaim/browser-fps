@@ -2,20 +2,20 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#101827"><title>Browser FPS | Online Arena</title></head>
 <body><main id="game">
 <div id="viewport"></div>
-<header class="topbar"><div><span class="brand">BROWSER<span class="accent"> / </span>FPS</span><span class="tag"> MULTIPLAYER ALPHA 03</span></div><span id="connection" class="mono">OFFLINE</span></header>
+<header class="topbar"><div><span class="brand">BROWSER<span class="accent"> / </span>FPS</span><span class="tag"> MULTIPLAYER ALPHA 04</span></div><span id="connection" class="mono">OFFLINE</span></header>
 <div id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="hitmarker" aria-hidden="true">×</div><div id="damageflash" aria-hidden="true"></div>
 <aside class="online-board"><div class="tag">FREE FOR ALL · <span id="count">0 / 8</span></div><div class="room-label">Room <strong id="roomid">—</strong></div><div id="players"></div></aside>
 <div id="notice" class="notice" role="status"></div>
 <div id="death" class="death" hidden><strong>ELIMINATED</strong><span id="respawn"></span></div>
 <div class="combat-hud"><div class="hudblock health"><span class="tag">HEALTH</span><strong id="health">100</strong><div class="meter"><i id="healthbar"></i></div></div><div class="hudblock weapon"><span class="tag">PULSE CARBINE</span><div><strong id="ammo">24</strong><span class="reserve"> / <span id="reserve">96</span></span></div><small id="weaponstate">READY</small></div></div>
-<div class="bottom"><span class="tag">LIVE ALPHA · SERVER AUTHORITATIVE</span><span id="position" class="mono">X 0.0 / Z 0.0</span></div>
+<div class="bottom"><span class="tag">LIVE ALPHA · <span id="mapname">Orbital Hangar</span></span><span id="position" class="mono">X 0.0 / Z 0.0</span></div>
 <section id="menu" class="menu" aria-label="Online lobby"><div class="panel">
 <p class="eyebrow">SECTOR 01 / NETWORK TRIAL</p><h1>Online<br>arena<span class="accent">.</span></h1>
 <p class="sub">Join a free-for-all arena with up to eight players. This experimental server may need to wake up after inactivity.</p>
 <div id="joinform">
 <label class="field">Guest nickname <input id="nickname" maxlength="18" autocomplete="off" placeholder="Guest"></label>
-<label class="field">Server URL <input id="endpoint" type="url" autocomplete="off" placeholder="https://your-service.onrender.com"></label>
+<label class="field">Arena <select id="mapselect"><option value="hangar">Orbital Hangar</option><option value="relay">Crimson Relay</option></select></label><p id="mapdescription" class="sub"></p><label class="field">Server URL <input id="endpoint" type="url" autocomplete="off" placeholder="https://your-service.onrender.com"></label>
 <div class="lobby-actions"><button id="quick">Quick play</button><button id="private" class="secondary">Create invite room</button></div>
 <label class="field">Invite code <input id="invite" maxlength="32" autocomplete="off" placeholder="Room ID"></label>
 <button id="join" class="secondary">Join invite room</button>
@@ -27,5 +27,5 @@
 <label class="setting"><span>Look sensitivity</span><input id="sensitivity" type="range" min="0.0008" max="0.005" step="0.0002" value="0.0022"></label>
 <label class="setting"><span>Render scale</span><select id="quality"><option value=".75">Low</option><option value="1" selected>Balanced</option><option value="1.5">High</option></select></label>
 <label class="setting"><span>Sound volume</span><input id="volume" type="range" min="0" max="1" step=".05" value=".4"></label>
-<footer><a href="./index.html">← Offline training</a> · No account or payment · Temporary visuals</footer></div></section>
+<footer><a href="./index.html">← Offline training</a> · No account or payment · Two original arenas</footer></div></section>
 </main><script type="module" src="/client/online.ts"></script></body></html>

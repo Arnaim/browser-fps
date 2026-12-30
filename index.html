@@ -4,7 +4,7 @@
 <title>Browser FPS | Training Arena</title></head>
 <body><main id="game" aria-label="First-person training arena">
 <div id="viewport"></div>
-<header class="topbar"><div><span class="brand">BROWSER<span class="accent"> / </span>FPS</span><span class="tag"> DEVELOPMENT BUILD 03</span></div><span id="fps" class="mono">-- FPS</span></header>
+<header class="topbar"><div><span class="brand">BROWSER<span class="accent"> / </span>FPS</span><span class="tag"> DEVELOPMENT BUILD 04</span></div><span id="fps" class="mono">-- FPS</span></header>
 <div id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div id="hitmarker" aria-hidden="true">×</div><div id="damageflash" aria-hidden="true"></div>
 <div class="score"><span class="tag">TRAINING SCORE</span><strong id="score">0</strong><small id="accuracy">0% accuracy</small></div>
@@ -14,16 +14,16 @@
  <div class="hudblock health"><span class="tag">SHIELD / HEALTH</span><strong id="health">100</strong><div class="meter"><i id="healthbar"></i></div></div>
  <div class="hudblock weapon"><span class="tag">PULSE CARBINE</span><div><strong id="ammo">24</strong><span class="reserve"> / <span id="reserve">96</span></span></div><small id="weaponstate">READY</small></div>
 </div>
-<div class="bottom"><span class="tag">OFFLINE · TRAINING ARENA</span><span id="position" class="mono">X 0.0 / Z 12.0 / Y 0.0</span></div>
+<div class="bottom"><span class="tag">OFFLINE · <span id="mapname">Orbital Hangar</span></span><span id="position" class="mono">X 0.0 / Z 12.0 / Y 0.0</span></div>
 <section id="menu" class="menu" aria-label="Game menu"><div class="panel">
-<p class="eyebrow">SECTOR 01 / COMBAT SYSTEMS CHECK</p><h1>Training<br>arena<span class="accent">.</span></h1>
+<p class="eyebrow">TWO SECTORS / COMBAT SYSTEMS CHECK</p><h1>Training<br>arena<span class="accent">.</span></h1>
 <p class="sub">Test the pulse carbine against holographic training drones. Practice offline, or connect to the experimental multiplayer arena.</p>
-<button id="start" type="button">Enter training arena <span aria-hidden="true">→</span></button>
+<label class="setting map-choice"><span>Training map</span><select id="mapselect"><option value="hangar">Orbital Hangar</option><option value="relay">Crimson Relay</option></select></label><p class="sub" id="mapdescription"></p><button id="start" type="button">Enter training arena <span aria-hidden="true">→</span></button>
 <a href="./online.html" style="display:block;text-align:center;border:1px solid #68e7df;padding:12px;margin:10px 0;text-decoration:none;font-weight:700">ONLINE MULTIPLAYER →</a><div class="controls"><span><kbd>WASD</kbd> Move</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>R</kbd> Reload</span><span>Left click / <kbd>F</kbd> Fire</span><span>Right click / <kbd>Q</kbd> Aim</span><span>Mouse / arrows Look</span><span><kbd>ESC</kbd> Pause · <kbd>K</kbd> Reset</span></div>
 <label class="setting"><span>Look sensitivity</span><input id="sensitivity" type="range" min="0.0008" max="0.005" step="0.0002" value="0.0022"></label>
 <label class="setting"><span>Render scale</span><select id="quality"><option value="0.75">Low</option><option value="1" selected>Balanced</option><option value="1.5">High</option></select></label>
 <label class="setting"><span>Sound volume</span><input id="volume" type="range" min="0" max="1" step="0.05" value="0.4"></label>
 <label class="setting"><span>Drone return fire</span><input id="threats" type="checkbox" checked></label>
 <p id="message" role="status" aria-live="polite"></p>
-<footer>Milestone 3 · Offline keyboard/mouse training · Original procedural art and audio · <a href="https://github.com/Arnaim/browser-fps/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">Credits</a></footer>
+<footer>Milestone 4 · Offline keyboard/mouse training · Original procedural art and audio · <a href="https://github.com/Arnaim/browser-fps/blob/main/CREDITS.md" target="_blank" rel="noopener noreferrer">Credits</a></footer>
 </div></section></main><script type="module" src="/client/main.ts"></script></body></html>

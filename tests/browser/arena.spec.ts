@@ -23,3 +23,12 @@ test('production training arena supports movement, jump, target hits, reload and
  await page.keyboard.press('KeyK');await expect(page.locator('#score')).toHaveText('0');await expect(page.locator('#health')).toHaveText('100');
  await page.keyboard.press('Escape');await expect(page.locator('#menu')).toBeVisible();expect(errors).toEqual([]);
 });
+
+test('second map renders and starts from its distinct training spawn',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
+ await page.goto('/');await expect(page.locator('#viewport')).toHaveAttribute('data-map','hangar');
+ await page.locator('#mapselect').selectOption('relay');await expect(page.locator('#viewport')).toHaveAttribute('data-map','relay');
+ await expect(page.locator('#mapname')).toHaveText('Crimson Relay');await page.getByRole('button',{name:'Enter training arena'}).click();
+ await expect(page.locator('#position')).toContainText('Z 16.0');
+ await page.keyboard.down('KeyF');try{await expect.poll(async()=>Number(await page.locator('#score').textContent()),{timeout:10000}).toBeGreaterThan(0);}finally{await page.keyboard.up('KeyF');}
+});

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { Client,Room } from 'colyseus.js';
-import { ARENA_HALF,EYE_HEIGHT,OBSTACLES } from '../shared/arena.ts';
+import { EYE_HEIGHT } from '../shared/arena.ts';
+import { arenaMap,mapId } from '../shared/maps.ts';
+import { buildEnvironment } from './environment.ts';
+import { Avatar } from './avatar.ts';
 import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
 import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
 import { ViewModel } from './viewmodel.ts';
@@ -18,7 +21,10 @@ let room:Room|undefined,client:Client|undefined,token='',snapshot:Snapshot|undef
 let active=false,connecting=false,fire=false,aim=false,jumpPulse=false,reloadPulse=false,yaw=0,pitch=0,intentional=false,canRender=true,latency=0,hitTime=0,damageTime=0,lastPing=0,lastSend=0,lastSnapshot=0;
 const audio=new GameAudio();
 const params=new URLSearchParams(location.search);
-try{endpoint.value=params.get('server')||localStorage.getItem('fps-server')||import.meta.env.VITE_GAME_SERVER_URL||(['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':'');nickname.value=localStorage.getItem('fps-guest')||'';}catch{endpoint.value=params.get('server')||'';}
+const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=mapId(params.get('map'));
+const updateMapLabel=()=>{const map=arenaMap(snapshot?.map??mapSelect.value);el('mapdescription').textContent=map.description;el('mapname').textContent=map.name;};updateMapLabel();mapSelect.addEventListener('change',updateMapLabel);
+const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':'https://arnaim-browser-fps-server.onrender.com';
+try{endpoint.value=params.get('server')||localStorage.getItem('fps-server')||import.meta.env.VITE_GAME_SERVER_URL||defaultEndpoint;nickname.value=localStorage.getItem('fps-guest')||'';}catch{endpoint.value=params.get('server')||defaultEndpoint;}
 invite.value=params.get('room')||'';
 function serverUrl():string{
  const u=new URL(endpoint.value.trim());
@@ -30,7 +36,7 @@ function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disa
 function neutral(){return {...idleInput(),yaw,pitch};}
 function send(input:Input){try{room?.send('input',input);}catch{/* closed socket */}}
 function pause(){active=false;keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
-function disconnectUI(text:string,offerReconnect:boolean){pause();room=undefined;snapshot=undefined;self=undefined;joined.hidden=true;joinform.hidden=false;rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('roomid').textContent='—';el('players').replaceChildren();el('death').hidden=true;}
+function disconnectUI(text:string,offerReconnect:boolean){pause();room=undefined;snapshot=undefined;self=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('roomid').textContent='—';el('players').replaceChildren();el('death').hidden=true;}
 function attach(next:Room){
  room=next;token=next.reconnectionToken;intentional=false;self=undefined;snapshot=undefined;lastSnapshot=performance.now();latency=0;lastPing=0;lastSend=0;
  joinform.hidden=true;joined.hidden=false;rejoinbox.hidden=true;menu.hidden=false;el('sharecode').textContent=next.roomId;el('roomid').textContent=next.roomId;message.textContent='Connected. Enter the arena when ready.';
@@ -42,7 +48,7 @@ function attach(next:Room){
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
   if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
-  self=p;snapshot=s;lastSnapshot=performance.now();updateHud(s,p);
+  self=p;snapshot=s;mapSelect.value=mapId(s.map);updateMapLabel();lastSnapshot=performance.now();updateHud(s,p);
  });
  next.onMessage('hit',(event:{killed:boolean})=>{hitTime=.2;audio.play(event.killed?'kill':'hit');});
  next.onMessage('pong',(sent:number)=>{latency=Math.round(Math.max(0,performance.now()-sent));});
@@ -52,18 +58,18 @@ function attach(next:Room){
 async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  if(connecting||room)return;setBusy(true);message.textContent='Connecting… a sleeping free server may need time to wake up.';
  try{
-  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL};
+  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value)};
   try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
-  const next=kind==='quick'?await client.joinOrCreate('public_arena',options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
+  const next=kind==='quick'?await client.joinOrCreate(options.map==='relay'?'public_relay':'public_arena',options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
   attach(next);
  }catch(error){message.textContent='Unable to join: '+(error instanceof Error?error.message:'Check the server URL and try again.');}
  finally{setBusy(false);}
 }
 el('quick').addEventListener('click',()=>void connect('quick'));el('private').addEventListener('click',()=>void connect('private'));el('join').addEventListener('click',()=>void connect('join'));el('reconnect').addEventListener('click',()=>void connect('reconnect'));
 el('leave').addEventListener('click',()=>{const current=room;intentional=true;token='';pause();disconnectUI('You left the room.',false);if(current)void current.leave().catch(()=>{});});
-el('copy').addEventListener('click',async()=>{if(!room)return;const url=new URL(location.href);url.search='';url.searchParams.set('room',room.roomId);url.searchParams.set('server',serverUrl());try{await navigator.clipboard.writeText(url.href);message.textContent='Invite link copied.';}catch{message.textContent=url.href;}});
+el('copy').addEventListener('click',async()=>{if(!room)return;const url=new URL(location.href);url.search='';url.searchParams.set('room',room.roomId);url.searchParams.set('map',mapId(snapshot?.map??mapSelect.value));url.searchParams.set('server',serverUrl());try{await navigator.clipboard.writeText(url.href);message.textContent='Invite link copied.';}catch{message.textContent=url.href;}});
 let view:ViewModel|undefined;
 function updateHud(s:Snapshot,p:PlayerSnapshot){
  el('health').textContent=String(p.health);el('healthbar').style.width=p.health+'%';el('ammo').textContent=String(p.ammo);el('reserve').textContent=String(p.reserve);
@@ -77,20 +83,15 @@ function updateHud(s:Snapshot,p:PlayerSnapshot){
 }
 function boot(){
  const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x101b2b);scene.fog=new THREE.Fog(0x101b2b,26,65);
+ const scene=new THREE.Scene();
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';camera.position.set(0,EYE_HEIGHT,12);
  const gun=new ViewModel();view=gun;
- scene.add(new THREE.HemisphereLight(0xc5e8ff,0x1a2330,2.3));const sun=new THREE.DirectionalLight(0xffe5bd,2);sun.position.set(-15,24,10);scene.add(sun);
- const mats={floor:new THREE.MeshStandardMaterial({color:0x344654}),wall:new THREE.MeshStandardMaterial({color:0x425c70}),cover:new THREE.MeshStandardMaterial({color:0x506d82}),trim:new THREE.MeshBasicMaterial({color:0x68e7df})};
- function box(x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);scene.add(mesh);}
- const size=ARENA_HALF*2;box(0,-.22,0,size,.4,size,mats.floor);const grid=new THREE.GridHelper(size,20,0x68e7df,0x456172);grid.position.y=.005;scene.add(grid);
- for(const side of [-1,1]){box(side*(ARENA_HALF+.25),2,0,.5,4,size+1,mats.wall);box(0,2,side*(ARENA_HALF+.25),size+1,4,.5,mats.wall);box(side*(ARENA_HALF-.02),3.6,0,.04,.09,size,mats.trim);box(0,3.6,side*(ARENA_HALF-.02),size,.09,.04,mats.trim);}
- for(const o of OBSTACLES){box(o.x,o.height/2,o.z,o.width,o.height,o.depth,mats.cover);box(o.x,o.height+.025,o.z,o.width+.06,.05,o.depth+.06,mats.trim);}
- const avatars=new Map<string,THREE.Group>(),bodyGeo=new THREE.CapsuleGeometry(.35,.85,4,8),headGeo=new THREE.SphereGeometry(.25,10,8),visorGeo=new THREE.BoxGeometry(.37,.1,.10),bodyMat=new THREE.MeshStandardMaterial({color:0xca784d,metalness:.35,roughness:.65}),headMat=new THREE.MeshStandardMaterial({color:0x9db1c4}),visorMat=new THREE.MeshBasicMaterial({color:0xffcc79});
+ let selected=arenaMap(mapSelect.value);
+ let environment=buildEnvironment(scene,selected);
+ const avatars=new Map<string,{model:Avatar;shots:number}>();
  function avatar(p:PlayerSnapshot){
-  let g=avatars.get(p.id);if(g)return g;
-  g=new THREE.Group();const body=new THREE.Mesh(bodyGeo,bodyMat),head=new THREE.Mesh(headGeo,headMat),visor=new THREE.Mesh(visorGeo,visorMat);
-  body.position.y=.75;head.position.y=1.51;visor.position.set(0,1.52,-.23);g.add(body,head,visor);g.position.set(p.x,p.y,p.z);scene.add(g);avatars.set(p.id,g);return g;
+  let a=avatars.get(p.id);if(a)return a;
+  const model=new Avatar();model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots};avatars.set(p.id,a);return a;
  }
  function resize(){renderer.setPixelRatio(Number(quality.value));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gun.resize(camera.aspect);}
  resize();window.addEventListener('resize',resize);quality.addEventListener('change',resize);volume.addEventListener('input',()=>audio.setVolume(Number(volume.value)));
@@ -112,9 +113,12 @@ function boot(){
   if(room&&self&&now-lastSend>=1000/30){lastSend=now;send(active&&self.health>0?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:jumpPulse||keys.has('Space'),fire:fire||keys.has('KeyF'),reload:reloadPulse||keys.has('KeyR')}:neutral());jumpPulse=false;reloadPulse=false;}
   if(room&&now-lastPing>=2000){lastPing=now;try{room.send('ping',performance.now());}catch{}}
   if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
+  const nextMap=arenaMap(snapshot?.map??mapSelect.value);
+  if(nextMap.id!==selected.id){environment.dispose();selected=nextMap;environment=buildEnvironment(scene,selected);camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
+  viewport.dataset.map=selected.id;
   const present=new Set<string>();
-  for(const p of snapshot?.players??[]){if(p.id===room?.sessionId)continue;present.add(p.id);const g=avatar(p);g.visible=p.health>0;const pos=new THREE.Vector3(p.x,p.y,p.z);if(g.position.distanceTo(pos)>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));g.rotation.y=p.yaw;}
-  for(const [id,g] of avatars)if(!present.has(id)){scene.remove(g);avatars.delete(id);}
+  for(const p of snapshot?.players??[]){if(p.id===room?.sessionId)continue;present.add(p.id);const a=avatar(p),g=a.model.group;g.visible=p.health>0;const pos=new THREE.Vector3(p.x,p.y,p.z);const distance=g.position.distanceTo(pos);if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));g.rotation.y=p.yaw;if(p.shots>a.shots)a.model.fire();a.shots=p.shots;a.model.animate(dt,Math.min(9,distance*15),p.grounded,p.pitch);}
+  for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);avatars.delete(id);}
   if(self){const dest=new THREE.Vector3(self.x,self.y+EYE_HEIGHT,self.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
   camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0);
   hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);el('hitmarker').style.opacity=String(Math.min(1,hitTime*9));el('damageflash').style.opacity=String(Math.min(.7,damageTime*2));el('game').classList.toggle('aim',aiming);

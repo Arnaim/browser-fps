@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { ARENA_HALF,EYE_HEIGHT,OBSTACLES,SPAWN } from '../shared/arena.ts';
+import { EYE_HEIGHT } from '../shared/arena.ts';
+import { arenaMap } from '../shared/maps.ts';
+import { buildEnvironment } from './environment.ts';
 import { spawnController,stepController } from '../shared/controller.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage,TARGET_HEALTH,TARGET_RESPAWN } from '../shared/training.ts';
 import { GameAudio } from './audio.ts';
@@ -15,41 +17,19 @@ const fps=el('fps'),position=el('position'),ammo=el('ammo'),reserve=el('reserve'
 const keys=new Set<string>();
 const allowed=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','KeyF','KeyQ','KeyR','KeyK']);
 let active=false,fireHeld=false,aimHeld=false,jumpQueued=false,yaw=0,pitch=0;
-let player=spawnController(),combat=freshCombat(),score=0,hits=0,simulation=0,hitTime=0,damageTime=0,noticeTime=0,stepTime=0,emptyTime=0;
+let player=spawnController(arenaMap(new URLSearchParams(location.search).get('map'))),combat=freshCombat(),score=0,hits=0,simulation=0,hitTime=0,damageTime=0,noticeTime=0,stepTime=0,emptyTime=0;
 const audio=new GameAudio();
+const map=arenaMap(new URLSearchParams(location.search).get('map'));
+const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=map.id;el('mapname').textContent=map.name;el('mapdescription').textContent=map.description;
+mapSelect.addEventListener('change',()=>{const url=new URL(location.href);url.searchParams.set('map',mapSelect.value);location.assign(url.href);});
 
 function boot(){
  const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default'});
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
- const scene=new THREE.Scene();scene.background=new THREE.Color(0x101b2b);scene.fog=new THREE.Fog(0x101b2b,26,65);
+ const scene=new THREE.Scene();
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';
  const view=new ViewModel();
- scene.add(new THREE.HemisphereLight(0xc5e8ff,0x1a2330,2.3));
- const light=new THREE.DirectionalLight(0xffe5bd,2);light.position.set(-15,24,10);scene.add(light);
- const mat={
-  floor:new THREE.MeshStandardMaterial({color:0x344654,roughness:1}),
-  wall:new THREE.MeshStandardMaterial({color:0x425c70,roughness:.9}),
-  cover:new THREE.MeshStandardMaterial({color:0x506d82,roughness:.85}),
-  trim:new THREE.MeshBasicMaterial({color:0x68e7df}),
-  warm:new THREE.MeshBasicMaterial({color:0xffae69})
- };
- const blockers:THREE.Mesh[]=[];
- function box(x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material,solid=false){
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);scene.add(mesh);if(solid)blockers.push(mesh);return mesh;
- }
- const size=ARENA_HALF*2;
- box(0,-.22,0,size,.4,size,mat.floor,true);
- const grid=new THREE.GridHelper(size,20,0x68e7df,0x456172);grid.position.y=.005;scene.add(grid);
- for(const side of [-1,1]){
-  box(side*(ARENA_HALF+.25),2,0,.5,4,size+1,mat.wall,true);box(0,2,side*(ARENA_HALF+.25),size+1,4,.5,mat.wall,true);
-  box(side*(ARENA_HALF-.02),3.6,0,.04,.09,size,mat.trim);box(0,3.6,side*(ARENA_HALF-.02),size,.09,.04,mat.trim);
- }
- for(const [i,o] of OBSTACLES.entries()){
-  box(o.x,o.height/2,o.z,o.width,o.height,o.depth,mat.cover,true);
-  box(o.x,o.height+.025,o.z,o.width+.06,.05,o.depth+.06,i%2?mat.trim:mat.warm);
-  box(o.x,o.height*.45,o.z+o.depth/2+.01,o.width*.7,.08,.03,mat.trim);
- }
- const pad=new THREE.Mesh(new THREE.RingGeometry(1.4,1.5,40),mat.trim);pad.rotation.x=-Math.PI/2;pad.position.set(SPAWN.x,.02,SPAWN.z);scene.add(pad);
+ const environment=buildEnvironment(scene,map),blockers=environment.blockers;
  type Drone={group:THREE.Group;body:THREE.Mesh;material:THREE.MeshStandardMaterial;hp:number;down:number;nextPulse:number;originX:number;originZ:number;phase:number;index:number};
  const drones:Drone[]=[];
  const droneShell=new THREE.MeshStandardMaterial({color:0x37475a,metalness:.35,roughness:.6});
@@ -57,7 +37,7 @@ function boot(){
  const coreGeometry=new THREE.IcosahedronGeometry(.52,1);
  const ringGeometry=new THREE.TorusGeometry(.68,.035,6,20);
  const sideGeometry=new THREE.BoxGeometry(.24,.18,.39);
- for(const [index,[x,z]] of [[0,6],[-4,3],[4,3],[-13,-2],[13,-2],[0,-8]].entries()){
+ for(const [index,[x,z]] of map.drones.entries()){
   const group=new THREE.Group(),material=new THREE.MeshStandardMaterial({color:0xff9e51,emissive:0x9d3210,emissiveIntensity:.6,roughness:.55});
   const body=new THREE.Mesh(coreGeometry,material);group.add(body);
   const ring=new THREE.Mesh(ringGeometry,ringMat);group.add(ring);
@@ -77,7 +57,7 @@ function boot(){
   const p=line.geometry.getAttribute('position');p.setXYZ(0,a.x,a.y,a.z);p.setXYZ(1,b.x,b.y,b.z);p.needsUpdate=true;line.visible=true;
  }
  function tell(text:string,seconds=1.1){notice.textContent=text;noticeTime=seconds;}
- function resetPlayer(){player=spawnController();yaw=0;pitch=0;fireHeld=false;aimHeld=false;jumpQueued=false;damageTime=0;emptyTime=0;for(const d of drones)d.nextPulse=simulation+7+d.index*.8;}
+ function resetPlayer(){player=spawnController(map);yaw=0;pitch=0;fireHeld=false;aimHeld=false;jumpQueued=false;damageTime=0;emptyTime=0;for(const d of drones)d.nextPulse=simulation+7+d.index*.8;}
  function resetTraining(){
   combat=freshCombat();score=0;hits=0;simulation=0;hitTime=0;noticeTime=0;traceTime=0;enemyTime=0;trace.visible=false;enemyTrace.visible=false;
   resetPlayer();for(const d of drones){d.hp=TARGET_HEALTH;d.down=0;d.group.visible=true;d.material.color.setHex(0xff9e51);d.group.position.set(d.originX,EYE_HEIGHT,d.originZ);}
@@ -168,7 +148,7 @@ function boot(){
     yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*(aiming?1:1.7);
     pitch=THREE.MathUtils.clamp(pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.4,-1.45,1.45);
     yaw=THREE.MathUtils.euclideanModulo(yaw+Math.PI,2*Math.PI)-Math.PI;
-    const before=player;player=stepController(player,{forward:f,strafe:s,yaw,sprint:sprinting,jump:jumpQueued,aim:aiming},dt);jumpQueued=false;
+    const before=player;player=stepController(player,{forward:f,strafe:s,yaw,sprint:sprinting,jump:jumpQueued,aim:aiming},dt,map);jumpQueued=false;
     moving=Math.hypot(player.x-before.x,player.z-before.z)>.001;
     if(before.grounded&&!player.grounded&&player.vy>0)audio.play('jump');if(!before.grounded&&player.grounded)audio.play('land');
     if(moving&&player.grounded){stepTime-=dt;if(stepTime<=0){audio.play('step');stepTime=sprinting?.26:.38;}}else stepTime=0;
@@ -179,7 +159,7 @@ function boot(){
   if(active){updateDrones(dt);if((fireHeld||keys.has('KeyF'))&&combat.health>0)shoot();}
   view.update(active?dt:0,moving,sprinting,aiming,combat.reload,combat.health>0);
   game.classList.toggle('aim',aiming);renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(view.scene,view.camera);
-  frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hud();viewport.dataset.ready='true';
+  frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hud();viewport.dataset.map=map.id;viewport.dataset.ready='true';
  });
 }
 try{boot();}catch(error){console.error(error);start.disabled=true;message.textContent='Unable to initialize WebGL 2. Try a browser with hardware acceleration enabled.';}

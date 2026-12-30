@@ -8,6 +8,8 @@ export class ViewModel {
  constructor(){
   const metal=new THREE.MeshStandardMaterial({color:0x26394b,metalness:.45,roughness:.55});
   const shell=new THREE.MeshStandardMaterial({color:0xb8cbd7,metalness:.25,roughness:.55});
+  const glove=new THREE.MeshStandardMaterial({color:0x33475c,roughness:.9});
+  const sleeve=new THREE.MeshStandardMaterial({color:0x9aa9b5,roughness:.7,metalness:.15});
   const dark=new THREE.MeshStandardMaterial({color:0x101923,roughness:.8});
   const glow=new THREE.MeshBasicMaterial({color:0x60f5dc});
   const box=(x:number,y:number,z:number,w:number,h:number,d:number,m:THREE.Material)=>{
@@ -24,6 +26,16 @@ export class ViewModel {
   box(0,-.09,-.21,.13,.13,.11,shell);
   box(0,.12,-.06,.085,.045,.085,dark);
   box(0,.148,-.06,.025,.015,.035,glow);
+  // Original molded casing details and armored first-person gloves.
+  box(0,-.018,.14,.16,.12,.19,metal);box(0,.041,.16,.19,.07,.18,shell);
+  box(0,-.09,-.11,.13,.09,.06,dark);box(0,-.09,-.15,.11,.035,.02,glow);
+  for(const side of [-1,1])for(let k=0;k<4;k++)box(side*.096,.015,-.25+k*.048,.014,.035,.022,dark);
+  box(.08,-.145,.015,.15,.11,.20,glove).rotation.x=.24;
+  box(.13,-.21,.105,.17,.16,.21,sleeve).rotation.x=.37;
+  box(-.08,-.12,-.31,.14,.12,.16,glove).rotation.z=-.3;
+  box(-.17,-.20,-.19,.16,.16,.24,sleeve).rotation.z=-.42;
+  box(0,.055,-.44,.095,.055,.15,dark);
+
   const ring=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.095,8),metal);ring.rotation.x=Math.PI/2;ring.position.z=-.52;this.gun.add(ring);
   this.flash=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),new THREE.MeshBasicMaterial({color:0xffed98,transparent:true,opacity:.9}));this.flash.position.z=-.60;this.flash.visible=false;this.gun.add(this.flash);
   this.scene.add(this.gun,new THREE.HemisphereLight(0xd6eeff,0x243044,2.2));
