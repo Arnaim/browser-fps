@@ -26,3 +26,10 @@ jobs:
         with:
           name: browser-fps-preview
           path: dist/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-test-evidence
+          path: test-results/
+          if-no-files-found: ignore

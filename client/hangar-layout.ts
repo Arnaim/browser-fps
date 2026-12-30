@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Environment } from './environment.ts';
-import { HANGAR_LAYOUT,HANGAR_ZONES,HANGAR_PARTITIONS,HANGAR_COVER,HANGAR_DOORS,HANGAR_HALF,HANGAR_SCALE,HANGAR_WING_EDGE,layoutZone } from '../shared/hangar-layout.ts';
+import { HANGAR_LAYOUT,HANGAR_ZONES,HANGAR_PARTITIONS,HANGAR_SIDE_COVER,HANGAR_DOORS,HANGAR_HALF,HANGAR_SCALE,HANGAR_WING_EDGE,layoutZone } from '../shared/hangar-layout.ts';
+import { buildDockArt,paintDockFloor } from './dock-art.ts';
 const half=HANGAR_HALF,size=half*2;
 const uv=(v:number)=>(v+half)/size;
 function floorTexture(){
@@ -13,6 +14,7 @@ function floorTexture(){
  }
  ctx.strokeStyle='rgba(20,28,38,.35)';ctx.lineWidth=1;
  for(let i=0;i<=1024;i+=1024/30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,1024);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(1024,i);ctx.stroke();}
+ paintDockFloor(ctx,size);
  for(const door of HANGAR_DOORS){
   ctx.save();ctx.translate(uv(door.x)*1024,uv(door.z)*1024);if(door.axis==='x')ctx.rotate(Math.PI/2);
   ctx.fillStyle='#edc965';ctx.fillRect(-door.width/size*512,-5,door.width/size*1024,10);ctx.restore();
@@ -46,7 +48,7 @@ export function buildHangarLayout(scene:THREE.Scene):Environment{
   box(s*(HANGAR_HALF+HANGAR_WING_EDGE)/2,4.86,0,HANGAR_HALF-HANGAR_WING_EDGE,.26,size,'roof',true);
  }
  for(const o of HANGAR_PARTITIONS)box(o.x,o.height/2,o.z,o.width,o.height,o.depth,'wall',true);
- for(const o of HANGAR_COVER){
+ for(const o of HANGAR_SIDE_COVER){
   box(o.x,o.height/2,o.z,o.width,o.height,o.depth,'cover',true);
   box(o.x,o.height+.015,o.z,o.width*.95,.02,o.depth*.95,'edge');
  }
@@ -76,11 +78,12 @@ export function buildHangarLayout(scene:THREE.Scene):Environment{
   box(0,6.63,z,HANGAR_WING_EDGE*2+.4,.45,.44,'edge',true);
   box(0,6.36,z,10*HANGAR_SCALE,.08,.16,'glow');
  }
+ const disposeDock=buildDockArt(root,blockers);
  // Broad ambient lighting, no shadow maps or post-processing.
  root.add(new THREE.HemisphereLight(0xd7ecff,0x4a4e55,2.7));
  const light=new THREE.DirectionalLight(0xffedca,1.8);light.position.set(-12,25,10);root.add(light);
  root.updateMatrixWorld(true);
- return {root,blockers,dispose(){scene.remove(root);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geometries)g.dispose();for(const m of mats)m.dispose();tex.dispose();for(const t of signTextures)t.dispose();}};
+ return {root,blockers,dispose(){disposeDock();scene.remove(root);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geometries)g.dispose();for(const m of mats)m.dispose();tex.dispose();for(const t of signTextures)t.dispose();}};
 }
 export function drawLayoutMap(canvas:HTMLCanvasElement,x:number,z:number,yaw:number){
  const c=canvas.getContext('2d');if(!c)return;const n=canvas.width;c.clearRect(0,0,n,n);const px=(v:number)=>uv(v)*n;
