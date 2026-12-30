@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseInput,idleInput,guestName,arenaSpawn,targetHit,MAX_PLAYERS } from '../shared/net.ts';
+import { parseInput,idleInput,guestName,arenaSpawn,targetHit,MAX_PLAYERS,NET_PROTOCOL,serverCompatibility } from '../shared/net.ts';
 import { MAPS } from '../shared/maps.ts';
 import { canStandAt } from '../shared/controller.ts';
 test('input is finite, clamped, and cannot set positions or damage',()=>{
@@ -28,4 +28,10 @@ test('compact outbound snapshots preserve authoritative data within display prec
 import {reconcile} from '../shared/prediction.ts';
 test('client visual replay discards acknowledged moves and is bounded by shared map',()=>{
  const p=arenaSpawn(0,MAPS.hangar).position;const input={...idleInput(),forward:1};const result=reconcile(p,[{sequence:1,input},{sequence:2,input}],1,MAPS.hangar);assert.equal(result.remaining.length,1);assert.ok(result.position.z<p.z);assert.equal(reconcile(p,[],2,MAPS.hangar).position.z,p.z);
+});
+
+test('connection preflight distinguishes incompatible and unavailable servers',()=>{
+ assert.equal(serverCompatibility({status:'ok',multiplayer:true,protocol:NET_PROTOCOL}),'compatible');
+ assert.equal(serverCompatibility({status:'ok',multiplayer:true,protocol:NET_PROTOCOL-1}),'incompatible');
+ assert.equal(serverCompatibility({status:'ok',multiplayer:false,protocol:NET_PROTOCOL}),'unavailable');
 });

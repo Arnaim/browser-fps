@@ -14,7 +14,7 @@ test('production training arena supports movement, jump, target hits, reload and
  await page.keyboard.down('KeyF');
  try{await expect.poll(async()=>Number(await page.locator('#score').textContent()),{timeout:10000}).toBeGreaterThan(0);}
  finally{await page.keyboard.up('KeyF');}
- await expect.poll(async()=>Number(await page.locator('#ammo').textContent())).toBeLessThan(24);await expect(page.locator('#careerlevel')).toContainText('XP');
+ await expect.poll(async()=>Number(await page.locator('#ammo').textContent())).toBeLessThan(24);await expect(page.locator('#careerlevel')).toContainText('XP');await expect(page.locator('#careerstats')).toContainText(/[1-9]\d* training targets/);
  await page.keyboard.press('KeyR');
  await expect(page.locator('#ammo')).toHaveText('24',{timeout:25000});
  await expect.poll(async()=>Number(await page.locator('#reserve').textContent())).toBeLessThan(96);

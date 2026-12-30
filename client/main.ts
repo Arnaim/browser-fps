@@ -98,7 +98,7 @@ function boot(){
   const target=hit&&visible.find(d=>d.body===hit.object);
   if(target){
    sparks.burst(end.x,end.y,end.z,weaponProfile(combat.weapon).color);hits++;target.hp=Math.max(0,target.hp-weaponProfile(combat.weapon).trainingDamage);hitTime=.18;audio.play('hit');target.material.color.setHex(0xff5252);
-   if(target.hp===0){target.down=TARGET_RESPAWN;target.group.visible=false;score++;career.award(8);audio.play('kill');tell('+1  DRONE DISABLED');}
+   if(target.hp===0){target.down=TARGET_RESPAWN;target.group.visible=false;score++;career.trainingTarget();audio.play('kill');tell('+1  DRONE DISABLED');}
   }
   pitch=THREE.MathUtils.clamp(pitch+(combat.weapon==='ion'?.018:combat.weapon==='spark'?.008:.012),-1.45,1.45);
  }

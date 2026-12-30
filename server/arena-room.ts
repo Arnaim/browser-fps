@@ -85,7 +85,7 @@ export class ArenaRoom extends Room {
  private simulate(){
   this.tick++;const dt=1/TICK_RATE,now=Date.now();
   const members=[...this.members.values()].filter(p=>p.connected);
-  const humans=members.filter(p=>!p.bot);const result=advanceRound(this.round,dt,members.map(p=>({name:p.name,kills:p.kills})),{humans:humans.length,ready:humans.filter(p=>p.ready).length,participants:members.length});this.round=result.state;if(result.reset)this.resetRound(true);if(result.started)this.resetRound(false);
+  const humans=members.filter(p=>!p.bot);const result=advanceRound(this.round,dt,members.map(p=>({id:p.id,name:p.name,kills:p.kills})),{humans:humans.length,ready:humans.filter(p=>p.ready).length,participants:members.length});this.round=result.state;if(result.reset)this.resetRound(true);if(result.started)this.resetRound(false);
   if(this.round.phase==='playing'&&humans.length>0){
   const participants:VirtualParticipant[]=members.map(p=>({id:p.id,slot:p.slot,team:p.team,position:p.position,health:p.combat.health,weapon:p.combat.weapon,ammo:p.combat.ammo,reserve:p.combat.reserve}));
   for(const p of members){if(p.bot)this.updateBot(p,participants,now);

@@ -27,14 +27,14 @@ test('fictional energy devices have independent ammunition, cooldown and respawn
  assert.ok(tryFire(a).state.cooldown<tryFire(b).state.cooldown);const revived=advance(damage(tryFire(b).state,120),2.4);assert.equal(revived.weapon,'ion');assert.equal(revived.ammo,8);
 });
 
-import {addPoint,advanceRound,chooseOpenSlot,chooseBotToRemove,desiredBots,freshRound,opponents,playerTeam} from '../shared/matches.ts';
+import {addPoint,advanceRound,chooseOpenSlot,chooseBotToRemove,desiredBots,freshRound,opponents,playerTeam,matchOutcome} from '../shared/matches.ts';
 test('team score, friendly separation and round intermission are deterministic',()=>{
  assert.equal(opponents(playerTeam('team',0),playerTeam('team',2)),false);assert.equal(opponents('cyan','amber'),true);
  const ready={humans:2,ready:2,participants:2};let round={...freshRound('team'),phase:'playing' as const,seconds:240} as ReturnType<typeof freshRound>;for(let i=0;i<20;i++)round=addPoint(round,'cyan');const ended=advanceRound(round,.03,[],ready).state;assert.equal(ended.phase,'intermission');assert.equal(ended.winner,'Cyan team');assert.equal(advanceRound({...ended,seconds:.02},.03,[],ready).reset,true);
- const ffa=advanceRound({...freshRound('ffa'),phase:'playing',seconds:240},.03,[{name:'A',kills:15}],ready);assert.equal(ffa.state.winner,'A');
+ const ffa=advanceRound({...freshRound('ffa'),phase:'playing',seconds:240},.03,[{id:'a',name:'A',kills:15}],ready);assert.equal(ffa.state.winner,'A');
 });
 
-import {awardXP,decodeCareer,equip,newCareer} from '../shared/progression.ts';
+import {awardXP,decodeCareer,equip,newCareer,recordMatch,recordTrainingTarget} from '../shared/progression.ts';
 test('local cosmetics require XP and round awards are idempotent',()=>{
  assert.equal(equip(newCareer(),'amber').cosmetic,'aurora');const c=awardXP(newCareer(),120,'room:1');assert.equal(equip(c,'amber').cosmetic,'amber');assert.equal(awardXP(c,120,'room:1').xp,120);assert.equal(decodeCareer({xp:-1,cosmetic:'frost'}).cosmetic,'aurora');
 });
@@ -79,4 +79,18 @@ test('minimap markers exclude enemy and inactive players and all FFA opponents',
  const others=[self,{...self,id:'ally'},{...self,id:'dead',health:0},{...self,id:'enemy',team:'amber'}];
  assert.deepEqual(friendlyMarkers(self,others).map(p=>p.id),['ally']);
  assert.deepEqual(friendlyMarkers({...self,team:'none'},others),[]);
+});
+
+test('round results use the winner identity rather than a duplicate guest nickname',()=>{
+ const round=advanceRound({...freshRound('ffa'),phase:'playing',seconds:1},.03,[{id:'winner',name:'Guest',kills:15},{id:'other',name:'Guest',kills:2}],{humans:2,ready:2,participants:2}).state;
+ assert.equal(matchOutcome(round,{id:'winner',team:'none'}),'win');
+ assert.equal(matchOutcome(round,{id:'other',team:'none'}),'loss');
+ const draw=advanceRound({...freshRound('team'),phase:'playing',seconds:0},.03,[],{humans:2,ready:2,participants:2}).state;
+ assert.equal(matchOutcome(draw,{id:'any',team:'cyan'}),'draw');
+});
+test('local career migrates old saves and counts played results exactly once',()=>{
+ const old=decodeCareer({xp:120,cosmetic:'amber',awards:[]});assert.equal(old.xp,120);assert.equal(old.completedMatches,0);
+ const training=recordTrainingTarget(old);assert.equal(training.trainingTargets,1);assert.equal(training.xp,128);
+ const played=recordMatch(training,'room:1','win',4);assert.equal(played.completedMatches,1);assert.equal(played.wins,1);assert.equal(played.eliminations,4);
+ assert.equal(recordMatch(played,'room:1','win',4),played);assert.equal(decodeCareer(played).xp,played.xp);
 });

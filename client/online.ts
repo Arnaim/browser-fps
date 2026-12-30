@@ -5,13 +5,13 @@ import { arenaMap,mapId } from '../shared/maps.ts';
 import { buildEnvironment } from './environment.ts';
 import { buildHangarLayout } from './hangar-layout.ts';
 import { Avatar } from './avatar.ts';
-import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
+import { NET_PROTOCOL,idleInput,serverCompatibility } from '../shared/net.ts';
 import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
 import { ViewModel } from './viewmodel.ts';
 import {bindRoster} from './roster.ts';
 import {resolveLoadout} from '../shared/loadouts.ts';
 import {operatorProfile} from '../shared/operators.ts';
-import {matchMode} from '../shared/matches.ts';
+import {matchMode,matchOutcome} from '../shared/matches.ts';
 import {primaryWeaponId,secondaryWeaponId,weaponProfile} from '../shared/weapons.ts';
 import type {SlotId} from '../shared/weapons.ts';
 import {populateArmory,describeEquipment} from './armory.ts';
@@ -74,7 +74,7 @@ function attach(next:Room){
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
   if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
-  if(s.round.phase==='intermission'&&p.shots>0){const won=s.round.mode==='team'?s.round.winner.toLowerCase().startsWith(p.team):s.round.winner===p.name;career?.award(15+Math.min(60,p.kills*4)+(won?15:0),next.roomId+':'+s.round.round);}
+  const outcome=matchOutcome(s.round,p);if(outcome&&p.shots>0)career?.match(next.roomId+':'+s.round.round,outcome,p.kills);
   if(snapshot?.round.phase!==s.round.phase){if(s.round.phase==='playing')audio.play('roundstart');else if(s.round.phase==='intermission')audio.play('roundend');}
   self=p;snapshot=s;mapSelect.value=mapId(s.map);updateMapLabel();lastSnapshot=performance.now();updateHud(s,p);
  });
@@ -86,7 +86,8 @@ function attach(next:Room){
 async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  if(connecting||room)return;setBusy(true);message.textContent='Connecting… a sleeping free server may need time to wake up.';
  try{
-  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
+  const url=serverUrl();const healthUrl=new URL(url);healthUrl.protocol=healthUrl.protocol==='wss:'?'https:':healthUrl.protocol==='ws:'?'http:':healthUrl.protocol;
+  const check=await fetch(new URL('/health',healthUrl),{signal:AbortSignal.timeout(45000),cache:'no-store'});if(!check.ok)throw Error('Game server is not ready. Try again shortly.');const compatibility=serverCompatibility(await check.json());if(compatibility==='incompatible')throw Error('Client and server versions differ. Refresh this page after the update finishes.');if(compatibility!=='compatible')throw Error('Multiplayer service unavailable. Offline training is still available.');client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
   try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
@@ -112,7 +113,7 @@ el('copy').addEventListener('click',async()=>{if(!room)return;const url=new URL(
 function updateHud(s:Snapshot,p:PlayerSnapshot){
  el('weaponname').textContent=weaponProfile(p.weapon).name.toUpperCase();el('stowed').textContent='['+(p.slot==='primary'?'2':'1')+'] '+weaponProfile(p.stowedWeapon).name+' · '+p.stowedAmmo;el('health').textContent=String(p.health);el('healthbar').style.width=p.health+'%';el('ammo').textContent=String(p.ammo);el('reserve').textContent=String(p.reserve);
  el('weaponstate').textContent=p.health<=0?'OFFLINE':p.reload>0?'RECHARGING':p.ammo===0?'EMPTY':'READY';
- const seconds=Math.ceil(s.round.seconds);const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');el('matchmode').textContent=s.round.mode==='team'?'TEAM MATCH':'FREE FOR ALL';el('roundinfo').textContent=s.round.phase==='lobby'?'Ready '+s.round.readyCount+'/'+s.round.humanCount+' · waiting for players':s.round.phase==='warmup'?'Starting in '+seconds+'s':s.round.phase==='intermission'?s.round.winner+' · Next round '+time:'Round '+s.round.round+' · '+time+(s.round.mode==='team'?' · '+s.round.cyan+' : '+s.round.amber+' · '+p.team.toUpperCase():'');el('human-count').textContent=s.round.humanCount+' HUMAN · '+(s.players.length-s.round.humanCount)+' CPU';const ready=el<HTMLButtonElement>('ready');ready.textContent=p.ready?'Ready ✓ (toggle)':'Ready for match';ready.disabled=s.round.phase==='playing'||s.round.phase==='intermission';const banner=el('match-banner');let headline='',detail='';if(s.round.phase==='lobby'){headline='Waiting for ready players';detail=s.round.readyCount+' / '+s.round.humanCount+' ready';}else if(s.round.phase==='warmup'){headline='Match starts in '+seconds;detail=s.round.mode==='team'?'Team arena':'Free for all';}else if(s.round.phase==='intermission'){headline=s.round.winner;detail='Round '+s.round.round+' finished · next lobby '+time;}banner.hidden=!headline;if(headline){el('match-banner-title').textContent=headline;el('match-banner-detail').textContent=detail;}el('count').textContent=s.players.length+' / 8';el('position').textContent='X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1);
+ const seconds=Math.ceil(s.round.seconds);const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');el('matchmode').textContent=s.round.mode==='team'?'TEAM MATCH':'FREE FOR ALL';el('roundinfo').textContent=s.round.phase==='lobby'?'Ready '+s.round.readyCount+'/'+s.round.humanCount+' · waiting for players':s.round.phase==='warmup'?'Starting in '+seconds+'s':s.round.phase==='intermission'?s.round.winner+' · Next round '+time:'Round '+s.round.round+' · '+time+(s.round.mode==='team'?' · '+s.round.cyan+' : '+s.round.amber+' · '+p.team.toUpperCase():'');el('human-count').textContent=s.round.humanCount+' HUMAN · '+(s.players.length-s.round.humanCount)+' CPU';const ready=el<HTMLButtonElement>('ready');ready.textContent=p.ready?'Ready ✓ (toggle)':'Ready for match';ready.disabled=s.round.phase==='playing'||s.round.phase==='intermission';const banner=el('match-banner');let headline='',detail='';if(s.round.phase==='lobby'){headline='Waiting for ready players';detail=s.round.readyCount+' / '+s.round.humanCount+' ready';}else if(s.round.phase==='warmup'){headline='Match starts in '+seconds;detail=s.round.mode==='team'?'Team arena':'Free for all';}else if(s.round.phase==='intermission'){const outcome=matchOutcome(s.round,p);headline=outcome==='win'?'VICTORY':outcome==='loss'?'ROUND COMPLETE':'DRAW';detail=s.round.winner+' · '+p.kills+' eliminations / '+p.deaths+' deaths · next lobby '+time;}banner.hidden=!headline;if(headline){el('match-banner-title').textContent=headline;el('match-banner-detail').textContent=detail;}el('count').textContent=s.players.length+' / 8';el('position').textContent='X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1);
  el('death').hidden=p.health>0;el('respawn').textContent='Respawn in '+Math.max(0,p.respawn).toFixed(1)+' s';
  const signature=s.players.map(q=>q.id+':'+q.name+':'+q.operator+':'+q.ready+':'+q.kills+':'+q.deaths+':'+q.team).join('|');const board=el('players');
  if(board.dataset.signature!==signature){board.dataset.signature=signature;

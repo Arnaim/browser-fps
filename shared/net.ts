@@ -6,7 +6,7 @@ import type {WeaponId,SlotId} from './weapons.ts';
 import type { ArenaMap,MapId } from './maps.ts';
 import { spawnController } from './controller.ts';
 import type { Controller,MoveInput } from './controller.ts';
-export const NET_PROTOCOL=10, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
+export const NET_PROTOCOL=11, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
 export type Input=MoveInput & {pitch:number;fire:boolean;reload:boolean;sequence?:number;slot?:SlotId};
 export type PlayerSnapshot=Controller & {id:string;name:string;operator:OperatorId;weapon:WeaponId;slot:SlotId;stowedWeapon:WeaponId;stowedAmmo:number;team:Team;bot:boolean;ready:boolean;ack:number;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean};
 export type Snapshot={map:MapId;tick:number;round:RoundState;players:PlayerSnapshot[]};
@@ -56,4 +56,11 @@ export function targetHit(shooter:Controller,yaw:number,pitch:number,targets:{id
 export function compactSnapshot(s:Snapshot):Snapshot{
  const q=(n:number)=>Math.round(n*1000)/1000;
  return {...s,round:{...s.round,seconds:Math.round(s.round.seconds*10)/10},players:s.players.map(p=>({...p,x:q(p.x),y:q(p.y),z:q(p.z),vy:q(p.vy),yaw:q(p.yaw),pitch:q(p.pitch),reload:q(p.reload),respawn:q(p.respawn)}))};
+}
+
+// Check the actual server before entering a room. Reject incompatible cached clients clearly.
+export function serverCompatibility(value:unknown):'compatible'|'incompatible'|'unavailable'{
+ if(!value||typeof value!=='object')return 'unavailable';const v=value as Record<string,unknown>;
+ if(v.status!=='ok'||v.multiplayer!==true||typeof v.protocol!=='number')return 'unavailable';
+ return v.protocol===NET_PROTOCOL?'compatible':'incompatible';
 }
