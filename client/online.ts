@@ -79,7 +79,7 @@ function attach(next:Room){
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
   if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
-  const outcome=matchOutcome(s.round,p);if(outcome&&p.shots>0)career?.match(next.roomId+':'+s.round.round,outcome,p.kills);
+  const outcome=matchOutcome(s.round,p);if(outcome&&(p.shots>0||s.round.mode==='control'&&p.ready))career?.match(next.roomId+':'+s.round.round,outcome,p.kills);
   if(!self||snapshot?.map!==s.map||snapshot?.round.round!==s.round.round||p.health<=0||self.health<=0)localSteps.reset();
   if(active&&p.health>0&&s.round.phase==='playing'){audio.setListener(p.x,p.z,yaw);const cue=localSteps.sample(p);if(cue.step)audio.footstep(surfaceAt(s.map,p.x,p.z));if(cue.land)audio.play('land');if(cue.jump)audio.play('jump');}else localSteps.reset();
   if(snapshot?.round.phase!==s.round.phase){if(s.round.phase==='playing')audio.play('roundstart');else if(s.round.phase==='intermission')audio.play('roundend');}

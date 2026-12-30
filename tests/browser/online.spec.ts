@@ -55,5 +55,12 @@ test('control lobby exposes match-only credits and server-authorized purchases',
  test.setTimeout(90000);await page.goto('/online.html?map=relay');await page.locator('#endpoint').fill('http://127.0.0.1:2567');await page.locator('#mode').selectOption('control');await page.locator('#bots').selectOption('1');await page.locator('#nickname').fill('ControlHost');await page.getByRole('button',{name:'Create invite room'}).click();
  await expect(page.locator('#matchmode')).toHaveText('CONTROL');await expect(page.locator('#round-shop')).toBeVisible();await expect(page.locator('#shop-wallet')).toHaveText('900 CR');await page.locator('[data-buy="ion"]').click();
  await expect(page.locator('#shop-wallet')).toHaveText('200 CR');await expect(page.locator('[data-buy="ion"]')).toBeDisabled();await expect(page.locator('[data-buy="arc"]')).toBeDisabled();await expect(page.locator('#shop-result')).toHaveText('Equipment acquired.');
- await expect(page.locator('#control-title')).toHaveText('CONTROL · 0 : 0 / 5');await page.getByRole('button',{name:'Leave room'}).click();
+ await expect(page.locator('#control-title')).toHaveText('CONTROL · 0 : 0 / 5');
+ await page.getByRole('button',{name:'Ready for match'}).click();
+ await expect(page.locator('#roundinfo')).toContainText('Buy phase',{timeout:10000});
+ await expect(page.locator('#roundinfo')).toContainText('Round 1',{timeout:35000});
+ await expect(page.locator('#shop-phase')).toContainText('Shop closed');
+ await expect(page.locator('[data-buy="pulse"]')).toBeDisabled();
+ await expect(page.locator('#shop-wallet')).toHaveText('200 CR');
+ await page.getByRole('button',{name:'Leave room'}).click();
 });
