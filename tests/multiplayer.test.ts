@@ -23,8 +23,8 @@ test('two independent network clients share a private room, move and fight autho
   await until(()=>sa?.players.length===2&&sb?.players.length===2);
   assert.equal(a.roomId,b.roomId);const bid=b.sessionId,aid=a.sessionId;assert.notEqual(aid,bid);
   const before=sa!.players.find(p=>p.id===bid)!;assert.equal(before.weapon,'ion');assert.equal(before.ammo,8);
-  b.send('input',{...idleInput(),yaw:Math.PI,strafe:1,x:999,health:999});await until(()=>Math.abs((sa?.players.find(p=>p.id===bid)?.x??0)-before.x)>.2);
-  b.send('input',{...idleInput(),yaw:Math.PI});assert.ok(Math.abs(sa!.players.find(p=>p.id===bid)!.x)<30);
+  b.send('input',{...idleInput(),yaw:Math.PI,strafe:1,sequence:1,x:999,health:999});await until(()=>Math.abs((sa?.players.find(p=>p.id===bid)?.x??0)-before.x)>.2);
+  assert.equal(sa!.players.find(p=>p.id===bid)!.ack,1);b.send('input',{...idleInput(),yaw:Math.PI,sequence:2});assert.ok(Math.abs(sa!.players.find(p=>p.id===bid)!.x)<30);
   // The expanded hangar deliberately separates the first two spawn points.
   // Three additional independent clients populate the side aisle; two have
   // a known unobstructed in-game sightline through the connecting doorways.

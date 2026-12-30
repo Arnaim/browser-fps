@@ -11,7 +11,7 @@ import type {RoundState,Team} from '../shared/matches.ts';
 import {weaponProfile} from '../shared/weapons.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage } from '../shared/training.ts';
 import type { CombatState } from '../shared/training.ts';
-type Member={id:string;name:string;slot:number;team:Team;bot:boolean;position:Controller;input:Input;combat:CombatState;yaw:number;pitch:number;kills:number;deaths:number;hits:number;connected:boolean;lastInput:number;lastPing:number;windowStart:number;messages:number;jumpQueued:boolean;client?:Client};
+type Member={id:string;name:string;slot:number;team:Team;bot:boolean;position:Controller;input:Input;combat:CombatState;yaw:number;pitch:number;kills:number;deaths:number;hits:number;connected:boolean;lastInput:number;ack:number;lastPing:number;windowStart:number;messages:number;jumpQueued:boolean;client?:Client};
 let liveRooms=0;
 type PublicRoomSummary={id:string;map:string;mode:string;players:number;maxPlayers:number;phase:string};
 const publicRooms=new Map<string,()=>PublicRoomSummary>();
@@ -33,7 +33,7 @@ export class ArenaRoom extends Room {
    const p=this.members.get(client.sessionId);if(!p||!p.connected)return;
    const now=Date.now();if(now-p.windowStart>=1000){p.windowStart=now;p.messages=0;}
    if(++p.messages>65)return;
-   const input=parseInput(data);if(!input)return;
+   const input=parseInput(data);if(!input||(input.sequence!==undefined&&input.sequence<=p.ack))return;
    if(input.jump&&!p.input.jump)p.jumpQueued=true;
    p.input=input;p.lastInput=now;
   });
@@ -45,7 +45,7 @@ export class ArenaRoom extends Room {
   if(this.members.size>=MAX_PLAYERS){const bot=[...this.members.values()].filter(p=>p.bot).sort((a,b)=>b.slot-a.slot)[0];if(bot)this.members.delete(bot.id);}
   const used=new Set([...this.members.values()].map(p=>p.slot));let slot=0;while(used.has(slot))slot++;if(slot>=MAX_PLAYERS)throw new Error('Room full');
   const spawn=arenaSpawn(slot,this.map);
-  this.members.set(client.sessionId,{id:client.sessionId,name:guestName(options.name),slot,team:playerTeam(this.round.mode,slot),bot:false,position:spawn.position,yaw:spawn.yaw,pitch:0,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(options.weapon),kills:0,deaths:0,hits:0,connected:true,lastInput:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false,client});this.syncBots();
+  this.members.set(client.sessionId,{id:client.sessionId,name:guestName(options.name),slot,team:playerTeam(this.round.mode,slot),bot:false,position:spawn.position,yaw:spawn.yaw,pitch:0,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(options.weapon),kills:0,deaths:0,hits:0,connected:true,lastInput:0,ack:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false,client});this.syncBots();
  }
  async onLeave(client:Client,consented:boolean){
   const p=this.members.get(client.sessionId);if(!p)return;
@@ -63,7 +63,7 @@ export class ArenaRoom extends Room {
   while(bots.length>desired){this.members.delete(bots.shift()!.id);}
   while(bots.length<desired){const used=new Set([...this.members.values()].map(p=>p.slot));let slot=MAX_PLAYERS-1;while(used.has(slot))slot--;if(slot<0)break;
    const spawn=arenaSpawn(slot,this.map),id='bot-'+slot;
-   const p:Member={id,name:'Sim Bot '+(slot+1),slot,team:playerTeam(this.round.mode,slot),bot:true,position:spawn.position,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(),yaw:spawn.yaw,pitch:0,kills:0,deaths:0,hits:0,connected:true,lastInput:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false};this.members.set(id,p);bots.push(p);
+   const p:Member={id,name:'Sim Bot '+(slot+1),slot,team:playerTeam(this.round.mode,slot),bot:true,position:spawn.position,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(),yaw:spawn.yaw,pitch:0,kills:0,deaths:0,hits:0,connected:true,lastInput:0,ack:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false};this.members.set(id,p);bots.push(p);
   }
  }
  private updateBot(p:Member,members:Member[],now:number){
@@ -90,7 +90,7 @@ export class ArenaRoom extends Room {
    const state=tickCombat(p.combat,dt);p.combat=state.state;
    if(state.respawned){const spawn=arenaSpawn(p.slot,this.map);p.position=spawn.position;p.yaw=spawn.yaw;p.pitch=0;p.jumpQueued=false;p.input={...idleInput(),yaw:p.yaw};p.lastInput=0;continue;}
    if(p.combat.health<=0)continue;
-   const input=now-p.lastInput<400?p.input:{...idleInput(),yaw:p.yaw,pitch:p.pitch};
+   const input=now-p.lastInput<400?p.input:{...idleInput(),yaw:p.yaw,pitch:p.pitch};if(input.sequence!==undefined)p.ack=Math.max(p.ack,input.sequence);
    p.yaw=input.yaw;p.pitch=input.pitch;
    p.position=stepController(p.position,{...input,jump:p.jumpQueued&&now-p.lastInput<400},dt,this.map);p.jumpQueued=false;
    if(input.reload||(input.fire&&p.combat.ammo===0))p.combat=beginReload(p.combat);
@@ -110,7 +110,7 @@ export class ArenaRoom extends Room {
   }
   }
   if(this.tick%2===0){
-   const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,weapon:p.combat.weapon,team:p.team,bot:p.bot,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected}));
+   const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,weapon:p.combat.weapon,team:p.team,bot:p.bot,ack:p.ack,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected}));
    const snapshot:Snapshot={map:this.map.id,tick:this.tick,round:this.round,players};this.broadcast('snapshot',compactSnapshot(snapshot));
   }
  }
