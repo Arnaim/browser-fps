@@ -9,7 +9,7 @@ Two themed arenas, original floor textures, modular environment props, training 
 - Development tools: TypeScript, Vite, Playwright, Node.js and type definitions, under their respective licenses.
 
 ## Architecture candidate A1
-Vanguard uses the previously credited Kenney astronaut. Scout, Engineer and Specter are original low-poly procedural silhouettes and their roster emblems are original CSS/vector forms. No new third-party operator assets added.
+Vanguard previously used the credited Kenney astronaut. Tactical visuals V3 replaces all four operators with original low-poly human geometry, shared per-operator mesh caches, articulated limbs and original matching vector portraits. The astronaut remains in the credited asset archive, but is no longer used as the active player model. No new third-party operator assets added.
 
 ## Architecture candidate A2
 Seven additional selected Quaternius Sci-Fi Modular Gun Pack low-poly GLBs, repackaged from the user-supplied original CC0 glTF archive. Exact original paths, bytes and SHA-256 hashes are recorded in the extended manifest in `browser-fps-assets.zip`. These are visual game models for fictional energy devices; game-only rules are separate.
