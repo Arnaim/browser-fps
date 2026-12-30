@@ -2,6 +2,7 @@
 import type { ArenaMap } from './maps.ts';
 import type { Obstacle } from './arena.ts';
 import { DOCK_FIXTURES } from './dock-art.ts';
+import { WEST_FIXTURES } from './west-art.ts';
 export const HANGAR_PREVIEW_KEY='hangar-layout';
 export const HANGAR_SCALE=1.25;
 export const HANGAR_HALF=24*HANGAR_SCALE;
@@ -53,10 +54,10 @@ const BASE_COVER:readonly Obstacle[]=[
  {x:-12,z:2,width:2,depth:3,height:1.3},{x:12,z:2,width:2,depth:3,height:1.3},
  {x:-21.5,z:13,width:2.2,depth:4,height:2.2},{x:21.5,z:13,width:2.2,depth:4,height:2.2}
 ];
-export const HANGAR_SIDE_COVER:readonly Obstacle[]=BASE_COVER.slice(3).map(o=>({...o,x:o.x*HANGAR_SCALE,z:o.z*HANGAR_SCALE}));
-export const HANGAR_COVER:readonly Obstacle[]=[...DOCK_FIXTURES,...HANGAR_SIDE_COVER];
+export const HANGAR_SIDE_COVER:readonly Obstacle[]=BASE_COVER.slice(3).filter(o=>o.x>0).map(o=>({...o,x:o.x*HANGAR_SCALE,z:o.z*HANGAR_SCALE}));
+export const HANGAR_COVER:readonly Obstacle[]=[...DOCK_FIXTURES,...WEST_FIXTURES,...HANGAR_SIDE_COVER];
 export const HANGAR_LAYOUT:ArenaMap={
- id:'hangar',name:'Orbital Hangar — Layout Lab',description:'60 × 60 m layout with the first industrial docking-hall art pass: docked cargo shuttle, machinery, cargo bays, cover and marked routes. Side rooms are still blockouts. Offline preview only.',
+ id:'hangar',name:'Orbital Hangar — Layout Lab',description:'60 × 60 m offline art preview: industrial docking hall, freight receiving, maintenance workshop and storage bay. The east wing is still a blockout.',
  half:HANGAR_HALF,obstacles:[...HANGAR_PARTITIONS,...HANGAR_COVER],
  spawns:[[0,25,0],[0,-25,Math.PI],[-21.25,23.75,0],[21.25,23.75,0],[-21.25,-23.75,Math.PI],[21.25,-23.75,Math.PI],[-21.25,0,0],[21.25,0,0]],
  trainingSpawn:{x:0,z:25},drones:[[0,16.25],[-21.25,17.5],[21.25,17.5],[-21.25,0],[21.25,0],[0,-22.5]]

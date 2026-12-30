@@ -47,3 +47,15 @@ test('continuous player input reaches crew doorway and traverses its complete pa
  for(let n=0;n<40;n++)p=stepController(p,{...idle,strafe:1},.05,map);
  assert.ok(p.x>11.5,JSON.stringify(p));assert.equal(layoutZone(p.x,p.z).name,'Crew quarters');
 });
+
+import {WEST_FIXTURES} from '../shared/west-art.ts';
+test('west-wing fixtures preserve doors, main aisle and complete east-west crossings',()=>{
+ assert.equal(WEST_FIXTURES.length,12);assert.equal(new Set(WEST_FIXTURES.map(f=>f.zone)).size,3);
+ const map=HANGAR_LAYOUT;
+ for(const f of WEST_FIXTURES){assert.ok(map.obstacles.includes(f));assert.equal(canStandAt(f.x,0,f.z,map),false);}
+ for(let z=-29;z<=29;z+=.5)assert.ok(canStandAt(-21.875,0,z,map),'west aisle '+z);
+ for(const z of [-18.75,0,18.75])for(let x=-21.875;x<=-10.625;x+=.25)assert.ok(canStandAt(x,0,z,map),'west entry '+x+','+z);
+ let p={...spawnController(map),x:-21.875,z:27};
+ const i={forward:1,strafe:0,yaw:0,sprint:false,jump:false,aim:false};for(let n=0;n<170;n++)p=stepController(p,i,.05,map);
+ assert.ok(p.z< -23,JSON.stringify(p));assert.equal(layoutZone(p.x,p.z).name,'Cargo receiving');
+});
