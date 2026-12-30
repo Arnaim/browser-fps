@@ -1,7 +1,7 @@
 // Original synthesized sound cues; no samples or network requests.
-type Cue='shot'|'hit'|'kill'|'reload'|'ready'|'empty'|'step'|'damage'|'jump'|'land';
+type Cue='spark'|'ion'|'shot'|'hit'|'kill'|'reload'|'ready'|'empty'|'step'|'damage'|'jump'|'land';
 const sounds:Record<Cue,[OscillatorType,number,number,number,number]> = {
- shot:['sawtooth',190,58,.12,.12],hit:['sine',880,440,.075,.13],kill:['triangle',520,1080,.19,.13],
+ shot:['sawtooth',190,58,.12,.12],spark:['triangle',520,220,.085,.095],ion:['sine',115,37,.24,.15],hit:['sine',880,440,.075,.13],kill:['triangle',520,1080,.19,.13],
  reload:['triangle',210,340,.14,.09],ready:['sine',540,740,.10,.10],empty:['square',105,70,.05,.045],
  step:['triangle',75,36,.075,.045],damage:['sawtooth',95,45,.16,.07],jump:['sine',105,180,.10,.05],land:['triangle',85,35,.11,.065]
 };
