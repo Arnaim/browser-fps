@@ -50,3 +50,9 @@ export function targetHit(shooter:Controller,yaw:number,pitch:number,targets:{id
  }
  return result;
 }
+
+// Compact the outbound display snapshot only; server simulation retains full precision.
+export function compactSnapshot(s:Snapshot):Snapshot{
+ const q=(n:number)=>Math.round(n*1000)/1000;
+ return {...s,round:{...s.round,seconds:Math.round(s.round.seconds*10)/10},players:s.players.map(p=>({...p,x:q(p.x),y:q(p.y),z:q(p.z),vy:q(p.vy),yaw:q(p.yaw),pitch:q(p.pitch),reload:q(p.reload),respawn:q(p.respawn)}))};
+}

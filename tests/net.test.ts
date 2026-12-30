@@ -16,3 +16,11 @@ test('nearest avatar wins and cover blocks game-space hit',()=>{
  assert.equal(targetHit(a,0,0,[{id:'hidden',position:{...b,z:-25}}]),null);
  assert.equal(targetHit(a,0,0,[{id:'far',position:{...b,z:18}},{id:'near',position:b}]),'near');
 });
+
+import {compactSnapshot} from '../shared/net.ts';
+import type {Snapshot} from '../shared/net.ts';
+import {freshRound} from '../shared/matches.ts';
+test('compact outbound snapshots preserve authoritative data within display precision',()=>{
+ const spawn=arenaSpawn(0).position;const p={...spawn,x:1.2345678,id:'a',name:'A',weapon:'pulse' as const,team:'none' as const,bot:false,yaw:.123456,pitch:0,health:100,ammo:24,reserve:96,reload:0,respawn:0,kills:0,deaths:0,shots:0,hits:0,connected:true};const s:Snapshot={map:'hangar',tick:1,players:[p],round:freshRound('ffa')};
+ const compact=compactSnapshot(s);assert.ok(Math.abs(compact.players[0].x-p.x)<.001);assert.equal(s.players[0].x,1.2345678);assert.ok(JSON.stringify(compact).length<JSON.stringify(s).length);
+});
