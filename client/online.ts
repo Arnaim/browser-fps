@@ -8,6 +8,9 @@ import { Avatar } from './avatar.ts';
 import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
 import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
 import { ViewModel } from './viewmodel.ts';
+import {bindRoster} from './roster.ts';
+import {resolveLoadout} from '../shared/loadouts.ts';
+import {operatorProfile} from '../shared/operators.ts';
 import {matchMode} from '../shared/matches.ts';
 import {weaponId,weaponProfile} from '../shared/weapons.ts';
 import {HitSparks} from './effects.ts';
@@ -33,6 +36,8 @@ let sequence=0,pending:PendingMove[]=[],predicted:Controller|undefined;
 let active=false,connecting=false,fire=false,aim=false,jumpPulse=false,reloadPulse=false,yaw=0,pitch=0,intentional=false,canRender=true,latency=0,hitTime=0,damageTime=0,lastPing=0,lastSend=0,lastSnapshot=0;
 const audio=new GameAudio();
 const params=new URLSearchParams(location.search);
+let view:ViewModel|undefined,sparks:HitSparks|undefined,career:CareerPanel|undefined;
+const operatorSelection=bindRoster(el<HTMLSelectElement>('operatorselect'),el('operatorcard'),id=>view?.setOperator(id));
 const weaponSelect=el<HTMLSelectElement>('weaponselect'),reduced=el<HTMLInputElement>('reducedmotion'),touchMode=el<HTMLInputElement>('touchmode');touchMode.checked=matchMedia('(pointer:coarse)').matches;
  reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('online',[quality,sensitivity,volume,weaponSelect,reduced,touchMode]);
 const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=mapId(params.get('map'));
@@ -60,7 +65,7 @@ function attach(next:Room){
   const p=s.players.find(p=>p.id===next.sessionId);if(!p)return;
   if(!self||snapshot?.round.round!==s.round.round||(self.health<=0&&p.health>0)){yaw=p.yaw;pitch=p.pitch;pending=[];}
   sequence=Math.max(sequence,p.ack);const reconciled=reconcile(p,pending,p.ack,arenaMap(s.map));pending=reconciled.remaining;predicted=reconciled.position;
-  if(!self||p.weapon!==self.weapon)view?.setWeapon(p.weapon);
+  if(!self||p.weapon!==self.weapon)view?.setWeapon(p.weapon);if(!self||p.operator!==self.operator)view?.setOperator(p.operator);
   if(self&&p.shots>self.shots){audio.play(p.weapon==='pulse'?'shot':p.weapon);view?.fire();}
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
   if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
@@ -76,7 +81,7 @@ function attach(next:Room){
 async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  if(connecting||room)return;setBusy(true);message.textContent='Connecting… a sleeping free server may need time to wake up.';
  try{
-  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),weapon:weaponId(weaponSelect.value),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
+  const url=serverUrl();client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:weaponId(weaponSelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
   try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
@@ -98,17 +103,17 @@ el('refreshrooms').addEventListener('click',()=>void refreshRooms());
 el('quick').addEventListener('click',()=>void connect('quick'));el('private').addEventListener('click',()=>void connect('private'));el('join').addEventListener('click',()=>void connect('join'));el('reconnect').addEventListener('click',()=>void connect('reconnect'));
 el('leave').addEventListener('click',()=>{const current=room;intentional=true;token='';pause();disconnectUI('You left the room.',false);if(current)void current.leave().catch(()=>{});});
 el('copy').addEventListener('click',async()=>{if(!room)return;const url=new URL(location.href);url.search='';url.searchParams.set('room',room.roomId);url.searchParams.set('map',mapId(snapshot?.map??mapSelect.value));url.searchParams.set('server',serverUrl());try{await navigator.clipboard.writeText(url.href);message.textContent='Invite link copied.';}catch{message.textContent=url.href;}});
-let view:ViewModel|undefined,sparks:HitSparks|undefined,career:CareerPanel|undefined;
+
 function updateHud(s:Snapshot,p:PlayerSnapshot){
  el('weaponname').textContent=weaponProfile(p.weapon).name.toUpperCase();el('health').textContent=String(p.health);el('healthbar').style.width=p.health+'%';el('ammo').textContent=String(p.ammo);el('reserve').textContent=String(p.reserve);
  el('weaponstate').textContent=p.health<=0?'OFFLINE':p.reload>0?'RECHARGING':p.ammo===0?'EMPTY':'READY';
  const seconds=Math.ceil(s.round.seconds);const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');el('matchmode').textContent=s.round.mode==='team'?'TEAM MATCH':'FREE FOR ALL';el('roundinfo').textContent=s.round.phase==='intermission'?s.round.winner+' · Next round '+time:'Round '+s.round.round+' · '+time+(s.round.mode==='team'?' · '+s.round.cyan+' : '+s.round.amber+' · '+p.team.toUpperCase():'');el('count').textContent=s.players.length+' / 8';el('position').textContent='X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1);
  el('death').hidden=p.health>0;el('respawn').textContent='Respawn in '+Math.max(0,p.respawn).toFixed(1)+' s';
- const signature=s.players.map(q=>q.id+':'+q.name+':'+q.kills+':'+q.deaths+':'+q.team).join('|');const board=el('players');
+ const signature=s.players.map(q=>q.id+':'+q.name+':'+q.operator+':'+q.kills+':'+q.deaths+':'+q.team).join('|');const board=el('players');
  if(board.dataset.signature!==signature){board.dataset.signature=signature;
   const rows=s.players.slice().sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths).map(q=>{
   const r=document.createElement('div');r.className='board-row'+(q.id===p.id?' self':'');
-  const name=document.createElement('span'),score=document.createElement('span');name.textContent=(q.team!=='none'?(q.team==='cyan'?'◆ ':'◇ '):'')+q.name+(q.bot?' [BOT]':'')+(q.id===p.id?' (you)':'');name.dataset.team=q.team;score.textContent=q.kills+' / '+q.deaths;r.append(name,score);return r;
+  const name=document.createElement('span'),score=document.createElement('span');name.textContent=(q.team!=='none'?(q.team==='cyan'?'◆ ':'◇ '):'')+q.name+(q.bot?' [BOT]':'')+(q.id===p.id?' (you)':'');name.dataset.team=q.team;name.title=operatorProfile(q.operator).name;score.textContent=q.kills+' / '+q.deaths;r.append(name,score);return r;
  });board.replaceChildren(...rows);}
 
 }
@@ -117,14 +122,14 @@ function boot(){
  const scene=new THREE.Scene();sparks=new HitSparks(scene);
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';camera.position.set(0,EYE_HEIGHT,12);
  touch=makeTouchControls(el('game'),keys,{turn(dx,dy){if(!active)return;const scale=Number(sensitivity.value)*1.2;yaw-=dx*scale;pitch=THREE.MathUtils.clamp(pitch-dy*scale,-1.45,1.45);},jump(){if(active)jumpPulse=true;},reload(){if(active)reloadPulse=true;},pause(){if(active)pause();}});
- const gun=new ViewModel();view=gun;career=new CareerPanel(id=>gun.setCosmetic(id));
+ const gun=new ViewModel();view=gun;gun.setOperator(operatorSelection());career=new CareerPanel(id=>gun.setCosmetic(id));
  let selected=arenaMap(mapSelect.value);
  const makeEnvironment=()=>selected.id==='hangar'?buildHangarLayout(scene):buildEnvironment(scene,selected);
  let environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);
  const avatars=new Map<string,{model:Avatar;shots:number}>();
  function avatar(p:PlayerSnapshot){
   let a=avatars.get(p.id);if(a)return a;
-  const model=new Avatar();model.setTeam(p.team);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots};avatars.set(p.id,a);return a;
+  const model=new Avatar(p.operator);model.setTeam(p.team);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots};avatars.set(p.id,a);return a;
  }
  let autoScale=.75,perfSample=0;
  function resize(){renderer.setPixelRatio(quality.value==='auto'?autoScale:Number(quality.value));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gun.resize(camera.aspect);}
@@ -153,7 +158,7 @@ function boot(){
   const present=new Set<string>();
   for(const p of snapshot?.players??[]){if(p.id===room?.sessionId)continue;present.add(p.id);const a=avatar(p),g=a.model.group;g.visible=p.health>0;const pos=new THREE.Vector3(p.x,p.y,p.z);const distance=g.position.distanceTo(pos);if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));g.rotation.y=p.yaw;if(p.shots>a.shots)a.model.fire();a.shots=p.shots;a.model.animate(dt,Math.min(9,distance*15),p.grounded,p.pitch);}
   for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);avatars.delete(id);}
-  viewport.dataset.vendorAvatars=String([...avatars.values()].filter(a=>a.model.group.userData.vendor===true).length);
+  viewport.dataset.vendorAvatars=String([...avatars.values()].filter(a=>a.model.group.userData.vendor===true).length);viewport.dataset.remoteOperators=[...avatars.values()].map(a=>String(a.model.group.userData.operator)).sort().join(',');
   if(self){const local=now-lastSnapshot<500&&self.health>0?(predicted??self):self;const dest=new THREE.Vector3(local.x,local.y+EYE_HEIGHT,local.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
   camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!reduced.checked&&!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0);
   hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);el('hitmarker').style.opacity=String(Math.min(1,hitTime*9));el('damageflash').style.opacity=String(reduced.checked?Math.min(.25,damageTime):Math.min(.7,damageTime*2));el('game').classList.toggle('aim',aiming);

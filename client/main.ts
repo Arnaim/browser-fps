@@ -10,6 +10,7 @@ import {weaponProfile,weaponId} from '../shared/weapons.ts';
 import {HitSparks} from './effects.ts';
 import {adaptiveScale} from './performance.ts';
 import {makeTouchControls} from './touch.ts';
+import {bindRoster} from './roster.ts';
 import {CareerPanel} from './progression.ts';
 import {bindPreferences} from './preferences.ts';
 import { GameAudio } from './audio.ts';
@@ -40,7 +41,7 @@ function boot(){
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';
  const touchMode=el<HTMLInputElement>('touchmode');touchMode.checked=matchMedia('(pointer:coarse)').matches;
  const touch=makeTouchControls(game,keys,{turn(dx,dy){if(!active)return;const scale=Number(sensitivity.value)*1.2;yaw-=dx*scale;pitch=THREE.MathUtils.clamp(pitch-dy*scale,-1.45,1.45);},jump(){if(active)jumpQueued=true;},reload(){if(active)reload();},pause(){if(active)pause();}});
- const view=new ViewModel();const career=new CareerPanel(id=>view.setCosmetic(id));const weaponSelect=el<HTMLSelectElement>('weaponselect'),reduced=el<HTMLInputElement>('reducedmotion');
+ const view=new ViewModel();bindRoster(el<HTMLSelectElement>('operatorselect'),el('operatorcard'),id=>view.setOperator(id));const career=new CareerPanel(id=>view.setCosmetic(id));const weaponSelect=el<HTMLSelectElement>('weaponselect'),reduced=el<HTMLInputElement>('reducedmotion');
  reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('training',[quality,sensitivity,volume,threats,weaponSelect,reduced,touchMode]);combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);
  weaponSelect.addEventListener('change',()=>{combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);resetTraining();});
  const detailedHangar=map.id==='hangar';

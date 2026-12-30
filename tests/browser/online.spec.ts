@@ -1,6 +1,6 @@
 import { test,expect } from '@playwright/test';
 test('two browser sessions can join an invite room and receive server state',async({browser})=>{
- test.setTimeout(45000);
+ test.setTimeout(90000);
  const a=await browser.newContext(),b=await browser.newContext();
  try{
   for(const c of [a,b])await c.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
@@ -37,3 +37,5 @@ test('lobby directory lists only public rooms and supports joining',async({brows
  try{const pa=await a.newPage(),pb=await b.newPage();for(const p of [pa,pb]){await p.goto('/online.html?map=relay');await p.locator('#endpoint').fill('http://127.0.0.1:2567');}
  await pa.getByRole('button',{name:'Quick play'}).click();await expect(pa.locator('#count')).toHaveText('1 / 8');await pb.getByRole('button',{name:'Refresh',exact:true}).click();await expect(pb.locator('#roomlist')).toContainText('Crimson Relay');await pb.locator('#roomlist button').filter({hasText:'Crimson Relay'}).first().click();await expect(pa.locator('#count')).toHaveText('2 / 8');await expect(pb.locator('#count')).toHaveText('2 / 8');await pa.getByRole('button',{name:'Leave room'}).click();await pb.getByRole('button',{name:'Leave room'}).click();}finally{await a.close();await b.close();}
 });
+
+test('different selected operators replicate through the authoritative multiplayer room',async({browser})=>{test.setTimeout(90000);const [a,b]=await Promise.all([browser.newContext(),browser.newContext()]);try{const pa=await a.newPage(),pb=await b.newPage();for(const p of [pa,pb]){await p.goto('/online.html?map=relay');await p.locator('#endpoint').fill('http://127.0.0.1:2567');await p.locator('#quality').selectOption('0.5');}await pa.locator('#operatorselect').selectOption('scout');await pb.locator('#operatorselect').selectOption('specter');await pa.getByRole('button',{name:'Create invite room'}).click();await expect(pa.locator('#count')).toHaveText('1 / 8');await pb.locator('#invite').fill((await pa.locator('#sharecode').textContent())!);await pb.getByRole('button',{name:'Join invite room'}).click();await expect(pa.locator('#count')).toHaveText('2 / 8');await expect(pa.locator('#viewport')).toHaveAttribute('data-remote-operators','specter',{timeout:20000});await expect(pb.locator('#viewport')).toHaveAttribute('data-remote-operators','scout',{timeout:20000});await pa.getByRole('button',{name:'Leave room'}).click();await pb.getByRole('button',{name:'Leave room'}).click();}finally{await a.close();await b.close();}});

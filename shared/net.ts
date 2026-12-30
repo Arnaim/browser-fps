@@ -1,13 +1,14 @@
 import { EYE_HEIGHT } from './arena.ts';
 import { MAPS } from './maps.ts';
 import type {RoundState,Team} from './matches.ts';
+import type {OperatorId} from './operators.ts';
 import type {WeaponId} from './weapons.ts';
 import type { ArenaMap,MapId } from './maps.ts';
 import { spawnController } from './controller.ts';
 import type { Controller,MoveInput } from './controller.ts';
-export const NET_PROTOCOL=7, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
+export const NET_PROTOCOL=8, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
 export type Input=MoveInput & {pitch:number;fire:boolean;reload:boolean;sequence?:number};
-export type PlayerSnapshot=Controller & {id:string;name:string;weapon:WeaponId;team:Team;bot:boolean;ack:number;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean};
+export type PlayerSnapshot=Controller & {id:string;name:string;operator:OperatorId;weapon:WeaponId;team:Team;bot:boolean;ack:number;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean};
 export type Snapshot={map:MapId;tick:number;round:RoundState;players:PlayerSnapshot[]};
 export const idleInput=():Input=>({forward:0,strafe:0,yaw:0,pitch:0,sprint:false,jump:false,aim:false,fire:false,reload:false});
 export function parseInput(value:unknown):Input|null{

@@ -1,5 +1,7 @@
 # Browser FPS
 
+**Architecture candidate A1:** [next-phase plan](docs/GAME_ARCHITECTURE.md). The public link below remains 1.0 until a compatible new client/server release is approved. This candidate introduces a server-validated four-operator roster and shared loadout contract (protocol 8).
+
 [Play the development build](https://arnaim.github.io/browser-fps/)
 
 Original free-to-play browser arena FPS. Temporary project name; first public playable release. No accounts or paid assets planned.

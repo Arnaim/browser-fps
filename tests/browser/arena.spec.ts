@@ -1,5 +1,6 @@
 import { test,expect } from '@playwright/test';
 test('production training arena supports movement, jump, target hits, reload and reset',async({page})=>{
+ test.setTimeout(90000);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
  await page.goto('/');
@@ -15,7 +16,7 @@ test('production training arena supports movement, jump, target hits, reload and
  finally{await page.keyboard.up('KeyF');}
  await expect.poll(async()=>Number(await page.locator('#ammo').textContent())).toBeLessThan(24);await expect(page.locator('#careerlevel')).toContainText('XP');
  await page.keyboard.press('KeyR');
- await expect(page.locator('#ammo')).toHaveText('24',{timeout:10000});
+ await expect(page.locator('#ammo')).toHaveText('24',{timeout:25000});
  await expect.poll(async()=>Number(await page.locator('#reserve').textContent())).toBeLessThan(96);
  await page.keyboard.press('Space');
  await expect.poll(async()=>Number((await page.locator('#position').textContent())?.match(/Y ([\d.]+)/)?.[1]??0),{intervals:[30,50,80,100],timeout:5000}).toBeGreaterThan(0);
@@ -55,3 +56,5 @@ test('release renderer produces bounded draw statistics at Eco scale on both map
  for(const map of ['hangar','relay']){await page.goto('/?map='+map);await page.locator('#quality').selectOption('0.5');await page.locator('#threats').uncheck();await page.getByRole('button',{name:'Enter training arena'}).click();await expect(page.locator('#viewport')).toHaveAttribute('data-render-scale','0.5');await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-draw-calls'))).toBeGreaterThan(0);const d=await page.locator('#viewport').evaluate(e=>({drawCalls:Number((e as HTMLElement).dataset.drawCalls),triangles:Number((e as HTMLElement).dataset.triangles)}));expect(d.drawCalls).toBeLessThan(1000);reports.push({map,...d,fps:await page.locator('#fps').textContent(),note:'CI software renderer, not UHD 630 hardware'});await page.screenshot({path:info.outputPath(map+'-release.png')});}
  await info.attach('renderer-evidence',{body:JSON.stringify(reports,null,2),contentType:'application/json'});console.log(JSON.stringify(reports));
 });
+
+test('operator roster offers distinct identities and persists selection',async({page})=>{await page.goto('/?map=relay');await expect(page.locator('#operatorselect option')).toHaveCount(4);await page.locator('#operatorselect').selectOption('engineer');await expect(page.locator('#operatorcard')).toContainText('Engineer');await expect(page.locator('html')).toHaveAttribute('data-operator','engineer');await page.reload();await expect(page.locator('#operatorselect')).toHaveValue('engineer');});

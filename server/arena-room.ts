@@ -8,10 +8,12 @@ import { stepController } from '../shared/controller.ts';
 import type { Controller } from '../shared/controller.ts';
 import {addPoint,advanceRound,freshRound,matchMode,opponents,playerTeam} from '../shared/matches.ts';
 import type {RoundState,Team} from '../shared/matches.ts';
+import {resolveLoadout} from '../shared/loadouts.ts';
+import type {Loadout} from '../shared/loadouts.ts';
 import {weaponProfile} from '../shared/weapons.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage } from '../shared/training.ts';
 import type { CombatState } from '../shared/training.ts';
-type Member={id:string;name:string;slot:number;team:Team;bot:boolean;position:Controller;input:Input;combat:CombatState;yaw:number;pitch:number;kills:number;deaths:number;hits:number;connected:boolean;lastInput:number;ack:number;lastPing:number;windowStart:number;messages:number;jumpQueued:boolean;client?:Client};
+type Member={id:string;name:string;slot:number;loadout:Loadout;team:Team;bot:boolean;position:Controller;input:Input;combat:CombatState;yaw:number;pitch:number;kills:number;deaths:number;hits:number;connected:boolean;lastInput:number;ack:number;lastPing:number;windowStart:number;messages:number;jumpQueued:boolean;client?:Client};
 let liveRooms=0;
 type PublicRoomSummary={id:string;map:string;mode:string;players:number;maxPlayers:number;phase:string};
 const publicRooms=new Map<string,()=>PublicRoomSummary>();
@@ -40,12 +42,12 @@ export class ArenaRoom extends Room {
   this.onMessage('ping',(client,data:unknown)=>{const p=this.members.get(client.sessionId),now=Date.now();if(p&&p.connected&&now-p.lastPing>=500&&typeof data==='number'&&Number.isFinite(data)){p.lastPing=now;client.send('pong',data);}});
   this.setSimulationInterval(()=>this.simulate(),1000/TICK_RATE);
  }
- onJoin(client:Client,options:{name?:unknown;protocol?:unknown;weapon?:unknown}){
+ onJoin(client:Client,options:{name?:unknown;protocol?:unknown;weapon?:unknown;loadout?:unknown}){
   if(options?.protocol!==NET_PROTOCOL)throw new Error('Incompatible game version. Refresh the game.');
   if(this.members.size>=MAX_PLAYERS){const bot=[...this.members.values()].filter(p=>p.bot).sort((a,b)=>b.slot-a.slot)[0];if(bot)this.members.delete(bot.id);}
   const used=new Set([...this.members.values()].map(p=>p.slot));let slot=0;while(used.has(slot))slot++;if(slot>=MAX_PLAYERS)throw new Error('Room full');
-  const spawn=arenaSpawn(slot,this.map);
-  this.members.set(client.sessionId,{id:client.sessionId,name:guestName(options.name),slot,team:playerTeam(this.round.mode,slot),bot:false,position:spawn.position,yaw:spawn.yaw,pitch:0,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(options.weapon),kills:0,deaths:0,hits:0,connected:true,lastInput:0,ack:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false,client});this.syncBots();
+  const spawn=arenaSpawn(slot,this.map),loadout=resolveLoadout(options.loadout,options.weapon);
+  this.members.set(client.sessionId,{id:client.sessionId,name:guestName(options.name),slot,loadout,team:playerTeam(this.round.mode,slot),bot:false,position:spawn.position,yaw:spawn.yaw,pitch:0,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(loadout.primary),kills:0,deaths:0,hits:0,connected:true,lastInput:0,ack:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false,client});this.syncBots();
  }
  async onLeave(client:Client,consented:boolean){
   const p=this.members.get(client.sessionId);if(!p)return;
@@ -63,7 +65,8 @@ export class ArenaRoom extends Room {
   while(bots.length>desired){this.members.delete(bots.shift()!.id);}
   while(bots.length<desired){const used=new Set([...this.members.values()].map(p=>p.slot));let slot=MAX_PLAYERS-1;while(used.has(slot))slot--;if(slot<0)break;
    const spawn=arenaSpawn(slot,this.map),id='bot-'+slot;
-   const p:Member={id,name:'Sim Bot '+(slot+1),slot,team:playerTeam(this.round.mode,slot),bot:true,position:spawn.position,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(),yaw:spawn.yaw,pitch:0,kills:0,deaths:0,hits:0,connected:true,lastInput:0,ack:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false};this.members.set(id,p);bots.push(p);
+   const loadout=resolveLoadout({operator:['vanguard','scout','engineer','specter'][slot%4],primary:'pulse'});
+   const p:Member={id,name:'Sim Bot '+(slot+1),slot,loadout,team:playerTeam(this.round.mode,slot),bot:true,position:spawn.position,input:{...idleInput(),yaw:spawn.yaw},combat:freshCombat(loadout.primary),yaw:spawn.yaw,pitch:0,kills:0,deaths:0,hits:0,connected:true,lastInput:0,ack:0,lastPing:0,windowStart:0,messages:0,jumpQueued:false};this.members.set(id,p);bots.push(p);
   }
  }
  private updateBot(p:Member,members:Member[],now:number){
@@ -76,7 +79,7 @@ export class ArenaRoom extends Room {
  }
  private resetRound(){
   if(this.rotate)this.map=this.map.id==='hangar'?MAPS.relay:MAPS.hangar;
-  for(const p of this.members.values()){const spawn=arenaSpawn(p.slot,this.map);p.position=spawn.position;p.yaw=spawn.yaw;p.pitch=0;p.combat=freshCombat(p.combat.weapon);p.input={...idleInput(),yaw:p.yaw};p.lastInput=0;p.kills=0;p.deaths=0;p.hits=0;p.jumpQueued=false;}
+  for(const p of this.members.values()){const spawn=arenaSpawn(p.slot,this.map);p.position=spawn.position;p.yaw=spawn.yaw;p.pitch=0;p.combat=freshCombat(p.loadout.primary);p.input={...idleInput(),yaw:p.yaw};p.lastInput=0;p.kills=0;p.deaths=0;p.hits=0;p.jumpQueued=false;}
  }
  private simulate(){
   this.tick++;const dt=1/TICK_RATE,now=Date.now();
@@ -110,7 +113,7 @@ export class ArenaRoom extends Room {
   }
   }
   if(this.tick%2===0){
-   const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,weapon:p.combat.weapon,team:p.team,bot:p.bot,ack:p.ack,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected}));
+   const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,operator:p.loadout.operator,weapon:p.combat.weapon,team:p.team,bot:p.bot,ack:p.ack,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected}));
    const snapshot:Snapshot={map:this.map.id,tick:this.tick,round:this.round,players};this.broadcast('snapshot',compactSnapshot(snapshot));
   }
  }

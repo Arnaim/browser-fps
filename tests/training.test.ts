@@ -41,3 +41,7 @@ test('local cosmetics require XP and round awards are idempotent',()=>{
 
 import {adaptiveScale} from '../client/performance.ts';
 test('adaptive quality is bounded and reacts only to slow or fast sample',()=>{assert.equal(adaptiveScale(.5,12),.5);assert.equal(adaptiveScale(.75,20),.625);assert.equal(adaptiveScale(.75,40),.75);assert.equal(adaptiveScale(1,60),1);});
+
+import {resolveLoadout} from '../shared/loadouts.ts';
+import {OPERATORS} from '../shared/operators.ts';
+test('operator catalog has four stable identities and ignores injected stats',()=>{assert.equal(Object.keys(OPERATORS).length,4);const l=resolveLoadout({operator:'specter',primary:'ion',speed:999,damage:999});assert.deepEqual(l,{operator:'specter',primary:'ion'});assert.deepEqual(resolveLoadout({operator:'unknown',primary:'invalid'}),{operator:'vanguard',primary:'pulse'});assert.equal(Object.isFrozen(l),true);});
