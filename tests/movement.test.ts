@@ -16,7 +16,7 @@ test('boundary and obstacle reject overlap',()=>{
  assert.equal(canOccupy(Infinity,0),false);
  let p={x:ARENA_HALF-PLAYER_RADIUS-.01,z:0};
  assert.equal(stepPlayer(p,0,1,0,.05).x,p.x);
- p={x:0,z:1};
+ p={x:0,z:0.8};
  assert.equal(stepPlayer(p,1,0,0,.05).z,p.z);
 });
 test('invalid time and inputs do not advance',()=>{
