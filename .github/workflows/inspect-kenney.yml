@@ -1,0 +1,25 @@
+name: Inspect original Kenney Space Kit
+on:
+  push:
+    branches: [milestone-4]
+    paths: ['.github/workflows/inspect-kenney.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          curl --fail --location --max-time 50 --retry 1 'https://kenney.nl/media/pages/assets/space-kit/20874c75ac-1677698978/kenney_space-kit.zip' -o /tmp/space.zip
+          sha256sum /tmp/space.zip
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('/tmp/space.zip') as z:
+              for n in z.namelist():
+                  if 'license' in n.lower() and n.lower().endswith('.txt'):
+                      print(n, z.read(n).decode('utf-8',errors='replace'))
+                  if n.lower().endswith('.glb'):
+                      print(n, z.getinfo(n).file_size)
+          PY
