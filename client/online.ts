@@ -30,6 +30,7 @@ import './style.css';
 import './online.css';
 import './tactical-ui.css';
 import {bindArenaPreview,syncLobbyRows} from './interface.ts';
+import {bindControlShop,updateControlUI,createControlMarker} from './control-ui.ts';
 
 function el<T extends HTMLElement=HTMLElement>(id:string):T{const e=document.getElementById(id);if(!e)throw new Error('Missing '+id);return e as T;}
 const viewport=el('viewport'),menu=el('menu'),message=el('message'),joined=el('joined'),joinform=el('joinform'),rejoinbox=el('rejoinbox');
@@ -63,7 +64,7 @@ function neutral(){return {...idleInput(),yaw,pitch};}
 function send(input:Input){try{if(!room)return;const move={...input,slot:desiredSlot,sequence:++sequence};room.send('input',move);if(self&&snapshot?.round.phase==='playing'){pending.push({sequence,input});pending=pending.slice(-MAX_PENDING);predicted=reconcile(self,pending,self.ack,arenaMap(snapshot.map)).position;}}catch{/* closed socket */}}
 let touch:ReturnType<typeof makeTouchControls>|undefined;
 function pause(){el('game').classList.remove('scoreboard-expanded');active=false;audio.setAmbience();localSteps.reset();touch?.show(false);keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
-function disconnectUI(text:string,offerReconnect:boolean){el('radar-panel').hidden=true;pause();room=undefined;snapshot=undefined;self=undefined;pending=[];predicted=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;setLoadoutLocked(false);rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('match-banner').hidden=true;el('human-count').textContent='0 HUMAN · 0 CPU';el('roomid').textContent='—';el('players').replaceChildren();syncLobbyRows([],'Waiting for players');delete el('players').dataset.signature;el('death').hidden=true;}
+function disconnectUI(text:string,offerReconnect:boolean){el('radar-panel').hidden=true;pause();room=undefined;snapshot=undefined;self=undefined;pending=[];predicted=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;setLoadoutLocked(false);rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('match-banner').hidden=true;el('human-count').textContent='0 HUMAN · 0 CPU';el('roomid').textContent='—';el('players').replaceChildren();syncLobbyRows([],'Waiting for players');delete el('players').dataset.signature;el('death').hidden=true;el('round-shop').hidden=true;el('control-hud').hidden=true;el('shop-result').textContent='';}
 function attach(next:Room){
  room=next;token=next.reconnectionToken;intentional=false;self=undefined;snapshot=undefined;pending=[];predicted=undefined;lastSnapshot=performance.now();latency=0;lastPing=0;lastSend=0;
  joinform.hidden=true;joined.hidden=false;setLoadoutLocked(true);rejoinbox.hidden=true;menu.hidden=false;el('sharecode').textContent=next.roomId;el('roomid').textContent=next.roomId;message.textContent='Connected. Enter the arena when ready.';
@@ -78,13 +79,14 @@ function attach(next:Room){
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
   if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
-  const outcome=matchOutcome(s.round,p);if(outcome&&p.shots>0)career?.match(next.roomId+':'+s.round.round,outcome,p.kills);
+  const outcome=matchOutcome(s.round,p);if(outcome&&(p.shots>0||s.round.mode==='control'&&p.ready))career?.match(next.roomId+':'+s.round.round,outcome,p.kills);
   if(!self||snapshot?.map!==s.map||snapshot?.round.round!==s.round.round||p.health<=0||self.health<=0)localSteps.reset();
   if(active&&p.health>0&&s.round.phase==='playing'){audio.setListener(p.x,p.z,yaw);const cue=localSteps.sample(p);if(cue.step)audio.footstep(surfaceAt(s.map,p.x,p.z));if(cue.land)audio.play('land');if(cue.jump)audio.play('jump');}else localSteps.reset();
   if(snapshot?.round.phase!==s.round.phase){if(s.round.phase==='playing')audio.play('roundstart');else if(s.round.phase==='intermission')audio.play('roundend');}
   self=p;snapshot=s;mapSelect.value=mapId(s.map);refreshArenaPreview();updateMapLabel();lastSnapshot=performance.now();updateHud(s,p);
  });
  next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{if(room!==next)return;hitTime=.2;el('hitmarker').style.color=event.killed?'#e5bd7b':'#eee8d7';audio.play(event.killed?'kill':'hit');sparks?.burst(event.x,event.y,event.z,weaponProfile(self?.weapon).color);});
+ next.onMessage('purchase-result',(result:{ok:boolean})=>{if(room===next)el('shop-result').textContent=result.ok?'Equipment acquired.':'Purchase unavailable.';});
  next.onMessage('pong',(sent:number)=>{latency=Math.round(Math.max(0,performance.now()-sent));});
  next.onError((_code,msg)=>{if(room===next)message.textContent=msg||'Connection error';});
  next.onLeave(()=>{if(room!==next)return;disconnectUI(intentional?'You left the room.':'Connection lost. Reconnect within 15 seconds if the server still has your slot.',!intentional&&!!token);});
@@ -97,7 +99,7 @@ async function connect(kind:'quick'|'private'|'join'|'reconnect'){
   try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
-  const next=kind==='quick'?await client.joinOrCreate(options.mode==='team'?(options.map==='relay'?'public_team_relay':'public_team_hangar'):(options.map==='relay'?'public_relay':'public_arena'),options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
+  const next=kind==='quick'?await client.joinOrCreate(options.mode==='control'?(options.map==='relay'?'public_control_relay':'public_control_hangar'):options.mode==='team'?(options.map==='relay'?'public_team_relay':'public_team_hangar'):(options.map==='relay'?'public_relay':'public_arena'),options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
   attach(next);
  }catch(error){message.textContent='Unable to join: '+(error instanceof Error?error.message:'Check the server URL and try again.');}
  finally{setBusy(false);}
@@ -106,8 +108,8 @@ async function refreshRooms(){
  const button=el<HTMLButtonElement>('refreshrooms'),list=el('roomlist');button.disabled=true;list.textContent='Checking public rooms…';
  try{const url=new URL(serverUrl());url.protocol=url.protocol==='wss:'?'https:':url.protocol==='ws:'?'http:':url.protocol;
   const response=await fetch(new URL('/rooms',url),{signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('Directory unavailable');const result=await response.json();if(!Array.isArray(result.rooms))throw new Error('Unexpected directory response');list.replaceChildren();
-  for(const r of result.rooms.slice(0,8)){if(!r||!['hangar','relay'].includes(r.map)||!['ffa','team'].includes(r.mode)||typeof r.id!=='string'||!/^[-_A-Za-z0-9]{1,32}$/.test(r.id)||!Number.isInteger(r.players)||r.players<1||r.players>8)continue;
-   const row=document.createElement('button');row.className='secondary room-row';row.type='button';row.textContent=arenaMap(r.map).name+' · '+(r.mode==='team'?'Team':'FFA')+' · '+r.players+' human / '+(Number.isInteger(r.bots)?r.bots:0)+' CPU';row.disabled=r.players>=8;row.addEventListener('click',()=>{invite.value=r.id;void connect('join');});list.append(row);
+  for(const r of result.rooms.slice(0,8)){if(!r||!['hangar','relay'].includes(r.map)||!['ffa','team','control'].includes(r.mode)||typeof r.id!=='string'||!/^[-_A-Za-z0-9]{1,32}$/.test(r.id)||!Number.isInteger(r.players)||r.players<1||r.players>8)continue;
+   const row=document.createElement('button');row.className='secondary room-row';row.type='button';row.textContent=arenaMap(r.map).name+' · '+(r.mode==='control'?'Control':r.mode==='team'?'Team':'FFA')+' · '+r.players+' human / '+(Number.isInteger(r.bots)?r.bots:0)+' CPU';row.disabled=r.players>=8;row.addEventListener('click',()=>{invite.value=r.id;void connect('join');});list.append(row);
   }if(!list.children.length)list.textContent='No public rooms yet. Start Quick play to create one.';
  }catch{list.textContent='Room directory unavailable. Quick play and invite codes still work.';}finally{button.disabled=false;}
 }
@@ -119,8 +121,8 @@ el('copy').addEventListener('click',async()=>{if(!room)return;const url=new URL(
 function updateHud(s:Snapshot,p:PlayerSnapshot){
  el('weaponname').textContent=weaponProfile(p.weapon).name.toUpperCase();el('stowed').textContent='['+(p.slot==='primary'?'2':'1')+'] '+weaponProfile(p.stowedWeapon).name+' · '+p.stowedAmmo;el('health').textContent=String(p.health);el('healthbar').style.width=p.health+'%';el('ammo').textContent=String(p.ammo);el('reserve').textContent=String(p.reserve);
  el('weaponstate').textContent=p.health<=0?'OFFLINE':p.reload>0?'RECHARGING':p.ammo===0?'EMPTY':'READY';
- const seconds=Math.ceil(s.round.seconds);const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');el('matchmode').textContent=s.round.mode==='team'?'TEAM MATCH':'FREE FOR ALL';el('roundinfo').textContent=s.round.phase==='lobby'?'Ready '+s.round.readyCount+'/'+s.round.humanCount+' · waiting for players':s.round.phase==='warmup'?'Starting in '+seconds+'s':s.round.phase==='intermission'?s.round.winner+' · Next round '+time:'Round '+s.round.round+' · '+time+(s.round.mode==='team'?' · '+s.round.cyan+' : '+s.round.amber+' · '+p.team.toUpperCase():'');el('human-count').textContent=s.round.humanCount+' HUMAN · '+(s.players.length-s.round.humanCount)+' CPU';const ready=el<HTMLButtonElement>('ready');ready.textContent=p.ready?'Ready ✓ (toggle)':'Ready for match';ready.disabled=s.round.phase==='playing'||s.round.phase==='intermission';const banner=el('match-banner');let headline='',detail='';if(s.round.phase==='lobby'){headline='Waiting for ready players';detail=s.round.readyCount+' / '+s.round.humanCount+' ready';}else if(s.round.phase==='warmup'){headline='Match starts in '+seconds;detail=s.round.mode==='team'?'Team arena':'Free for all';}else if(s.round.phase==='intermission'){const outcome=matchOutcome(s.round,p);headline=outcome==='win'?'VICTORY':outcome==='loss'?'ROUND COMPLETE':'DRAW';detail=s.round.winner+' · '+p.kills+' eliminations / '+p.deaths+' deaths · next lobby '+time;}banner.hidden=!headline;if(headline){el('match-banner-title').textContent=headline;el('match-banner-detail').textContent=detail;}el('count').textContent=s.players.length+' / 8';el('position').textContent='X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1);
- el('death').hidden=p.health>0;el('respawn').textContent='Respawn in '+Math.max(0,p.respawn).toFixed(1)+' s';
+ const seconds=Math.ceil(s.round.seconds);const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');el('matchmode').textContent=s.round.mode==='control'?'CONTROL':s.round.mode==='team'?'TEAM MATCH':'FREE FOR ALL';el('roundinfo').textContent=s.round.phase==='lobby'?'Ready '+s.round.readyCount+'/'+s.round.humanCount+' · waiting for players':s.round.phase==='warmup'?(s.round.mode==='control'?'Buy phase · ':'Starting in ')+seconds+'s':s.round.phase==='intermission'?s.round.winner+' · Next round '+time:'Round '+s.round.round+' · '+time+(s.round.mode!=='ffa'?' · '+s.round.cyan+' : '+s.round.amber+' · '+p.team.toUpperCase():'');el('human-count').textContent=s.round.humanCount+' HUMAN · '+(s.players.length-s.round.humanCount)+' CPU';const ready=el<HTMLButtonElement>('ready');ready.textContent=p.ready?'Ready ✓ (toggle)':'Ready for match';ready.disabled=s.round.phase==='playing'||s.round.phase==='intermission';const banner=el('match-banner');let headline='',detail='';if(s.round.phase==='lobby'){headline='Waiting for ready players';detail=s.round.readyCount+' / '+s.round.humanCount+' ready';}else if(s.round.phase==='warmup'){headline='Match starts in '+seconds;detail=s.round.mode==='control'?'Buy equipment in the menu · one life per round':s.round.mode==='team'?'Team arena':'Free for all';}else if(s.round.phase==='intermission'){const outcome=matchOutcome(s.round,p);headline=outcome==='win'?'VICTORY':outcome==='loss'?'ROUND COMPLETE':'DRAW';detail=s.round.winner+' · '+p.kills+' eliminations / '+p.deaths+' deaths · next lobby '+time;}banner.hidden=!headline;if(headline){el('match-banner-title').textContent=headline;el('match-banner-detail').textContent=detail;}el('count').textContent=s.players.length+' / 8';el('position').textContent='X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1);
+ el('death').hidden=p.health>0;el('respawn').textContent=s.round.mode==='control'?'Waiting for next round':'Respawn in '+Math.max(0,p.respawn).toFixed(1)+' s';updateControlUI(s,p);
  const signature=s.round.phase+'|'+s.players.map(q=>q.id+':'+q.name+':'+q.operator+':'+q.ready+':'+q.kills+':'+q.deaths+':'+q.team).join('|');const board=el('players');
  if(board.dataset.signature!==signature){board.dataset.signature=signature;
   const rows=s.players.slice().sort((a,b)=>b.kills-a.kills||a.deaths-b.deaths).map(q=>{
@@ -131,7 +133,7 @@ function updateHud(s:Snapshot,p:PlayerSnapshot){
 }
 function boot(){
  const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;renderer.info.autoReset=false;viewport.append(renderer.domElement);
- const scene=new THREE.Scene();sparks=new HitSparks(scene);
+ const scene=new THREE.Scene();sparks=new HitSparks(scene);const updateMarker=createControlMarker(scene);bindControlShop(id=>{if(room)room.send('purchase',id);});
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';camera.position.set(0,EYE_HEIGHT,12);
  touch=makeTouchControls(el('game'),keys,{turn(dx,dy){if(!active)return;const scale=Number(sensitivity.value)*1.2;yaw-=dx*scale;pitch=THREE.MathUtils.clamp(pitch-dy*scale,-1.45,1.45);},jump(){if(active)jumpPulse=true;},reload(){if(active)reloadPulse=true;},swap(){if(active)desiredSlot=desiredSlot==='primary'?'secondary':'primary';},pause(){if(active)pause();}});
  const gun=new ViewModel();view=gun;gun.setOperator(operatorSelection());career=new CareerPanel(id=>gun.setCosmetic(id));
@@ -165,7 +167,7 @@ function boot(){
   if(room&&self&&now-lastSend>=1000/30){lastSend=now;send(active&&self.health>0&&snapshot?.round.phase==='playing'?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:jumpPulse||keys.has('Space'),fire:fire||keys.has('KeyF'),reload:reloadPulse||keys.has('KeyR')}:neutral());jumpPulse=false;reloadPulse=false;}
   if(room&&now-lastPing>=2000){lastPing=now;try{room.send('ping',performance.now());}catch{}}
   if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
-  const nextMap=arenaMap(snapshot?.map??mapSelect.value);
+  updateMarker(snapshot);const nextMap=arenaMap(snapshot?.map??mapSelect.value);
   if(nextMap.id!==selected.id){sparks?.clear();localSteps.reset();for(const a of avatars.values())a.steps.reset();environment.dispose();selected=nextMap;environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
   viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.visualStyle=String(environment.root.userData.visualStyle??'legacy');viewport.dataset.materialTiles=String(environment.root.userData.materialTiles??0);viewport.dataset.architectureParts=String(environment.root.userData.architectureParts??0);viewport.dataset.architectureBatches=String(environment.root.userData.architectureBatches??0);viewport.dataset.architecturePortals=String(environment.root.userData.architecturePortals??0);viewport.dataset.map=selected.id;viewport.dataset.hangarArt=String(environment.root.userData.polishParts??0);
   radarTime+=dt;el('radar-panel').hidden=!active||!self;

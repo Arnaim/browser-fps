@@ -8,6 +8,6 @@ const http=createGameServer(true,listPublicRooms);
 const server=new Server({transport:new WebSocketTransport({server:http,pingInterval:6000,pingMaxRetries:3,maxPayload:4096})});
 server.define('public_arena',ArenaRoom);
 server.define('public_relay',ArenaRoom);
-server.define('public_team_hangar',ArenaRoom);server.define('public_team_relay',ArenaRoom);server.define('invite',ArenaRoom);
+server.define('public_team_hangar',ArenaRoom);server.define('public_team_relay',ArenaRoom);server.define('public_control_hangar',ArenaRoom);server.define('public_control_relay',ArenaRoom);server.define('invite',ArenaRoom);
 await server.listen(port,'0.0.0.0');
 console.log('Browser FPS multiplayer listening on '+port);

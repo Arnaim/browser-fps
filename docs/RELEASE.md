@@ -1,7 +1,7 @@
 # Release checklist — Browser FPS 1.1.0
 - Static client: https://arnaim.github.io/browser-fps/
 - Free Singapore backend: https://arnaim-browser-fps-server.onrender.com/health
-- Expected version 1.1.0, protocol 11. The previous 1.0 release uses protocol 7; cached tabs must refresh after the upgrade.
+- Expected version 1.1.0, protocol 12. The previous 1.0 release uses protocol 7; cached tabs must refresh after the upgrade.
 - Temporary Browser FPS name, original portraits, original map/art and CC0 model bundle with license notices; no paid services or accounts.
 - A1–A6: four operators, eight fictional energy devices, separate primary/secondary magazines, ready/warmup/round/intermission, public FFA/team quick play, invite rooms, human-triggered CPU fill, bounded in-game CPU navigation, ally-only minimap, local cosmetic career and device-local statistics.
 - Before deploying, run `npm ci`, `npm test`, `npm run build` and `npm run test:browser`. The capacity test exercises four local rooms of eight independent clients and rejects an additional room; it is not a hosted SLA. Browser tests exercise independent sessions, assets, touch emulation and renderer statistics.
@@ -10,3 +10,6 @@
 - Low-end hardware goal 30–60 FPS on Intel UHD 630 remains unmeasured physically; Auto/Eco and reduced motion are available. Browser software renderer samples are not physical benchmarks. Touch is emulated in CI and needs a real phone playtest. On poor frame rates, offline simulation substeps are bounded instead of clamping each rendered frame to 50ms.
 - Free backend may sleep, all active rooms and match data are ephemeral; career remains on the browser, not a global account. Actual hosted concurrent player capacity beyond small smoke remains unverified. No ranked matchmaking, synchronized accounts or full lag compensation.
 - If rollout fails, keep the previous main commit available for a coordinated rollback and do not report a successful release.
+
+### V7 coordinated release
+Version 1.2.0 uses protocol 12 for the new Control snapshot and purchase event. Wait for the matching hosted server and Pages builds; smoke-check `/health` and a two-client Control room, confirm shop purchase, active-phase lock, capture result and next round before declaring live verification complete. Older cached clients must refresh. Objective prices and timing are initial playtest values.
