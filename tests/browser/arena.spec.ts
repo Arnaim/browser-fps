@@ -106,3 +106,12 @@ test('V6 tactical interface groups controls and remains usable on a narrow mobil
  await page.locator('#quality').selectOption('0.5');
  await expect(page.locator('#quality')).toHaveValue('0.5');
 });
+
+test('V8 menu render budget resumes active frames and respects fixed Eco resolution',async({page})=>{
+ test.setTimeout(90000);await page.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
+ await page.goto('/?map=relay');const v=page.locator('#viewport');await expect(v).toHaveAttribute('data-ready','true');await expect(v).toHaveAttribute('data-render-mode','menu');
+ await page.locator('#quality').selectOption('0.5');await expect(v).toHaveAttribute('data-render-scale','0.5');
+ await page.getByRole('button',{name:'Enter training arena'}).click();await expect(v).toHaveAttribute('data-render-mode','active');
+ const before=Number(await v.getAttribute('data-rendered-frames'));await expect.poll(async()=>Number(await v.getAttribute('data-rendered-frames'))).toBeGreaterThan(before+2);
+ await page.keyboard.press('Escape');await expect(v).toHaveAttribute('data-render-mode','menu');await expect(page.locator('#menu')).toBeVisible();
+});

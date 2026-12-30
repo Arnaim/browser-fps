@@ -12,7 +12,7 @@ export class Avatar{
  readonly group=new THREE.Group();readonly rig:HumanRig;
  private rechargePose=0;private flashTime=0;private recoil=0;
  private flash:THREE.Mesh;private indicator:THREE.Mesh;private equipment=new THREE.Group();
- private shown:DeviceArt|undefined;private equipmentId:WeaponId|undefined;
+ private shown:DeviceArt|undefined;private anchors:{primary:THREE.Vector3;support:THREE.Vector3}|undefined;private equipmentId:WeaponId|undefined;
  private alive=true;private disposed=false;
  constructor(id:OperatorId='vanguard'){
   const g=this.group;g.userData.operator=id;g.userData.human=true;g.userData.pose='idle';g.name=operatorProfile(id).name;
@@ -26,7 +26,7 @@ export class Avatar{
  setEquipment(id:WeaponId){
   if(this.equipmentId===id||this.disposed)return;this.equipmentId=id;this.group.userData.weapon=id;
   if(this.shown)this.equipment.remove(this.shown.group);
-  this.shown=createDeviceArt(id);this.shown.group.scale.setScalar(.78);this.equipment.add(this.shown.group);
+  this.shown=createDeviceArt(id);this.anchors={primary:this.shown.primary.clone().multiplyScalar(.78),support:this.shown.support.clone().multiplyScalar(.78)};this.shown.group.scale.setScalar(.78);this.equipment.add(this.shown.group);
   this.flash.position.copy(this.shown.tip).multiplyScalar(.78);this.group.userData.equipmentArt='tactical-device';
  }
  setTeam(team:Team){this.indicator.visible=team!=='none';(this.indicator.material as THREE.MeshBasicMaterial).color.setHex(team==='amber'?0xffbd68:0x73e2f0);}
@@ -36,10 +36,9 @@ export class Avatar{
   const t=THREE.MathUtils.clamp(dt,0,.12);
   this.rechargePose=THREE.MathUtils.lerp(this.rechargePose,recharging?1:0,Math.min(1,t*9));
   this.recoil=Math.max(0,this.recoil-t*7.5);
-  this.rig.pose(t,speed,grounded,pitch,this.rechargePose,moveX,moveZ);
+  this.rig.pose(t,speed,grounded,pitch,this.rechargePose,moveX,moveZ,false);
   const p=weaponProfile(this.equipmentId??'pulse');
-  const anchors=this.shown?{primary:this.shown.primary.clone().multiplyScalar(.78),support:this.shown.support.clone().multiplyScalar(.78)}:undefined;
-  const hold=this.rig.aimArms(pitch,this.rechargePose,p.scale,p.slot==='secondary',this.recoil,anchors);
+  const hold=this.rig.aimArms(pitch,this.rechargePose,p.scale,p.slot==='secondary',this.recoil,this.anchors);
   this.equipment.position.copy(hold.center);this.equipment.quaternion.copy(hold.rotation);
   this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=this.alive&&this.flashTime>0&&!reduced;(this.flash.material as THREE.MeshBasicMaterial).opacity=.9*this.flashTime/.07;
   this.group.userData.pose=!grounded?'airborne':recharging?'reload':speed>.35?'moving':'idle';

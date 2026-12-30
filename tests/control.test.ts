@@ -37,3 +37,12 @@ test('game-only purchases are server-priced, phase-gated, no negative balances o
  assert.equal(purchaseEquipment(base,900,'ion',false),null);assert.equal(purchaseEquipment(base,900,{id:'ion',price:0},true),null);assert.equal(purchaseEquipment(base,900,'constructor',true),null);
  assert.equal(rewardCredits(2900,600),3000);
 });
+
+
+test('Control alternates the two verified staging sets on successive rounds',()=>{
+ for(const map of Object.values(MAPS))for(let slot=0;slot<8;slot++){
+  const first=controlSpawn(slot,map,1),second=controlSpawn(slot,map,2),opposite=controlSpawn(slot^1,map,1);
+  assert.deepEqual(second,opposite);assert.deepEqual(controlSpawn(slot,map,3),first);
+  assert.ok(canStandAt(second.position.x,0,second.position.z,map));
+ }
+});

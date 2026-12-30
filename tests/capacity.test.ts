@@ -20,6 +20,10 @@ test('local bounded capacity: four independent rooms, eight clients each, clean 
   }
   await until(()=>states.size===MAX_ROOMS*MAX_PLAYERS&&[...states.values()].every(s=>s.players.length===MAX_PLAYERS));
   const firstTicks=new Map([...states].map(([id,s])=>[id,s.tick]));await until(()=>[...states].every(([id,s])=>s.tick>(firstTicks.get(id)??0)+12));
+  for(const r of rooms)r.send('ready',true);
+  await until(()=>[...states.values()].every(s=>s.round.phase==='playing'),18000);
+  const playingTicks=new Map([...states].map(([id,s])=>[id,s.tick]));await until(()=>[...states].every(([id,s])=>s.tick>(playingTicks.get(id)??0)+30));
+  assert.ok([...states.values()].every(s=>s.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&Number.isFinite(p.health))));
   await assert.rejects(new Client(url).create('invite',{protocol:NET_PROTOCOL,name:'Over cap'}));
   console.log(`LOCAL CAPACITY: ${rooms.length} clients in ${MAX_ROOMS} rooms, ${samples} snapshots, ${Math.round(bytes/Math.max(1,samples))} mean JSON bytes per snapshot (decoded payload, not wire bitrate).`);
  }catch(e){throw new Error(String(e)+'\n'+log);}finally{await Promise.allSettled(rooms.map(r=>r.leave()));server.kill();}

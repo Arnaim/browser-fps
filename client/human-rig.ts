@@ -182,7 +182,7 @@ export class HumanRig{
   }
   this.pose(0,0,true,0,0,0,-1);
  }
- pose(dt:number,speed:number,grounded:boolean,pitch:number,reload:number,moveX:number,moveZ:number){
+ pose(dt:number,speed:number,grounded:boolean,pitch:number,reload:number,moveX:number,moveZ:number,poseArms=true){
   const t=THREE.MathUtils.clamp(dt,0,.12),blend=Math.min(1,t*10);
   this.stride=THREE.MathUtils.lerp(this.stride,Math.min(1,Math.max(0,speed)/6),blend);
   if(Math.hypot(moveX,moveZ)>.001){
@@ -204,7 +204,7 @@ export class HumanRig{
    solve(leg,hip,ankle,new THREE.Vector3(side*.12,0,-1));
    leg.end.rotation.set(grounded?Math.max(0,Math.cos(phase))*.15*this.stride:-.19,side*.07,0);
   }
-  this.aimArms(pitch,reload,.85,false,0);
+  if(poseArms)this.aimArms(pitch,reload,.85,false,0);
  }
  aimArms(pitch:number,reload:number,length:number,sidearm:boolean,recoil:number,anchors?:{primary:THREE.Vector3;support:THREE.Vector3}){
   const angle=THREE.MathUtils.clamp(pitch*.58,-.62,.62)+reload*.21;

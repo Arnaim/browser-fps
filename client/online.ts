@@ -5,7 +5,7 @@ import { arenaMap,mapId } from '../shared/maps.ts';
 import { buildEnvironment } from './environment.ts';
 import { buildHangarLayout } from './hangar-layout.ts';
 import { Avatar } from './avatar.ts';
-import { NET_PROTOCOL,idleInput,serverCompatibility } from '../shared/net.ts';
+import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
 import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
 import { ViewModel } from './viewmodel.ts';
 import {bindRoster} from './roster.ts';
@@ -19,7 +19,7 @@ import {HitSparks} from './effects.ts';
 import {reconcile,MAX_PENDING} from '../shared/prediction.ts';
 import type {PendingMove} from '../shared/prediction.ts';
 import type {Controller} from '../shared/controller.ts';
-import {adaptiveScale} from './performance.ts';
+import {AdaptiveResolution,FrameGate,setData,setText,inputInterval,remotePoseInterval} from './performance.ts';
 import {drawRadar} from './radar.ts';
 import {makeTouchControls} from './touch.ts';
 import {CareerPanel} from './progression.ts';
@@ -31,6 +31,7 @@ import './online.css';
 import './tactical-ui.css';
 import {bindArenaPreview,syncLobbyRows} from './interface.ts';
 import {bindControlShop,updateControlUI,createControlMarker} from './control-ui.ts';
+import {OFFICIAL_SERVER,normalizeServer,chooseEndpoint,waitForServer,joinError} from './connection.ts';
 
 function el<T extends HTMLElement=HTMLElement>(id:string):T{const e=document.getElementById(id);if(!e)throw new Error('Missing '+id);return e as T;}
 const viewport=el('viewport'),menu=el('menu'),message=el('message'),joined=el('joined'),joinform=el('joinform'),rejoinbox=el('rejoinbox');
@@ -49,21 +50,25 @@ const weaponSelect=el<HTMLSelectElement>('weaponselect'),secondarySelect=el<HTML
  populateArmory(weaponSelect,secondarySelect);reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('online',[quality,sensitivity,volume,weaponSelect,secondarySelect,reduced,touchMode]);describeEquipment(weaponSelect,secondarySelect,el('armorydetail'));
 const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=mapId(params.get('map'));const refreshArenaPreview=bindArenaPreview(mapSelect,'Live matches');
 const updateMapLabel=()=>{const map=arenaMap(snapshot?.map??mapSelect.value);el('mapdescription').textContent=map.description;el('mapname').textContent=map.name;};updateMapLabel();mapSelect.addEventListener('change',updateMapLabel);
-const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':'https://arnaim-browser-fps-server.onrender.com';
-try{endpoint.value=params.get('server')||localStorage.getItem('fps-server')||import.meta.env.VITE_GAME_SERVER_URL||defaultEndpoint;nickname.value=localStorage.getItem('fps-guest')||'';}catch{endpoint.value=params.get('server')||defaultEndpoint;}
+const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':OFFICIAL_SERVER;
+let savedEndpoint:string|null=null;try{savedEndpoint=localStorage.getItem('fps-server');nickname.value=localStorage.getItem('fps-guest')||'';}catch{}
+endpoint.value=chooseEndpoint(params.get('server'),savedEndpoint,import.meta.env.VITE_GAME_SERVER_URL||'',defaultEndpoint,location.protocol);
 invite.value=params.get('room')||'';
-function serverUrl():string{
- const u=new URL(endpoint.value.trim());
- if(u.username||u.password||u.search||u.hash||u.pathname!=='/')throw new Error('Use the base server URL without a path or credentials.');
- if(u.protocol!=='https:'&&u.protocol!=='wss:'&&!(location.protocol!=='https:'&&['localhost','127.0.0.1'].includes(u.hostname)&&['http:','ws:'].includes(u.protocol)))throw new Error('Use a secure HTTPS server URL (HTTP allowed only for local testing).');
- return u.origin;
-}
+function serverUrl(){return normalizeServer(endpoint.value,location.protocol);}
+const statusLink=el<HTMLAnchorElement>('server-health-link'),statusLabel=el('server-check-result'),resetServer=el<HTMLButtonElement>('reset-server'),testServer=el<HTMLButtonElement>('test-server');
+function syncStatusLink(){try{statusLink.href=new URL('/health',serverUrl()).href;}catch{statusLink.href=OFFICIAL_SERVER+'/health';}}
+syncStatusLink();endpoint.addEventListener('input',()=>{syncStatusLink();statusLabel.textContent='';});
+resetServer.addEventListener('click',()=>{if(connecting||room)return;endpoint.value=defaultEndpoint;try{localStorage.removeItem('fps-server');}catch{}syncStatusLink();statusLabel.textContent='Default server restored.';});
+testServer.addEventListener('click',async()=>{if(connecting||room)return;setBusy(true);statusLabel.textContent='Checking server…';
+ try{const url=serverUrl();await waitForServer(url,{onRetry:(a,n)=>statusLabel.textContent='Waking server… attempt '+a+'/'+n});statusLabel.textContent='Server reachable and compatible.';}
+ catch(error){statusLabel.textContent=joinError(error,'health');}finally{setBusy(false);}
+});
 function setLoadoutLocked(locked:boolean){for(const id of ['operatorselect','weaponselect','secondaryselect'])el<HTMLSelectElement>(id).disabled=locked;el('loadout-lock').hidden=!locked;}
-function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disabled=b||!canRender;}
+function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disabled=b||!canRender;resetServer.disabled=b;testServer.disabled=b;endpoint.disabled=b;}
 function neutral(){return {...idleInput(),yaw,pitch};}
-function send(input:Input){try{if(!room)return;const move={...input,slot:desiredSlot,sequence:++sequence};room.send('input',move);if(self&&snapshot?.round.phase==='playing'){pending.push({sequence,input});pending=pending.slice(-MAX_PENDING);predicted=reconcile(self,pending,self.ack,arenaMap(snapshot.map)).position;}}catch{/* closed socket */}}
+function send(input:Input){try{if(!room)return;const move={...input,slot:desiredSlot,sequence:++sequence};room.send('input',move);if(self&&active&&self.health>0&&snapshot?.round.phase==='playing'){pending.push({sequence,input});pending=pending.slice(-MAX_PENDING);predicted=reconcile(self,pending,self.ack,arenaMap(snapshot.map)).position;}}catch{/* closed socket */}}
 let touch:ReturnType<typeof makeTouchControls>|undefined;
-function pause(){el('game').classList.remove('scoreboard-expanded');active=false;audio.setAmbience();localSteps.reset();touch?.show(false);keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
+function pause(){el('game').classList.remove('scoreboard-expanded');active=false;audio.setAmbience();localSteps.reset();touch?.show(false);keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;pending=[];predicted=self;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
 function disconnectUI(text:string,offerReconnect:boolean){el('radar-panel').hidden=true;pause();room=undefined;snapshot=undefined;self=undefined;pending=[];predicted=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;setLoadoutLocked(false);rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('match-banner').hidden=true;el('human-count').textContent='0 HUMAN · 0 CPU';el('roomid').textContent='—';el('players').replaceChildren();syncLobbyRows([],'Waiting for players');delete el('players').dataset.signature;el('death').hidden=true;el('round-shop').hidden=true;el('control-hud').hidden=true;el('shop-result').textContent='';}
 function attach(next:Room){
  room=next;token=next.reconnectionToken;intentional=false;self=undefined;snapshot=undefined;pending=[];predicted=undefined;lastSnapshot=performance.now();latency=0;lastPing=0;lastSend=0;
@@ -83,7 +88,7 @@ function attach(next:Room){
   if(!self||snapshot?.map!==s.map||snapshot?.round.round!==s.round.round||p.health<=0||self.health<=0)localSteps.reset();
   if(active&&p.health>0&&s.round.phase==='playing'){audio.setListener(p.x,p.z,yaw);const cue=localSteps.sample(p);if(cue.step)audio.footstep(surfaceAt(s.map,p.x,p.z));if(cue.land)audio.play('land');if(cue.jump)audio.play('jump');}else localSteps.reset();
   if(snapshot?.round.phase!==s.round.phase){if(s.round.phase==='playing')audio.play('roundstart');else if(s.round.phase==='intermission')audio.play('roundend');}
-  self=p;snapshot=s;mapSelect.value=mapId(s.map);refreshArenaPreview();updateMapLabel();lastSnapshot=performance.now();updateHud(s,p);
+  const mapChanged=!snapshot||snapshot.map!==s.map;self=p;snapshot=s;if(mapChanged){mapSelect.value=mapId(s.map);refreshArenaPreview();updateMapLabel();}lastSnapshot=performance.now();updateHud(s,p);
  });
  next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{if(room!==next)return;hitTime=.2;el('hitmarker').style.color=event.killed?'#e5bd7b':'#eee8d7';audio.play(event.killed?'kill':'hit');sparks?.burst(event.x,event.y,event.z,weaponProfile(self?.weapon).color);});
  next.onMessage('purchase-result',(result:{ok:boolean})=>{if(room===next)el('shop-result').textContent=result.ok?'Equipment acquired.':'Purchase unavailable.';});
@@ -93,15 +98,17 @@ function attach(next:Room){
 }
 async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  if(connecting||room)return;setBusy(true);message.textContent='Connecting… a sleeping free server may need time to wake up.';
+ let phase:'address'|'health'|'matchmaking'='address';
  try{
-  const url=serverUrl();const healthUrl=new URL(url);healthUrl.protocol=healthUrl.protocol==='wss:'?'https:':healthUrl.protocol==='ws:'?'http:':healthUrl.protocol;
-  const check=await fetch(new URL('/health',healthUrl),{signal:AbortSignal.timeout(45000),cache:'no-store'});if(!check.ok)throw Error('Game server is not ready. Try again shortly.');const compatibility=serverCompatibility(await check.json());if(compatibility==='incompatible')throw Error('Client and server versions differ. Refresh this page after the update finishes.');if(compatibility!=='compatible')throw Error('Multiplayer service unavailable. Offline training is still available.');client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
-  try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
+  const url=serverUrl();phase='health';syncStatusLink();statusLabel.textContent='Checking server…';
+  await waitForServer(url,{onRetry:(a,n)=>{message.textContent='Waking server… attempt '+a+'/'+n;statusLabel.textContent=message.textContent;}});
+  statusLabel.textContent='Server reachable and compatible.';message.textContent='Joining match…';phase='matchmaking';client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
   const next=kind==='quick'?await client.joinOrCreate(options.mode==='control'?(options.map==='relay'?'public_control_relay':'public_control_hangar'):options.mode==='team'?(options.map==='relay'?'public_team_relay':'public_team_hangar'):(options.map==='relay'?'public_relay':'public_arena'),options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
+  try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   attach(next);
- }catch(error){message.textContent='Unable to join: '+(error instanceof Error?error.message:'Check the server URL and try again.');}
+ }catch(error){const detail=joinError(error,phase);message.textContent='Unable to join: '+detail;statusLabel.textContent=detail;}
  finally{setBusy(false);}
 }
 async function refreshRooms(){
@@ -140,12 +147,13 @@ function boot(){
  let selected=arenaMap(mapSelect.value);
  const makeEnvironment=()=>selected.id==='hangar'?buildHangarLayout(scene):buildEnvironment(scene,selected);
  let environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);
- const avatars=new Map<string,{model:Avatar;shots:number;steps:Footsteps}>();
+ const avatars=new Map<string,{model:Avatar;shots:number;steps:Footsteps;poseTime:number}>();
+ const remotePos=new THREE.Vector3(),localDest=new THREE.Vector3();
  function avatar(p:PlayerSnapshot){
   let a=avatars.get(p.id);if(a)return a;
-  const model=new Avatar(p.operator);model.setTeam(p.team);model.setEquipment(p.weapon);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots,steps:new Footsteps()};avatars.set(p.id,a);return a;
+  const model=new Avatar(p.operator);model.setTeam(p.team);model.setEquipment(p.weapon);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots,steps:new Footsteps(),poseTime:1};avatars.set(p.id,a);return a;
  }
- let autoScale=.75,perfSample=0;
+ const adaptive=new AdaptiveResolution(),gate=new FrameGate();let autoScale=adaptive.scale,perfSample=0,measuringActive=false;
  function resize(){renderer.setPixelRatio(quality.value==='auto'?autoScale:Number(quality.value));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gun.resize(camera.aspect);}
  resize();window.addEventListener('resize',resize);quality.addEventListener('change',resize);volume.addEventListener('input',()=>audio.setVolume(Number(volume.value)));
  el('ready').addEventListener('click',()=>{if(!room||!self)return;try{room.send('ready',!self.ready);}catch{}});
@@ -158,38 +166,41 @@ function boot(){
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();canRender=false;pause();setBusy(false);el<HTMLButtonElement>('enter').disabled=true;message.textContent='Graphics context lost. Refresh to restart.';renderer.setAnimationLoop(null);});
  let last=performance.now(),frames=0,elapsed=0,fps=0,hadSelf=false,radarTime=0;
  renderer.setAnimationLoop(now=>{
-  const dt=Math.min(.12,Math.max(0,(now-last)/1000));elapsed+=Math.max(0,(now-last)/1000);last=now;frames++;if(elapsed>=.5){fps=Math.round(frames/elapsed);if(quality.value==='auto'&&active){perfSample+=elapsed;if(perfSample>=3){perfSample=0;const next=adaptiveScale(autoScale,fps);if(next!==autoScale){autoScale=next;resize();}}}viewport.dataset.renderScale=String(renderer.getPixelRatio());elapsed=0;frames=0;}
+  if(!gate.accept(now,active,document.hidden))return;
+  if(measuringActive!==active){measuringActive=active;elapsed=0;frames=0;perfSample=0;adaptive.resetTrend();last=now;}
+  setData(viewport,'renderMode',active?'active':'menu');setData(viewport,'renderedFrames',String(gate.rendered));setData(viewport,'skippedFrames',String(gate.skipped));
+  const dt=Math.min(.12,Math.max(0,(now-last)/1000));elapsed+=Math.max(0,(now-last)/1000);last=now;frames++;if(elapsed>=.5){fps=Math.round(frames/elapsed);if(quality.value==='auto'&&active){perfSample+=elapsed;if(perfSample>=3){perfSample=0;const next=adaptive.sample(fps);if(next!==autoScale){autoScale=next;resize();}}}setData(viewport,'renderScale',String(renderer.getPixelRatio()));elapsed=0;frames=0;}
   let f=0,s=0,aiming=false,sprint=false;
   if(active&&self&&self.health>0&&snapshot?.round.phase==='playing'){
    f=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));aiming=aim||keys.has('KeyQ');sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&f>0&&!aiming;
    yaw+=(Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight')))*dt*1.7;pitch=THREE.MathUtils.clamp(pitch+(Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')))*dt*1.4,-1.45,1.45);yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
   }
-  if(room&&self&&now-lastSend>=1000/30){lastSend=now;send(active&&self.health>0&&snapshot?.round.phase==='playing'?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:jumpPulse||keys.has('Space'),fire:fire||keys.has('KeyF'),reload:reloadPulse||keys.has('KeyR')}:neutral());jumpPulse=false;reloadPulse=false;}
+  if(room&&self&&now-lastSend>=inputInterval(active&&self.health>0&&snapshot?.round.phase==='playing')){lastSend=now;send(active&&self.health>0&&snapshot?.round.phase==='playing'?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:jumpPulse||keys.has('Space'),fire:fire||keys.has('KeyF'),reload:reloadPulse||keys.has('KeyR')}:neutral());jumpPulse=false;reloadPulse=false;}
   if(room&&now-lastPing>=2000){lastPing=now;try{room.send('ping',performance.now());}catch{}}
-  if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
+  if(room){const stale=now-lastSnapshot>1500;setText(el('connection'),stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS');setText(el('notice'),stale?'Waiting for server…':'');}else{setText(el('connection'),'OFFLINE');setText(el('notice'),'');}
   updateMarker(snapshot);const nextMap=arenaMap(snapshot?.map??mapSelect.value);
   if(nextMap.id!==selected.id){sparks?.clear();localSteps.reset();for(const a of avatars.values())a.steps.reset();environment.dispose();selected=nextMap;environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
-  viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.visualStyle=String(environment.root.userData.visualStyle??'legacy');viewport.dataset.materialTiles=String(environment.root.userData.materialTiles??0);viewport.dataset.architectureParts=String(environment.root.userData.architectureParts??0);viewport.dataset.architectureBatches=String(environment.root.userData.architectureBatches??0);viewport.dataset.architecturePortals=String(environment.root.userData.architecturePortals??0);viewport.dataset.map=selected.id;viewport.dataset.hangarArt=String(environment.root.userData.polishParts??0);
+  setData(viewport,'vendorProps',String(environment.root.userData.vendorProps??0));setData(viewport,'visualStyle',String(environment.root.userData.visualStyle??'legacy'));setData(viewport,'materialTiles',String(environment.root.userData.materialTiles??0));setData(viewport,'architectureParts',String(environment.root.userData.architectureParts??0));setData(viewport,'architectureBatches',String(environment.root.userData.architectureBatches??0));setData(viewport,'architecturePortals',String(environment.root.userData.architecturePortals??0));setData(viewport,'map',selected.id);setData(viewport,'hangarArt',String(environment.root.userData.polishParts??0));
   radarTime+=dt;el('radar-panel').hidden=!active||!self;
   if(active&&self&&snapshot&&radarTime>=.125){radarTime=0;drawRadar(el<HTMLCanvasElement>('radar'),selected,snapshot,self);}
   const present=new Set<string>();
   for(const p of snapshot?.players??[]){
    if(p.id===room?.sessionId)continue;present.add(p.id);
    const a=avatar(p),g=a.model.group;a.model.setEquipment(p.weapon);a.model.setAlive(p.health>0);
-   const pos=new THREE.Vector3(p.x,p.y,p.z),dx=pos.x-g.position.x,dz=pos.z-g.position.z,distance=g.position.distanceTo(pos);
+   const pos=remotePos.set(p.x,p.y,p.z),dx=pos.x-g.position.x,dz=pos.z-g.position.z,distance=g.position.distanceTo(pos);
    if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));
    g.rotation.y=p.yaw;if(p.shots>a.shots){a.model.fire();if(active&&snapshot?.round.phase==='playing'&&p.health>0)audio.playAt(p.weapon==='pulse'?'shot':p.weapon,p.x,p.z,.72);}a.shots=p.shots;
    if(active&&snapshot?.round.phase==='playing'&&p.health>0){const cue=a.steps.sample(p);if(cue.step)audio.footstep(surfaceAt(selected.id,p.x,p.z),p.x,p.z);if(cue.land)audio.playAt('land',p.x,p.z,.65);}else a.steps.reset();
    const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=distance>4?0:Math.min(9,Math.hypot(dx,dz)*15);
-   a.model.animate(dt,speed,p.grounded,p.pitch,p.reload>0,dx*c-dz*s,dx*s+dz*c,reduced.checked);
+   if(p.health>0){a.poseTime+=dt;const interval=remotePoseInterval(Math.hypot(p.x-camera.position.x,p.z-camera.position.z),renderer.getPixelRatio()<=.75);if(a.poseTime>=interval){a.model.animate(Math.min(.12,a.poseTime),speed,p.grounded,p.pitch,p.reload>0,dx*c-dz*s,dx*s+dz*c,reduced.checked);a.poseTime=0;}}else a.poseTime=1;
   }
   for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);a.model.dispose();avatars.delete(id);}
-  viewport.dataset.humanAvatars=String([...avatars.values()].filter(a=>a.model.group.userData.human===true).length);viewport.dataset.remotePoses=[...avatars.values()].map(a=>String(a.model.group.userData.pose)).sort().join(',');viewport.dataset.remoteOperators=[...avatars.values()].map(a=>String(a.model.group.userData.operator)).sort().join(',');
-  if(self){const local=now-lastSnapshot<500&&self.health>0?(predicted??self):self;const dest=new THREE.Vector3(local.x,local.y+EYE_HEIGHT,local.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
+  setData(viewport,'humanAvatars',String([...avatars.values()].filter(a=>a.model.group.userData.human===true).length));setData(viewport,'remotePoses',[...avatars.values()].map(a=>String(a.model.group.userData.pose)).sort().join(','));setData(viewport,'remoteOperators',[...avatars.values()].map(a=>String(a.model.group.userData.operator)).sort().join(','));
+  if(self){const local=now-lastSnapshot<500&&self.health>0?(predicted??self):self;const dest=localDest.set(local.x,local.y+EYE_HEIGHT,local.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
   audio.setAmbience(active&&self?selected.id:undefined);audio.setListener(camera.position.x,camera.position.z,yaw);
-  camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!reduced.checked&&!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0,reduced.checked);
+  const nextFov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));if(Math.abs(nextFov-camera.fov)>.015){camera.fov=nextFov;camera.updateProjectionMatrix();}gun.update(dt,!reduced.checked&&!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0,reduced.checked);
   hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);el('hitmarker').style.opacity=String(Math.min(1,hitTime*9));el('damageflash').style.opacity=String(reduced.checked?Math.min(.25,damageTime):Math.min(.7,damageTime*2));el('game').classList.toggle('aim',aiming);
-  sparks?.update(dt);viewport.dataset.feedbackStyle='layered';viewport.dataset.effectHits=String(sparks?.hits??0);viewport.dataset.effectParticles=String(sparks?.particles??0);viewport.dataset.footsteps=String(localSteps.count);viewport.dataset.ambientMap=audio.ambientMap;viewport.dataset.audioCues=String(audio.played);renderer.info.reset();renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(gun.scene,gun.camera);viewport.dataset.drawCalls=String(renderer.info.render.calls);viewport.dataset.triangles=String(renderer.info.render.triangles);viewport.dataset.ready='true';
+  sparks?.update(dt);setData(viewport,'feedbackStyle','layered');setData(viewport,'effectHits',String(sparks?.hits??0));setData(viewport,'effectParticles',String(sparks?.particles??0));setData(viewport,'footsteps',String(localSteps.count));setData(viewport,'ambientMap',audio.ambientMap);setData(viewport,'audioCues',String(audio.played));renderer.info.reset();renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(gun.scene,gun.camera);setData(viewport,'drawCalls',String(renderer.info.render.calls));setData(viewport,'triangles',String(renderer.info.render.triangles));setData(viewport,'ready','true');
  });
 }
 try{boot();}catch(error){console.error(error);canRender=false;setBusy(false);message.textContent='WebGL 2 is required. Offline training remains available from the main page.';}

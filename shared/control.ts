@@ -61,10 +61,10 @@ export function purchaseEquipment(loadout:Loadout,credits:number,request:unknown
  return {loadout:{...loadout,[slot]:id} as Loadout,credits:credits-price};
 }
 export function rewardCredits(credits:number,amount:number){return Math.max(0,Math.min(MAX_CREDITS,Math.floor(credits+amount)));}
-export function controlSpawn(slot:number,map:ArenaMap){
+export function controlSpawn(slot:number,map:ArenaMap,round=1){
  // Objective-specific team staging positions on open floor. No shared
  // movement, damage or ordinary deathmatch spawn change.
- const south=slot%2===0,index=Math.floor(slot/2)%4;
+ const south=(slot%2===0)===(round%2===1),index=Math.floor(slot/2)%4;
  const coords=map.id==='hangar'?(south?[[0,25],[-21.25,23.75],[21.25,23.75],[0,21]]:[[0,-25],[-21.25,-23.75],[21.25,-23.75],[0,-20]])
  :(south?[[0,16],[-18,20],[17,20],[0,20]]:[[0,-20],[18,-20],[-17,-20],[0,-16]]);
  const [x,z]=coords[index];return {position:{...spawnController(map),x,z},yaw:south?0:Math.PI};
