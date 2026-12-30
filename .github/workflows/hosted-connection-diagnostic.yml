@@ -11,6 +11,12 @@ jobs:
     timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 55116ac936197d427cc7aa0e16fc780115393519
+      - name: Install hosted diagnostic from this branch
+        run: |
+          git fetch origin hotfix-hosted-connection --depth=1
+          git show FETCH_HEAD:scripts/hosted-browser-smoke.mjs > scripts/hosted-browser-smoke.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
