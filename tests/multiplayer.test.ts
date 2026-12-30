@@ -45,3 +45,32 @@ test('two independent network clients share a private room, move and fight autho
  }catch(e){throw new Error(String(e)+'\nServer log: '+logs);}
  finally{await Promise.allSettled([a,b,publicRoom,...extra].filter((r):r is Room=>!!r).map(r=>Promise.race([r.leave(),sleep(1500)])));child.kill();}
 });
+
+
+test('Control room sends authoritative wallet balances and rejects invalid purchases',{timeout:35000},async()=>{
+ const probe=createServer();probe.listen(0,'127.0.0.1');await once(probe,'listening');const addr=probe.address();assert.ok(addr&&typeof addr==='object');const port=addr.port;await new Promise<void>(r=>probe.close(()=>r()));
+ const child=spawn(process.execPath,['--experimental-strip-types','server/index.ts'],{env:{...process.env,PORT:String(port)},stdio:['ignore','pipe','pipe']});
+ let logs='';child.stdout.on('data',d=>logs+=String(d));child.stderr.on('data',d=>logs+=String(d));
+ const url='http://127.0.0.1:'+port;let room:Room|undefined;
+ try{
+  let ready=false;for(let n=0;n<80;n++){try{const res=await fetch(url+'/health');if(res.ok&&(await res.json()).multiplayer){ready=true;break;}}catch{}await sleep(100);}
+  assert.ok(ready,logs);
+  room=await new Client(url).create('invite',{name:'WalletTest',protocol:NET_PROTOCOL,map:'relay',mode:'control',bots:1});
+  let state:Snapshot|undefined,receipt:boolean|undefined;
+  room.onMessage('snapshot',(s:Snapshot)=>state=s);room.onMessage('purchase-result',(r:{ok:boolean})=>receipt=r.ok);
+  const self=()=>state?.players.find(p=>p.id===room!.sessionId);
+  await until(()=>self()!==undefined);
+  assert.equal(self()!.credits,900);assert.equal(self()!.weapon,'pulse');
+  room.send('purchase','ion');await until(()=>receipt===true&&self()?.weapon==='ion');
+  assert.equal(self()!.credits,200);
+  await sleep(175);receipt=undefined;room.send('purchase','arc');await until(()=>receipt===false);
+  assert.equal(self()!.credits,200);assert.equal(self()!.weapon,'ion');
+  await sleep(175);receipt=undefined;room.send('purchase',{id:'arc',price:0});await until(()=>receipt===false);
+  assert.equal(self()!.credits,200);
+  room.send('ready',true);await until(()=>state?.round.phase==='warmup');
+  await until(()=>state?.round.phase==='playing',18000);
+  receipt=undefined;room.send('purchase','pulse');await until(()=>receipt===false);
+  assert.equal(self()!.credits,200);assert.equal(self()!.weapon,'ion');
+ }catch(e){throw new Error(String(e)+'\nServer log: '+logs);}
+ finally{if(room)await Promise.race([room.leave(),sleep(1500)]);child.kill();}
+});

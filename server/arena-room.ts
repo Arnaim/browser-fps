@@ -100,7 +100,7 @@ export class ArenaRoom extends Room {
   const members=[...this.members.values()].filter(p=>p.connected);
   const humans=members.filter(p=>!p.bot),roster={humans:humans.length,ready:humans.filter(p=>p.ready).length,participants:members.length};
   if(this.round.mode==='control'){
-   const players:Presence[]=members.map(p=>({...p.position,team:p.team,health:p.combat.health,connected:p.connected,...(this.round.mode==='control'?{credits:p.credits}:{})}));
+   const players:Presence[]=members.map(p=>({...p.position,team:p.team,health:p.combat.health,connected:p.connected}));
    const result=advanceControlRound(this.round,this.control,dt,roster,players);this.round=result.state;this.control=result.control;
    if(result.ended)for(const p of this.members.values())p.credits=rewardCredits(p.credits,this.round.winnerTeam==='none'?400:p.team===this.round.winnerTeam?600:450);
    if(result.reset)this.resetRound(true,result.newSeries);if(result.started)this.resetRound(false);
@@ -134,7 +134,7 @@ export class ArenaRoom extends Room {
   }
   }
   if(this.tick%2===0){
-   const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,operator:p.loadout.operator,weapon:p.combat.weapon,slot:p.combat.slot,stowedWeapon:p.combat.stowed.weapon,stowedAmmo:p.combat.stowed.ammo,team:p.team,bot:p.bot,ready:p.ready,ack:p.ack,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected}));
+   const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,operator:p.loadout.operator,weapon:p.combat.weapon,slot:p.combat.slot,stowedWeapon:p.combat.stowed.weapon,stowedAmmo:p.combat.stowed.ammo,team:p.team,bot:p.bot,ready:p.ready,ack:p.ack,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected,...(this.round.mode==='control'?{credits:p.credits}:{})}));
    const snapshot:Snapshot={map:this.map.id,tick:this.tick,round:this.round,players,...(this.round.mode==='control'?{control:this.control}:{})};this.broadcast('snapshot',compactSnapshot(snapshot));
   }
  }

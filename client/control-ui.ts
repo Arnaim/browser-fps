@@ -12,9 +12,10 @@ export function bindControlShop(purchase:(id:WeaponId)=>void){
 export function updateControlUI(s:Snapshot,p:PlayerSnapshot){
  const c=s.control;byId('round-shop').hidden=!c;byId('control-hud').hidden=!c;
  if(!c)return;
- const credits=p.credits??0,buy=s.round.phase==='lobby'||s.round.phase==='warmup';
- byId('shop-wallet').textContent=credits+' CR';byId('control-wallet').textContent=credits+' CR';
- byId('shop-phase').textContent=buy?'Buy equipment before the round starts. Credits are match-only.':'Shop closed. Available before the next round.';
+ const hasWallet=typeof p.credits==='number'&&Number.isSafeInteger(p.credits)&&p.credits>=0;
+ const credits=hasWallet?p.credits!:0,buy=hasWallet&&(s.round.phase==='lobby'||s.round.phase==='warmup');
+ byId('shop-wallet').textContent=hasWallet?credits+' CR':'Wallet unavailable';byId('control-wallet').textContent=hasWallet?credits+' CR':'— CR';
+ byId('shop-phase').textContent=!hasWallet?'Waiting for authoritative wallet state.':buy?'Buy equipment before the round starts. Credits are match-only.':'Shop closed. Available before the next round.';
  for(const b of byId('shop-items').querySelectorAll<HTMLButtonElement>('[data-buy]')){
   const id=b.dataset.buy as WeaponId,equipped=p.weapon===id||p.stowedWeapon===id;
   b.disabled=!buy||equipped||credits<SHOP_PRICES[id];b.textContent=WEAPONS[id].name+' · '+(equipped?'EQUIPPED':SHOP_PRICES[id]+' CR');
