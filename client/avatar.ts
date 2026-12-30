@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type {Team} from '../shared/matches.ts';
 import { fittedModel } from './vendor.ts';
 // Shared geometries and materials; limbs are articulated per-player.
 const armor=new THREE.MeshStandardMaterial({color:0xd98a51,metalness:.3,roughness:.65});
@@ -8,7 +9,7 @@ const visor=new THREE.MeshBasicMaterial({color:0x75efe8});
 const cube=new THREE.BoxGeometry(1,1,1),helmet=new THREE.SphereGeometry(.245,10,8);
 function part(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,mat:THREE.Material,geo:THREE.BufferGeometry=cube){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
 export class Avatar{
- readonly group=new THREE.Group();private arms:THREE.Object3D[]=[];private legs:THREE.Object3D[]=[];private phase=0;private flashTime=0;private flash:THREE.Mesh;
+ readonly group=new THREE.Group();private arms:THREE.Object3D[]=[];private legs:THREE.Object3D[]=[];private phase=0;private flashTime=0;private flash:THREE.Mesh;private indicator:THREE.Mesh;
  constructor(){
   const g=this.group;
   part(g,0,1.08,0,.55,.60,.33,suit);part(g,0,1.19,-.045,.57,.35,.33,armor);part(g,0,1.40,.02,.48,.12,.32,plates);part(g,0,.82,0,.47,.16,.30,plates);
@@ -23,6 +24,7 @@ export class Avatar{
   const fallback=g.children.slice();
   part(g,.26,1.16,-.36,.16,.17,.55,suit);part(g,.26,1.23,-.39,.18,.10,.35,plates);part(g,.26,1.15,-.65,.10,.10,.13,visor);
   this.flash=part(g,.26,1.15,-.77,.19,.19,.19,visor);this.flash.visible=false;
+  this.indicator=new THREE.Mesh(new THREE.RingGeometry(.48,.58,16),new THREE.MeshBasicMaterial({color:0x6de6e8,side:THREE.DoubleSide}));this.indicator.rotation.x=-Math.PI/2;this.indicator.position.y=.035;this.indicator.visible=false;g.add(this.indicator);
   void fittedModel('kenney/astronaut.glb',1.76,'y',Math.PI).then(model=>{
    const legs=['legLeft','legRight'].map(n=>model.getObjectByName(n)),arms=['armLeft','armRight'].map(n=>model.getObjectByName(n));
    if(legs.some(n=>!n)||arms.some(n=>!n))throw Error('Astronaut limb nodes missing');
@@ -30,6 +32,7 @@ export class Avatar{
    this.legs=legs as THREE.Object3D[];this.arms=arms as THREE.Object3D[];g.userData.vendor=true;
   }).catch(()=>{});
  }
+ setTeam(team:Team){this.indicator.visible=team!=='none';(this.indicator.material as THREE.MeshBasicMaterial).color.setHex(team==='amber'?0xffbd68:0x73e2f0);}
  fire(){this.flashTime=.08;}
  animate(dt:number,speed:number,grounded:boolean,pitch:number){
   const amount=Math.min(1,speed/5);this.phase+=dt*(5+speed*.8);

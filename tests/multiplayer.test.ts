@@ -40,6 +40,7 @@ test('two independent network clients share a private room, move and fight autho
   await publicRoom.leave();publicRoom=await ca.joinOrCreate('public_relay',{name:'Relay',protocol:NET_PROTOCOL,map:'hangar'});let relay:Snapshot|undefined;publicRoom.onMessage('snapshot',(s:Snapshot)=>relay=s);
   await until(()=>relay?.map==='relay');assert.equal(relay!.players[0].z,16);
   await publicRoom.leave();publicRoom=await ca.create('invite',{name:'Host',protocol:NET_PROTOCOL,map:'relay'});relay=undefined;publicRoom.onMessage('snapshot',(s:Snapshot)=>relay=s);await until(()=>relay?.map==='relay');
+  await publicRoom.leave();publicRoom=await ca.create('invite',{name:'TeamHost',protocol:NET_PROTOCOL,map:'relay',mode:'team',bots:2,rotate:true});relay=undefined;publicRoom.onMessage('snapshot',(s:Snapshot)=>relay=s);await until(()=>relay?.players.length===3&&relay.round.mode==='team');const teamState=relay as Snapshot|undefined;assert.equal(teamState?.players.filter(p=>p.bot).length,2);assert.equal(teamState?.players.find(p=>!p.bot)?.team,'cyan');
  }catch(e){throw new Error(String(e)+'\nServer log: '+logs);}
  finally{for(const r of [a,b,publicRoom,...extra])if(r)try{await r.leave();}catch{}child.kill();}
 });

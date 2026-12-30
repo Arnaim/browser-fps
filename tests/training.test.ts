@@ -26,3 +26,10 @@ test('fictional energy devices have independent ammunition, cooldown and respawn
  const a=freshCombat('spark'),b=freshCombat('ion');assert.equal(a.ammo,32);assert.equal(b.ammo,8);assert.equal(freshCombat('invalid').weapon,'pulse');
  assert.ok(tryFire(a).state.cooldown<tryFire(b).state.cooldown);const revived=advance(damage(tryFire(b).state,120),2.4);assert.equal(revived.weapon,'ion');assert.equal(revived.ammo,8);
 });
+
+import {addPoint,advanceRound,freshRound,opponents,playerTeam} from '../shared/matches.ts';
+test('team score, friendly separation and round intermission are deterministic',()=>{
+ assert.equal(opponents(playerTeam('team',0),playerTeam('team',2)),false);assert.equal(opponents('cyan','amber'),true);
+ let round=freshRound('team');for(let i=0;i<20;i++)round=addPoint(round,'cyan');const ended=advanceRound(round,.03,[]).state;assert.equal(ended.phase,'intermission');assert.equal(ended.winner,'Cyan team');assert.equal(advanceRound({...ended,seconds:.02},.03,[]).reset,true);
+ const ffa=advanceRound(freshRound('ffa'),.03,[{name:'A',kills:15}]);assert.equal(ffa.state.winner,'A');
+});
