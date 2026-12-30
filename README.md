@@ -4,9 +4,9 @@
 
 Original free-to-play browser arena FPS in development. Temporary project name. No accounts or paid assets planned.
 
-## Milestone 4 — themed arenas (v0.4.2 preview)
+## Milestone 4 — themed arenas (v0.4.3 preview)
 
-**Layout lab:** [Try the experimental Orbital Hangar structure](https://arnaim.github.io/browser-fps/?map=hangar-layout). This offline-only layout has eight named zones, ten open doorways, a central hall, six connected side rooms and a live schematic. See [the design references and staged plan](docs/HANGAR_LAYOUT.md). The two existing production maps and multiplayer remain unchanged; final art and server integration come after layout feedback.
+**Layout lab:** [Try the experimental Orbital Hangar structure](https://arnaim.github.io/browser-fps/?map=hangar-layout). This offline-only layout now measures 60 × 60 m (expanded from 48 × 48 m based on playtest feedback). It has eight named zones, ten open doorways, a central hall, six connected side rooms and a live schematic. See [the design references and staged plan](docs/HANGAR_LAYOUT.md). The two existing production maps and multiplayer remain unchanged; final art and server integration come after layout feedback.
 
 Offline training is preserved. The online arena adds Colyseus public matchmaking, invite-code rooms, guest names, server-owned movement, jumping, firing, ammo, health, eliminations, respawns, scoreboards, smoothed snapshots, ping and a short reconnect window. Up to eight players per room and four rooms per process (configuration limits, NOT measured capacity). No rounds, ranked mode, bots online, persistent accounts, client prediction or lag compensation yet. Choose Orbital Hangar or Crimson Relay for offline training, public matchmaking or private rooms. The server selects the authoritative map on room creation and sends its ID to all participants. Both maps share collision, spawn and hit-occlusion rules with the client. Original textured floors, modular wall panels, lighting, overhead structures, articulated armored avatars and an enhanced carbine are included. Version 0.4.1 integrates a curated Kenney/Quaternius CC0 bundle: eight models, original license notices, SHA-256 validation and procedural rendering fallbacks.
 
