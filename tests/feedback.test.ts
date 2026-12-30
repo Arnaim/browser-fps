@@ -25,7 +25,7 @@ test('spatial cue attenuation and stereo direction are bounded',()=>{
 test('original audio buffers are finite, bounded, tapered and distinct',()=>{
  const ids:Cue[]=['shot','spark','ion','arc','flare','prism','glint','echo','step-metal','step-concrete','impact-metal','impact-concrete','reload','kill'];
  const fingerprints=new Set<string>();
- for(const id of ids){const a=renderCue(id);assert.ok(a.length>1000);assert.equal(a[0],0);assert.ok(Math.abs(a[a.length-1])<.005);assert.ok(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1));fingerprints.add(Array.from(a.slice(200,208)).join(','));}
+ for(const id of ids){const a=renderCue(id);assert.ok(a.length>1000);assert.equal(Math.abs(a[0]),0);assert.ok(Math.abs(a[a.length-1])<.005);assert.ok(a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1));fingerprints.add(Array.from(a.slice(200,208)).join(','));}
  assert.equal(fingerprints.size,ids.length);
  for(const map of ['hangar','relay'] as const){const a=ambientSamples(map);assert.equal(a.length,44100);assert.ok(a.every(v=>Number.isFinite(v)&&Math.abs(v)<.25));}
 });
