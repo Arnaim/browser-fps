@@ -29,7 +29,7 @@ test('optional built game serves same-origin pages and assets without exposing f
  const folder=await mkdtemp(join(tmpdir(),'browser-fps-static-'));const root=join(folder,'dist');await mkdir(join(root,'assets'),{recursive:true});await writeFile(join(root,'index.html'),'<html>Training</html>');await writeFile(join(root,'online.html'),'<html>Online</html>');await writeFile(join(root,'assets','game.js'),'console.log("test");');await writeFile(join(folder,'private.txt'),'private');
  const server=createGameServer(true,()=>[],root);server.listen(0,'127.0.0.1');await once(server,'listening');
  try{const address=server.address();assert.ok(address&&typeof address==='object');const base='http://127.0.0.1:'+address.port;
-  const home=await fetch(base+'/');assert.equal(home.status,200);assert.match(home.headers.get('content-type')??'',/text\\/html/);assert.match(await home.text(),/Training/);
+  const home=await fetch(base+'/');assert.equal(home.status,200);assert.equal(home.headers.get('content-type'),'text/html; charset=utf-8');assert.match(await home.text(),/Training/);
   const online=await fetch(base+'/online.html?map=relay');assert.equal(online.status,200);assert.match(await online.text(),/Online/);assert.equal(online.headers.get('cache-control'),'no-store');
   const js=await fetch(base+'/assets/game.js');assert.equal(js.status,200);assert.match(js.headers.get('content-type')??'',/javascript/);
   const head=await fetch(base+'/assets/game.js',{method:'HEAD'});assert.equal(head.status,200);assert.equal(await head.text(),'');
