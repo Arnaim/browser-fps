@@ -33,3 +33,8 @@ test('team score, friendly separation and round intermission are deterministic',
  let round=freshRound('team');for(let i=0;i<20;i++)round=addPoint(round,'cyan');const ended=advanceRound(round,.03,[]).state;assert.equal(ended.phase,'intermission');assert.equal(ended.winner,'Cyan team');assert.equal(advanceRound({...ended,seconds:.02},.03,[]).reset,true);
  const ffa=advanceRound(freshRound('ffa'),.03,[{name:'A',kills:15}]);assert.equal(ffa.state.winner,'A');
 });
+
+import {awardXP,decodeCareer,equip,newCareer} from '../shared/progression.ts';
+test('local cosmetics require XP and round awards are idempotent',()=>{
+ assert.equal(equip(newCareer(),'amber').cosmetic,'aurora');const c=awardXP(newCareer(),120,'room:1');assert.equal(equip(c,'amber').cosmetic,'amber');assert.equal(awardXP(c,120,'room:1').xp,120);assert.equal(decodeCareer({xp:-1,cosmetic:'frost'}).cosmetic,'aurora');
+});

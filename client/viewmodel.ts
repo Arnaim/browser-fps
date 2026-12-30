@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {COSMETICS} from '../shared/progression.ts';
+import type {CosmeticId} from '../shared/progression.ts';
 import {weaponProfile} from '../shared/weapons.ts';
 import type {WeaponId} from '../shared/weapons.ts';
 import { fittedModel } from './vendor.ts';
@@ -7,12 +9,12 @@ export class ViewModel {
  readonly camera=new THREE.PerspectiveCamera(65,1,.02,10);
  readonly gun=new THREE.Group();
  readonly flash:THREE.Mesh;
- private recoil=0;private flashTime=0;private phase=0;private weapon:WeaponId='pulse';private vendor:THREE.Group|undefined;private fallback:THREE.Mesh[]=[];private variants=new Map<WeaponId,THREE.Group>();
+ private recoil=0;private flashTime=0;private phase=0;private weapon:WeaponId='pulse';private vendor:THREE.Group|undefined;private fallback:THREE.Mesh[]=[];private variants=new Map<WeaponId,THREE.Group>();private sleeveMat:THREE.MeshStandardMaterial;
  constructor(){
   const metal=new THREE.MeshStandardMaterial({color:0x26394b,metalness:.45,roughness:.55});
   const shell=new THREE.MeshStandardMaterial({color:0xb8cbd7,metalness:.25,roughness:.55});
   const glove=new THREE.MeshStandardMaterial({color:0x33475c,roughness:.9});
-  const sleeve=new THREE.MeshStandardMaterial({color:0x9aa9b5,roughness:.7,metalness:.15});
+  const sleeve=new THREE.MeshStandardMaterial({color:0x9aa9b5,roughness:.7,metalness:.15});this.sleeveMat=sleeve;
   const dark=new THREE.MeshStandardMaterial({color:0x101923,roughness:.8});
   const glow=new THREE.MeshBasicMaterial({color:0x60f5dc});
   const fallback=this.fallback;
@@ -66,6 +68,7 @@ export class ViewModel {
   }).catch(()=>{document.documentElement.dataset.vendorWeapon='fallback';});
 
  }
+ setCosmetic(id:CosmeticId){this.sleeveMat.color.setHex(COSMETICS[id].color);}
  setWeapon(id:WeaponId){this.weapon=id;const pulse=id==='pulse';for(const m of this.fallback)m.visible=pulse&&!this.vendor;if(this.vendor)this.vendor.visible=pulse;for(const [key,g] of this.variants)g.visible=key===id;(this.flash.material as THREE.MeshBasicMaterial).color.setHex(weaponProfile(id).color);document.documentElement.dataset.weapon=id;}
  resize(aspect:number){this.camera.aspect=aspect;this.camera.updateProjectionMatrix();}
  fire(){this.recoil=Math.min(.12,this.recoil+(this.weapon==='ion'?.095:this.weapon==='spark'?.038:.058));this.flashTime=.065;this.flash.visible=true;}

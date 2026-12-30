@@ -11,6 +11,7 @@ import { ViewModel } from './viewmodel.ts';
 import {matchMode} from '../shared/matches.ts';
 import {weaponId,weaponProfile} from '../shared/weapons.ts';
 import {HitSparks} from './effects.ts';
+import {CareerPanel} from './progression.ts';
 import {bindPreferences} from './preferences.ts';
 import { GameAudio } from './audio.ts';
 import './style.css';
@@ -56,6 +57,7 @@ function attach(next:Room){
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
   if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
+  if(s.round.phase==='intermission'&&p.shots>0){const won=s.round.mode==='team'?s.round.winner.toLowerCase().startsWith(p.team):s.round.winner===p.name;career?.award(15+Math.min(60,p.kills*4)+(won?15:0),next.roomId+':'+s.round.round);}
   self=p;snapshot=s;mapSelect.value=mapId(s.map);updateMapLabel();lastSnapshot=performance.now();updateHud(s,p);
  });
  next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{hitTime=.2;audio.play(event.killed?'kill':'hit');sparks?.burst(event.x,event.y,event.z,weaponProfile(self?.weapon).color);});
@@ -88,7 +90,7 @@ el('refreshrooms').addEventListener('click',()=>void refreshRooms());
 el('quick').addEventListener('click',()=>void connect('quick'));el('private').addEventListener('click',()=>void connect('private'));el('join').addEventListener('click',()=>void connect('join'));el('reconnect').addEventListener('click',()=>void connect('reconnect'));
 el('leave').addEventListener('click',()=>{const current=room;intentional=true;token='';pause();disconnectUI('You left the room.',false);if(current)void current.leave().catch(()=>{});});
 el('copy').addEventListener('click',async()=>{if(!room)return;const url=new URL(location.href);url.search='';url.searchParams.set('room',room.roomId);url.searchParams.set('map',mapId(snapshot?.map??mapSelect.value));url.searchParams.set('server',serverUrl());try{await navigator.clipboard.writeText(url.href);message.textContent='Invite link copied.';}catch{message.textContent=url.href;}});
-let view:ViewModel|undefined,sparks:HitSparks|undefined;
+let view:ViewModel|undefined,sparks:HitSparks|undefined,career:CareerPanel|undefined;
 function updateHud(s:Snapshot,p:PlayerSnapshot){
  el('weaponname').textContent=weaponProfile(p.weapon).name.toUpperCase();el('health').textContent=String(p.health);el('healthbar').style.width=p.health+'%';el('ammo').textContent=String(p.ammo);el('reserve').textContent=String(p.reserve);
  el('weaponstate').textContent=p.health<=0?'OFFLINE':p.reload>0?'RECHARGING':p.ammo===0?'EMPTY':'READY';
@@ -103,7 +105,7 @@ function boot(){
  const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
  const scene=new THREE.Scene();sparks=new HitSparks(scene);
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';camera.position.set(0,EYE_HEIGHT,12);
- const gun=new ViewModel();view=gun;
+ const gun=new ViewModel();view=gun;career=new CareerPanel(id=>gun.setCosmetic(id));
  let selected=arenaMap(mapSelect.value);
  const makeEnvironment=()=>selected.id==='hangar'?buildHangarLayout(scene):buildEnvironment(scene,selected);
  let environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);
