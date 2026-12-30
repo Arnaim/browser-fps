@@ -2,9 +2,11 @@ import {test,expect} from '@playwright/test';
 test('offline layout lab renders, exposes zone map and allows training combat',async({page},info)=>{
  test.setTimeout(120000);
  await page.setViewportSize({width:640,height:360});
- const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error'&&/THREE.WebGLProgram|shader error|VALIDATE_STATUS/i.test(msg.text()))errors.push(msg.text());});
  await page.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
  await page.goto('/?map=hangar-layout');await expect(page.locator('#viewport')).toHaveAttribute('data-map','hangar-layout');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-visual-style','tactical-hangar');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-material-tiles','3');
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-art','ready');
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-ship','ready',{timeout:15000});
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-fixtures','10');

@@ -6,12 +6,12 @@ export function paintWestFloor(c:CanvasRenderingContext2D,extent:number){
  const scale=1024/extent,px=(v:number)=>(v+extent/2)*scale;
  const rect=(x:number,z:number,w:number,d:number,color:string)=>{c.fillStyle=color;c.fillRect(px(x-w/2),px(z-d/2),w*scale,d*scale);};
  const outline=(x:number,z:number,w:number,d:number,color:string)=>{c.strokeStyle=color;c.lineWidth=.07*scale;c.strokeRect(px(x-w/2),px(z-d/2),w*scale,d*scale);};
- const labels=[{z:-19.375,d:21.25,bg:'#48544c',trim:'#cba356',name:'CARGO  /  11'},{z:0,d:17.5,bg:'#424b51',trim:'#d78c46',name:'SERVICE  /  21'},{z:19.375,d:21.25,bg:'#4f4c58',trim:'#9cacc8',name:'STORES  /  31'}];
+ const labels=[{z:-19.375,d:21.25,bg:'#79796a',trim:'#cba356',name:'CARGO  /  11'},{z:0,d:17.5,bg:'#72736e',trim:'#b8a064',name:'SERVICE  /  21'},{z:19.375,d:21.25,bg:'#787572',trim:'#b8c0bd',name:'STORES  /  31'}];
  const x=(-HANGAR_HALF-HANGAR_WING_EDGE)/2,w=HANGAR_HALF-HANGAR_WING_EDGE;
  for(const a of labels){
   rect(x,a.z,w,a.d,a.bg);
   for(let xx=-29;xx< -11;xx+=2)for(let z=a.z-a.d/2+1;z<a.z+a.d/2;z+=2){
-   const d=Math.min(1.94,a.z+a.d/2-z+.96);if(d>0)outline(xx,z,1.94,d,'#2e3941');
+   const d=Math.min(1.94,a.z+a.d/2-z+.96);if(d>0)outline(xx,z,1.94,d,'#53564e');
   }
   for(const s of [-1,1])rect(-21.875+s*2.6,a.z,.10,a.d-.35,a.trim);
   c.font='bold '+Math.round(.66*scale)+'px sans-serif';c.fillStyle='#d5dbe1';c.textBaseline='middle';c.textAlign='center';c.fillText(a.name,px(-20.6),px(a.z+3.1));
@@ -26,16 +26,16 @@ export function buildWestArt(root:THREE.Group,blockers:THREE.Mesh[]){
  const art=new THREE.Group(),vendor=new THREE.Group();art.name='Cargo, maintenance and storage';vendor.name='Licensed west-wing details';root.add(art,vendor);
  const cube=new THREE.BoxGeometry(1,1,1),cylinder=new THREE.CylinderGeometry(.5,.5,1,10),cone=new THREE.CylinderGeometry(.35,.5,1,10);
  const mat={
-  steel:new THREE.MeshStandardMaterial({color:0x879ba0,roughness:.78,metalness:.18}),
-  dark:new THREE.MeshStandardMaterial({color:0x293742,roughness:.9}),
-  grey:new THREE.MeshStandardMaterial({color:0x4c6069,roughness:.83}),
-  olive:new THREE.MeshStandardMaterial({color:0x697d61,roughness:.9}),
-  ochre:new THREE.MeshStandardMaterial({color:0xc18d46,roughness:.8}),
-  orange:new THREE.MeshStandardMaterial({color:0xae6740,roughness:.85}),
-  blue:new THREE.MeshStandardMaterial({color:0x5d7899,roughness:.84}),
-  pale:new THREE.MeshStandardMaterial({color:0xadb7b7,roughness:.8}),
-  light:new THREE.MeshBasicMaterial({color:0xc3efeb}),
-  amber:new THREE.MeshBasicMaterial({color:0xf6cc79})
+  steel:new THREE.MeshStandardMaterial({color:0x919992,roughness:.78,metalness:.18}),
+  dark:new THREE.MeshStandardMaterial({color:0x424844,roughness:.9}),
+  grey:new THREE.MeshStandardMaterial({color:0x6f7770,roughness:.83}),
+  olive:new THREE.MeshStandardMaterial({color:0x7e8265,roughness:.9}),
+  ochre:new THREE.MeshStandardMaterial({color:0xa78d56,roughness:.8}),
+  orange:new THREE.MeshStandardMaterial({color:0x98725b,roughness:.85}),
+  blue:new THREE.MeshStandardMaterial({color:0x75838b,roughness:.84}),
+  pale:new THREE.MeshStandardMaterial({color:0xbcc0b5,roughness:.8}),
+  light:new THREE.MeshBasicMaterial({color:0xe2e6dd}),
+  amber:new THREE.MeshBasicMaterial({color:0xd9c291})
  };
  type K=keyof typeof mat;type Shape='box'|'cyl'|'cone';type Part={x:number;y:number;z:number;w:number;h:number;d:number;rz:number;rx:number};
  const batches=new Map<string,{key:K;shape:Shape;parts:Part[]}>(),textures:THREE.Texture[]=[];

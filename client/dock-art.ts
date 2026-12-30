@@ -10,34 +10,34 @@ export function paintDockFloor(c:CanvasRenderingContext2D,extent:number){
  const stroke=(x:number,z:number,w:number,d:number,color:string,width:number)=>{c.strokeStyle=color;c.lineWidth=width*scale;c.strokeRect(px(x-w/2),px(z-d/2),w*scale,d*scale);};
  const label=(text:string,x:number,z:number,size:number,color:string)=>{c.font='bold '+Math.round(size*scale)+'px sans-serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(text,px(x),px(z));};
  // A dark, plated central hall, with distinct dock/arrival surfaces.
- rect(0,0,HANGAR_WING_EDGE*2,extent,'#475564');
- rect(0,-15,HANGAR_WING_EDGE*2,30,'#394955');
- rect(0,0,12.8,extent,'#35434e');
- for(let z=-28;z<=28;z+=2){for(let x=-10;x<10;x+=2){stroke(x+1,z+1,1.98,1.98,'#26343e',.045);rect(x+.18,z+.18,.12,.12,'#79858a');}}
+ rect(0,0,HANGAR_WING_EDGE*2,extent,'#777a74');
+ rect(0,-15,HANGAR_WING_EDGE*2,30,'#6c706a');
+ rect(0,0,12.8,extent,'#636964');
+ for(let z=-28;z<=28;z+=2){for(let x=-10;x<10;x+=2){stroke(x+1,z+1,1.98,1.98,'#50544f',.045);rect(x+.18,z+.18,.12,.12,'#79858a');}}
  // Mark transport lanes, docking footprint and cargo load zones.
  for(const side of [-1,1]){
-  rect(side*4.6,0,.09,58,'#8ad0d5');rect(side*9.55,0,.11,58,'#bf9756');
+  rect(side*4.6,0,.09,58,'#d0d0ba');rect(side*9.55,0,.11,58,'#bf9756');
   for(let z=-27;z<=27;z+=3)rect(side*5.25,z,.10,1.65,'#aab9bf');
-  for(const z of [-18.75,0,18.75]){rect(side*8.8,z,3.5,5.3,'#4d5a62');for(let n=-2;n<=2;n++)rect(side*9.7,z+n*.9,1.35,.34,'#cca34e');}
+  for(const z of [-18.75,0,18.75]){rect(side*8.8,z,3.5,5.3,'#787b73');for(let n=-2;n<=2;n++)rect(side*9.7,z+n*.9,1.35,.34,'#cca34e');}
  }
- rect(0,-12.5,7,10,'#26343d');stroke(0,-12.5,7.2,10.2,'#ddb465',.16);
- for(const s of [-1,1])for(let n=0;n<12;n++){c.save();c.translate(px(s*3.35),px(-17+n*.82));c.rotate(-Math.PI/4);c.fillStyle=n%2?'#cfa557':'#303a42';c.fillRect(-.24*scale,-.34*scale,.48*scale,.68*scale);c.restore();}
- for(const f of DOCK_FIXTURES.filter(f=>f.kind==='cargo'||f.kind==='equipment'))stroke(f.x,f.z,f.width+.75,f.depth+.75,f.accent==='amber'?'#b29051':'#7ca6a7',.075);
+ rect(0,-12.5,7,10,'#525954');stroke(0,-12.5,7.2,10.2,'#ddb465',.16);
+ for(const s of [-1,1])for(let n=0;n<12;n++){c.save();c.translate(px(s*3.35),px(-17+n*.82));c.rotate(-Math.PI/4);c.fillStyle=n%2?'#cfa557':'#52564e';c.fillRect(-.24*scale,-.34*scale,.48*scale,.68*scale);c.restore();}
+ for(const f of DOCK_FIXTURES.filter(f=>f.kind==='cargo'||f.kind==='equipment'))stroke(f.x,f.z,f.width+.75,f.depth+.75,f.accent==='amber'?'#b29051':'#9ca59a',.075);
  label('01  /  DOCKING',0,-25.8,.88,'#b6c9cc');label('KEEP CLEAR',0,-6.7,.68,'#d2b875');
  label('ARRIVALS',0,23.0,1.02,'#c2d5dd');label('TRANSFER',0,10.2,.65,'#a6c2c7');
 }
 export function buildDockArt(root:THREE.Group,blockers:THREE.Mesh[]){
  const art=new THREE.Group(),vendor=new THREE.Group();art.name='Docking hall architecture';vendor.name='Licensed dock props';root.add(art,vendor);
  const cube=new THREE.BoxGeometry(1,1,1),mat={
-  steel:new THREE.MeshStandardMaterial({color:0x657d89,roughness:.72,metalness:.25}),
-  dark:new THREE.MeshStandardMaterial({color:0x24323e,roughness:.85}),
-  body:new THREE.MeshStandardMaterial({color:0x3b515d,roughness:.8}),
-  pale:new THREE.MeshStandardMaterial({color:0xa8bbc2,roughness:.66,metalness:.15}),
-  amber:new THREE.MeshStandardMaterial({color:0xc78638,roughness:.79}),
-  teal:new THREE.MeshStandardMaterial({color:0x397f86,roughness:.75}),
-  cyan:new THREE.MeshBasicMaterial({color:0x86f1ee}),
-  light:new THREE.MeshBasicMaterial({color:0xf7dfb0}),
-  glass:new THREE.MeshStandardMaterial({color:0x173d4c,roughness:.23,metalness:.35,emissive:0x123642,emissiveIntensity:.36})
+  steel:new THREE.MeshStandardMaterial({color:0x8a908b,roughness:.72,metalness:.25}),
+  dark:new THREE.MeshStandardMaterial({color:0x3e4543,roughness:.85}),
+  body:new THREE.MeshStandardMaterial({color:0x686e65,roughness:.8}),
+  pale:new THREE.MeshStandardMaterial({color:0xc4c5b8,roughness:.66,metalness:.15}),
+  amber:new THREE.MeshStandardMaterial({color:0xa9884d,roughness:.79}),
+  teal:new THREE.MeshStandardMaterial({color:0x778776,roughness:.75}),
+  cyan:new THREE.MeshBasicMaterial({color:0xbfc9c3}),
+  light:new THREE.MeshBasicMaterial({color:0xe7d5af}),
+  glass:new THREE.MeshStandardMaterial({color:0x43565c,roughness:.23,metalness:.35,emissive:0x27373a,emissiveIntensity:.09})
  };
  type Key=keyof typeof mat;type Part={x:number;y:number;z:number;w:number;h:number;d:number;rot:number};
  const batches=new Map<Key,Part[]>();const signTextures:THREE.Texture[]=[];

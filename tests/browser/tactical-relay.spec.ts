@@ -1,0 +1,16 @@
+import {test,expect} from '@playwright/test';
+test('tactical relay uses original textured compound art with unchanged playable fixtures',async({page},info)=>{
+ test.setTimeout(90000);await page.setViewportSize({width:640,height:360});
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error'&&/THREE.WebGLProgram|shader error|VALIDATE_STATUS/i.test(msg.text()))errors.push(msg.text());});
+ await page.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
+ await page.goto('/?map=relay');const v=page.locator('#viewport');
+ await expect(v).toHaveAttribute('data-visual-style','tactical-relay',{timeout:25000});
+ await expect(v).toHaveAttribute('data-material-tiles','4');
+ await expect(v).toHaveAttribute('data-relay-fixtures','21');
+ await expect.poll(async()=>Number(await v.getAttribute('data-vendor-props')),{timeout:20000}).toBeGreaterThanOrEqual(5);
+ await page.locator('#quality').selectOption('0.75');await page.locator('#threats').uncheck();await page.getByRole('button',{name:'Enter training arena'}).click();
+ await expect(page.locator('#position')).toContainText('Z 16.0');
+ await page.screenshot({path:info.outputPath('tactical-relay-yard.png')});
+ await page.keyboard.down('KeyD');try{await page.waitForFunction(()=>Number(document.getElementById('position')?.textContent?.match(/X (-?[\d.]+)/)?.[1]??0)>1.2,undefined,{timeout:25000});}finally{await page.keyboard.up('KeyD');}
+ expect(errors).toEqual([]);
+});

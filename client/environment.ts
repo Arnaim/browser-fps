@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { fittedModel } from './vendor.ts';
 import type { ArenaMap } from '../shared/maps.ts';
 import { RELAY_FIXTURES } from '../shared/relay-layout.ts';
+import { buildTacticalRelay } from './tactical-relay.ts';
 type ColorTheme={sky:number;fog:number;floor:number;wall:number;cover:number;dark:number;panel:number;trim:number;warm:number;sun:number};
 const THEMES:Record<ArenaMap['id'],ColorTheme>={
  hangar:{sky:0x0c1629,fog:0x192d44,floor:0x344758,wall:0x233b52,cover:0x4a6275,dark:0x122338,panel:0x748c9c,trim:0x66e4ed,warm:0xffb14d,sun:0xa9c9f8},
@@ -19,6 +20,9 @@ function floorTexture(theme:ColorTheme,id:ArenaMap['id']){
  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,10);t.anisotropy=2;return t;
 }
 export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
+ return map.id==='relay'?buildTacticalRelay(scene,map):buildLegacyEnvironment(scene,map);
+}
+function buildLegacyEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
  const theme=THEMES[map.id],root=new THREE.Group();root.name=map.name;scene.add(root);scene.background=new THREE.Color(theme.sky);scene.fog=new THREE.Fog(theme.fog,30,100);
  const blockers:THREE.Mesh[]=[];const decals:THREE.Texture[]=[];const cube=new THREE.BoxGeometry(1,1,1);const floorMap=floorTexture(theme,map.id);
  const material={

@@ -6,12 +6,12 @@ export function addHangarPolish(root:THREE.Group){
  const group=new THREE.Group();group.name='Hangar architectural finish';root.add(group);
  const cube=new THREE.BoxGeometry(1,1,1);
  const materials={
-  inset:new THREE.MeshStandardMaterial({color:0x344957,roughness:.88}),
-  rib:new THREE.MeshStandardMaterial({color:0x82949e,roughness:.8}),
-  lower:new THREE.MeshStandardMaterial({color:0x233743,roughness:.95}),
-  cool:new THREE.MeshBasicMaterial({color:0x85dbe6}),
-  warm:new THREE.MeshBasicMaterial({color:0xeab76b}),
-  soft:new THREE.MeshBasicMaterial({color:0xd9e7e9})
+  inset:new THREE.MeshStandardMaterial({color:0x999d94,roughness:.88}),
+  rib:new THREE.MeshStandardMaterial({color:0xb9bdb2,roughness:.8}),
+  lower:new THREE.MeshStandardMaterial({color:0x545d56,roughness:.95}),
+  cool:new THREE.MeshBasicMaterial({color:0xd5ddcf}),
+  warm:new THREE.MeshBasicMaterial({color:0xcbb478}),
+  soft:new THREE.MeshBasicMaterial({color:0xe3e3da})
  };
  type Key=keyof typeof materials;
  const batches=new Map<Key,number[][]>();

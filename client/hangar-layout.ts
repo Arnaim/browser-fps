@@ -5,10 +5,11 @@ import { buildDockArt,paintDockFloor } from './dock-art.ts';
 import { buildWestArt,paintWestFloor } from './west-art.ts';
 import { buildEastArt,paintEastFloor } from './east-art.ts';
 import { addHangarPolish } from './hangar-polish.ts';
+import { addTacticalHangarSurfaces,finishHangarFloor,hangarStructuralGeometry } from './hangar-surfaces.ts';
 const half=HANGAR_HALF,size=half*2;
 const uv=(v:number)=>(v+half)/size;
 function floorTexture(){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;const ctx=canvas.getContext('2d')!;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=1536;const ctx=canvas.getContext('2d')!;ctx.scale(1.5,1.5);
  ctx.fillStyle='#303d4c';ctx.fillRect(0,0,1024,1024);
  for(const zone of HANGAR_ZONES){
   const x=uv(zone.x-zone.w/2)*1024,y=uv(zone.z-zone.d/2)*1024,w=zone.w/size*1024,h=zone.d/size*1024;
@@ -24,23 +25,24 @@ function floorTexture(){
   ctx.save();ctx.translate(uv(door.x)*1024,uv(door.z)*1024);if(door.axis==='x')ctx.rotate(Math.PI/2);
   ctx.fillStyle='#edc965';ctx.fillRect(-door.width/size*512,-5,door.width/size*1024,10);ctx.restore();
  }
+ finishHangarFloor(ctx,size);
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;return tex;
 }
 export function buildHangarLayout(scene:THREE.Scene):Environment{
- const root=new THREE.Group();root.name='Hangar layout lab';scene.add(root);scene.background=new THREE.Color(0x273340);scene.fog=new THREE.Fog(0x273340,42,85);
+ const root=new THREE.Group();root.name='Hangar layout lab';scene.add(root);scene.background=new THREE.Color(0x69736f);scene.fog=new THREE.Fog(0x69736f,62,105);
  const blockers:THREE.Mesh[]=[];const cube=new THREE.BoxGeometry(1,1,1);const tex=floorTexture();
  const materials={
-  wall:new THREE.MeshStandardMaterial({color:0x65798b,roughness:.9}),
-  edge:new THREE.MeshStandardMaterial({color:0x273746,roughness:.9}),
-  cover:new THREE.MeshStandardMaterial({color:0x9a8052,roughness:.8}),
-  roof:new THREE.MeshStandardMaterial({color:0x354655,roughness:1}),
-  guide:new THREE.MeshBasicMaterial({color:0xffd772}),
-  glow:new THREE.MeshBasicMaterial({color:0xc4eef6}),
-  floor:new THREE.MeshStandardMaterial({color:0x354353,roughness:1}),
+  wall:new THREE.MeshStandardMaterial({color:0xb4b1a3,roughness:.96}),
+  edge:new THREE.MeshStandardMaterial({color:0x505650,roughness:.88}),
+  cover:new THREE.MeshStandardMaterial({color:0x9a8761,roughness:.85}),
+  roof:new THREE.MeshStandardMaterial({color:0x848982,roughness:.94}),
+  guide:new THREE.MeshBasicMaterial({color:0xc4aa61}),
+  glow:new THREE.MeshBasicMaterial({color:0xe7e8dc}),
+  floor:new THREE.MeshStandardMaterial({color:0x777974,roughness:1}),
   zone:new THREE.MeshStandardMaterial({map:tex,roughness:1})
  };
  function box(x:number,y:number,z:number,w:number,h:number,d:number,key:keyof typeof materials,solid=false){
-  const mesh=new THREE.Mesh(cube,materials[key]);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);root.add(mesh);if(solid)blockers.push(mesh);return mesh;
+  const structural=key==='wall'||key==='roof';const mesh=new THREE.Mesh(structural?hangarStructuralGeometry(w,h,d):cube,materials[key]);mesh.position.set(x,y,z);if(!structural)mesh.scale.set(w,h,d);root.add(mesh);if(solid)blockers.push(mesh);return mesh;
  }
  box(0,-.21,0,size,.42,size,'floor',true);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(size,size),materials.zone);floor.rotation.x=-Math.PI/2;floor.position.y=.004;root.add(floor);
@@ -65,8 +67,8 @@ export function buildHangarLayout(scene:THREE.Scene):Environment{
    else box(door.x+s*.23,3.39,door.z,.035,.075,door.width,'guide');
   }
   const canvas=document.createElement('canvas');canvas.width=384;canvas.height=96;const c=canvas.getContext('2d')!;
-  c.fillStyle='#182735';c.fillRect(0,0,384,96);c.strokeStyle='#f2d17b';c.lineWidth=5;c.strokeRect(4,4,376,88);
-  c.font='bold 43px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f8e3ad';c.fillText(door.name,192,48);
+  c.fillStyle='#3d4642';c.fillRect(0,0,384,96);c.strokeStyle='#bca266';c.lineWidth=5;c.strokeRect(4,4,376,88);
+  c.font='bold 43px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#eee5d2';c.fillText(door.name,192,48);
   const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;signTextures.push(t);
   const material=new THREE.MeshBasicMaterial({map:t});
   for(const s of [-1,1]){
@@ -82,11 +84,12 @@ export function buildHangarLayout(scene:THREE.Scene):Environment{
  }
  const disposeDock=buildDockArt(root,blockers),disposeWest=buildWestArt(root,blockers),disposeEast=buildEastArt(root,blockers);
  addHangarPolish(root);
+ const disposeSurfaces=addTacticalHangarSurfaces(root,materials.wall,materials.roof);
  // Broad ambient lighting, no shadow maps or post-processing.
- root.add(new THREE.HemisphereLight(0xd7ecff,0x4a4e55,2.7));
- const light=new THREE.DirectionalLight(0xffedca,1.8);light.position.set(-12,25,10);root.add(light);
+ root.add(new THREE.HemisphereLight(0xf0eee5,0x777a72,1.9));
+ const light=new THREE.DirectionalLight(0xffefd7,1.55);light.position.set(-12,25,10);root.add(light);
  root.updateMatrixWorld(true);
- return {root,blockers,dispose(){disposeEast();disposeWest();disposeDock();scene.remove(root);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geometries)g.dispose();for(const m of mats)m.dispose();tex.dispose();for(const t of signTextures)t.dispose();}};
+ return {root,blockers,dispose(){disposeSurfaces();disposeEast();disposeWest();disposeDock();scene.remove(root);const geometries=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const g of geometries)g.dispose();for(const m of mats)m.dispose();tex.dispose();for(const t of signTextures)t.dispose();}};
 }
 export function drawLayoutMap(canvas:HTMLCanvasElement,x:number,z:number,yaw:number){
  const c=canvas.getContext('2d');if(!c)return;const n=canvas.width;c.clearRect(0,0,n,n);const px=(v:number)=>uv(v)*n;
