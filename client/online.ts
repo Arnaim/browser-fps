@@ -25,6 +25,7 @@ import {makeTouchControls} from './touch.ts';
 import {CareerPanel} from './progression.ts';
 import {bindPreferences} from './preferences.ts';
 import { GameAudio } from './audio.ts';
+import {Footsteps,surfaceAt} from './feedback.ts';
 import './style.css';
 import './online.css';
 
@@ -37,7 +38,7 @@ const keys=new Set<string>(),allowed=new Set(['KeyW','KeyA','KeyS','KeyD','Arrow
 let room:Room|undefined,client:Client|undefined,token='',snapshot:Snapshot|undefined,self:PlayerSnapshot|undefined;
 let desiredSlot:SlotId='primary';let sequence=0,pending:PendingMove[]=[],predicted:Controller|undefined;
 let active=false,connecting=false,fire=false,aim=false,jumpPulse=false,reloadPulse=false,yaw=0,pitch=0,intentional=false,canRender=true,latency=0,hitTime=0,damageTime=0,lastPing=0,lastSend=0,lastSnapshot=0;
-const audio=new GameAudio();
+const audio=new GameAudio(),localSteps=new Footsteps();
 const params=new URLSearchParams(location.search);
 let view:ViewModel|undefined,sparks:HitSparks|undefined,career:CareerPanel|undefined;
 const operatorSelection=bindRoster(el<HTMLSelectElement>('operatorselect'),el('operatorcard'),id=>view?.setOperator(id));
@@ -58,7 +59,7 @@ function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disa
 function neutral(){return {...idleInput(),yaw,pitch};}
 function send(input:Input){try{if(!room)return;const move={...input,slot:desiredSlot,sequence:++sequence};room.send('input',move);if(self&&snapshot?.round.phase==='playing'){pending.push({sequence,input});pending=pending.slice(-MAX_PENDING);predicted=reconcile(self,pending,self.ack,arenaMap(snapshot.map)).position;}}catch{/* closed socket */}}
 let touch:ReturnType<typeof makeTouchControls>|undefined;
-function pause(){active=false;touch?.show(false);keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
+function pause(){active=false;audio.setAmbience();localSteps.reset();touch?.show(false);keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
 function disconnectUI(text:string,offerReconnect:boolean){el('radar-panel').hidden=true;pause();room=undefined;snapshot=undefined;self=undefined;pending=[];predicted=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('match-banner').hidden=true;el('human-count').textContent='0 HUMAN · 0 CPU';el('roomid').textContent='—';el('players').replaceChildren();delete el('players').dataset.signature;el('death').hidden=true;}
 function attach(next:Room){
  room=next;token=next.reconnectionToken;intentional=false;self=undefined;snapshot=undefined;pending=[];predicted=undefined;lastSnapshot=performance.now();latency=0;lastPing=0;lastSend=0;
@@ -69,16 +70,18 @@ function attach(next:Room){
   if(self&&snapshot&&snapshot.round.round!==s.round.round&&!p.ready)pause();
   if(!self||snapshot?.round.round!==s.round.round||(self.health<=0&&p.health>0)){yaw=p.yaw;pitch=p.pitch;pending=[];desiredSlot=p.slot;}
   sequence=Math.max(sequence,p.ack);const reconciled=reconcile(p,pending,p.ack,arenaMap(s.map));pending=reconciled.remaining;predicted=reconciled.position;
-  if(!self||p.weapon!==self.weapon)view?.setWeapon(p.weapon);if(!self||p.operator!==self.operator)view?.setOperator(p.operator);
+  if(!self||p.weapon!==self.weapon){view?.setWeapon(p.weapon);if(self&&active)audio.play('switch');}if(!self||p.operator!==self.operator)view?.setOperator(p.operator);
   if(self&&p.shots>self.shots){audio.play(p.weapon==='pulse'?'shot':p.weapon);view?.fire();}
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
   if(self&&p.reload>0&&self.reload===0&&p.health>0)audio.play('reload');
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
   const outcome=matchOutcome(s.round,p);if(outcome&&p.shots>0)career?.match(next.roomId+':'+s.round.round,outcome,p.kills);
+  if(!self||snapshot?.map!==s.map||snapshot?.round.round!==s.round.round||p.health<=0||self.health<=0)localSteps.reset();
+  if(active&&p.health>0&&s.round.phase==='playing'){audio.setListener(p.x,p.z,yaw);const cue=localSteps.sample(p);if(cue.step)audio.footstep(surfaceAt(s.map,p.x,p.z));if(cue.land)audio.play('land');if(cue.jump)audio.play('jump');}else localSteps.reset();
   if(snapshot?.round.phase!==s.round.phase){if(s.round.phase==='playing')audio.play('roundstart');else if(s.round.phase==='intermission')audio.play('roundend');}
   self=p;snapshot=s;mapSelect.value=mapId(s.map);updateMapLabel();lastSnapshot=performance.now();updateHud(s,p);
  });
- next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{hitTime=.2;audio.play(event.killed?'kill':'hit');sparks?.burst(event.x,event.y,event.z,weaponProfile(self?.weapon).color);});
+ next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{if(room!==next)return;hitTime=.2;el('hitmarker').style.color=event.killed?'#e5bd7b':'#eee8d7';audio.play(event.killed?'kill':'hit');sparks?.burst(event.x,event.y,event.z,weaponProfile(self?.weapon).color);});
  next.onMessage('pong',(sent:number)=>{latency=Math.round(Math.max(0,performance.now()-sent));});
  next.onError((_code,msg)=>{if(room===next)message.textContent=msg||'Connection error';});
  next.onLeave(()=>{if(room!==next)return;disconnectUI(intentional?'You left the room.':'Connection lost. Reconnect within 15 seconds if the server still has your slot.',!intentional&&!!token);});
@@ -132,10 +135,10 @@ function boot(){
  let selected=arenaMap(mapSelect.value);
  const makeEnvironment=()=>selected.id==='hangar'?buildHangarLayout(scene):buildEnvironment(scene,selected);
  let environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);
- const avatars=new Map<string,{model:Avatar;shots:number}>();
+ const avatars=new Map<string,{model:Avatar;shots:number;steps:Footsteps}>();
  function avatar(p:PlayerSnapshot){
   let a=avatars.get(p.id);if(a)return a;
-  const model=new Avatar(p.operator);model.setTeam(p.team);model.setEquipment(p.weapon);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots};avatars.set(p.id,a);return a;
+  const model=new Avatar(p.operator);model.setTeam(p.team);model.setEquipment(p.weapon);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots,steps:new Footsteps()};avatars.set(p.id,a);return a;
  }
  let autoScale=.75,perfSample=0;
  function resize(){renderer.setPixelRatio(quality.value==='auto'?autoScale:Number(quality.value));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gun.resize(camera.aspect);}
@@ -160,7 +163,7 @@ function boot(){
   if(room&&now-lastPing>=2000){lastPing=now;try{room.send('ping',performance.now());}catch{}}
   if(room){const stale=now-lastSnapshot>1500;el('connection').textContent=stale?'NETWORK STALLED':latency+' ms · '+fps+' FPS';el('notice').textContent=stale?'Waiting for server…':'';}else{el('connection').textContent='OFFLINE';el('notice').textContent='';}
   const nextMap=arenaMap(snapshot?.map??mapSelect.value);
-  if(nextMap.id!==selected.id){environment.dispose();selected=nextMap;environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
+  if(nextMap.id!==selected.id){sparks?.clear();localSteps.reset();for(const a of avatars.values())a.steps.reset();environment.dispose();selected=nextMap;environment=makeEnvironment();camera.position.set(selected.trainingSpawn.x,EYE_HEIGHT,selected.trainingSpawn.z);hadSelf=false;}
   viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);viewport.dataset.visualStyle=String(environment.root.userData.visualStyle??'legacy');viewport.dataset.materialTiles=String(environment.root.userData.materialTiles??0);viewport.dataset.architectureParts=String(environment.root.userData.architectureParts??0);viewport.dataset.architectureBatches=String(environment.root.userData.architectureBatches??0);viewport.dataset.architecturePortals=String(environment.root.userData.architecturePortals??0);viewport.dataset.map=selected.id;viewport.dataset.hangarArt=String(environment.root.userData.polishParts??0);
   radarTime+=dt;el('radar-panel').hidden=!active||!self;
   if(active&&self&&snapshot&&radarTime>=.125){radarTime=0;drawRadar(el<HTMLCanvasElement>('radar'),selected,snapshot,self);}
@@ -170,16 +173,18 @@ function boot(){
    const a=avatar(p),g=a.model.group;a.model.setEquipment(p.weapon);a.model.setAlive(p.health>0);
    const pos=new THREE.Vector3(p.x,p.y,p.z),dx=pos.x-g.position.x,dz=pos.z-g.position.z,distance=g.position.distanceTo(pos);
    if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));
-   g.rotation.y=p.yaw;if(p.shots>a.shots)a.model.fire();a.shots=p.shots;
+   g.rotation.y=p.yaw;if(p.shots>a.shots){a.model.fire();if(active&&snapshot?.round.phase==='playing'&&p.health>0)audio.playAt(p.weapon==='pulse'?'shot':p.weapon,p.x,p.z,.72);}a.shots=p.shots;
+   if(active&&snapshot?.round.phase==='playing'&&p.health>0){const cue=a.steps.sample(p);if(cue.step)audio.footstep(surfaceAt(selected.id,p.x,p.z),p.x,p.z);if(cue.land)audio.playAt('land',p.x,p.z,.65);}else a.steps.reset();
    const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=distance>4?0:Math.min(9,Math.hypot(dx,dz)*15);
-   a.model.animate(dt,speed,p.grounded,p.pitch,p.reload>0,dx*c-dz*s,dx*s+dz*c);
+   a.model.animate(dt,speed,p.grounded,p.pitch,p.reload>0,dx*c-dz*s,dx*s+dz*c,reduced.checked);
   }
   for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);a.model.dispose();avatars.delete(id);}
   viewport.dataset.humanAvatars=String([...avatars.values()].filter(a=>a.model.group.userData.human===true).length);viewport.dataset.remotePoses=[...avatars.values()].map(a=>String(a.model.group.userData.pose)).sort().join(',');viewport.dataset.remoteOperators=[...avatars.values()].map(a=>String(a.model.group.userData.operator)).sort().join(',');
   if(self){const local=now-lastSnapshot<500&&self.health>0?(predicted??self):self;const dest=new THREE.Vector3(local.x,local.y+EYE_HEIGHT,local.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
-  camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!reduced.checked&&!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0);
+  audio.setAmbience(active&&self?selected.id:undefined);audio.setListener(camera.position.x,camera.position.z,yaw);
+  camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!reduced.checked&&!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0,reduced.checked);
   hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);el('hitmarker').style.opacity=String(Math.min(1,hitTime*9));el('damageflash').style.opacity=String(reduced.checked?Math.min(.25,damageTime):Math.min(.7,damageTime*2));el('game').classList.toggle('aim',aiming);
-  sparks?.update(dt);renderer.info.reset();renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(gun.scene,gun.camera);viewport.dataset.drawCalls=String(renderer.info.render.calls);viewport.dataset.triangles=String(renderer.info.render.triangles);viewport.dataset.ready='true';
+  sparks?.update(dt);viewport.dataset.feedbackStyle='layered';viewport.dataset.effectHits=String(sparks?.hits??0);viewport.dataset.effectParticles=String(sparks?.particles??0);viewport.dataset.footsteps=String(localSteps.count);viewport.dataset.ambientMap=audio.ambientMap;viewport.dataset.audioCues=String(audio.played);renderer.info.reset();renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(gun.scene,gun.camera);viewport.dataset.drawCalls=String(renderer.info.render.calls);viewport.dataset.triangles=String(renderer.info.render.triangles);viewport.dataset.ready='true';
  });
 }
 try{boot();}catch(error){console.error(error);canRender=false;setBusy(false);message.textContent='WebGL 2 is required. Offline training remains available from the main page.';}

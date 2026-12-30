@@ -74,3 +74,15 @@ test('grounded device artwork stays present through visual reload and switching'
  await page.screenshot({path:info.outputPath('tactical-sidearm.png')});
  expect(errors).toEqual([]);
 });
+
+test('V5 feedback responds to actual training hits and walking with bounded effects',async({page})=>{
+ test.setTimeout(90000);await page.setViewportSize({width:640,height:360});
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
+ await page.goto('/?map=relay');const v=page.locator('#viewport');await expect(v).toHaveAttribute('data-feedback-style','layered');
+ await page.locator('#quality').selectOption('0.5');await page.locator('#threats').uncheck();await page.getByRole('button',{name:'Enter training arena'}).click();
+ await page.keyboard.down('KeyF');try{await expect.poll(async()=>Number(await v.getAttribute('data-effect-hits')),{timeout:20000}).toBeGreaterThan(0);}finally{await page.keyboard.up('KeyF');}
+ await page.keyboard.down('KeyD');try{await expect.poll(async()=>Number(await v.getAttribute('data-footsteps')),{timeout:25000}).toBeGreaterThan(0);}finally{await page.keyboard.up('KeyD');}
+ expect(Number(await v.getAttribute('data-effect-particles'))).toBeLessThanOrEqual(160);
+ await page.keyboard.press('Escape');await expect(page.locator('#menu')).toBeVisible();await expect(v).toHaveAttribute('data-ambient-map','none');expect(errors).toEqual([]);
+});

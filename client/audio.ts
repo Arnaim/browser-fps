@@ -1,31 +1,89 @@
-// Original synthesized sound cues; no samples or network requests.
-type Cue='spark'|'ion'|'arc'|'flare'|'prism'|'glint'|'echo'|'shot'|'hit'|'kill'|'reload'|'ready'|'empty'|'step'|'damage'|'jump'|'land'|'roundstart'|'roundend';
-const sounds:Record<Cue,[OscillatorType,number,number,number,number]> = {
- shot:['sawtooth',190,58,.12,.12],spark:['triangle',520,220,.085,.095],ion:['sine',115,37,.24,.15],arc:['triangle',850,160,.16,.12],flare:['sawtooth',98,44,.18,.13],prism:['triangle',720,280,.095,.11],glint:['sine',490,180,.09,.10],echo:['triangle',350,120,.07,.08],hit:['sine',880,440,.075,.13],kill:['triangle',520,1080,.19,.13],
- reload:['triangle',210,340,.14,.09],ready:['sine',540,740,.10,.10],empty:['square',105,70,.05,.045],
- roundstart:['sine',280,720,.22,.10],roundend:['triangle',520,165,.30,.10],
- step:['triangle',75,36,.075,.045],damage:['sawtooth',95,45,.16,.07],jump:['sine',105,180,.10,.05],land:['triangle',85,35,.11,.065]
+import type {MapId} from '../shared/maps.ts';
+import {spatialMix} from './feedback.ts';
+import type {Surface} from './feedback.ts';
+
+// Original synthetic game cues, rendered once into small reusable buffers.
+// The layers are artistic envelopes, not recordings or physical simulations.
+export type Cue='spark'|'ion'|'arc'|'flare'|'prism'|'glint'|'echo'|'shot'|'hit'|'kill'|'reload'|'ready'|'empty'|'step'|'damage'|'jump'|'land'|'roundstart'|'roundend'|'step-metal'|'step-concrete'|'impact-metal'|'impact-concrete'|'switch';
+type Recipe={duration:number;from:number;to:number;tone:number;noise:number;bright:number;decay:number;accent:number};
+function recipe(duration:number,from:number,to:number,tone:number,noise:number,bright:number,decay:number,accent=0):Recipe{return {duration,from,to,tone,noise,bright,decay,accent};}
+const cues:Record<Cue,Recipe>={
+ shot:recipe(.22,180,65,.34,.52,.48,6,.12),spark:recipe(.14,230,94,.24,.43,.72,8,.12),
+ ion:recipe(.33,108,42,.46,.45,.23,5,.07),arc:recipe(.28,310,110,.33,.46,.57,6,.10),
+ flare:recipe(.29,125,49,.37,.55,.27,5,.11),prism:recipe(.17,210,85,.29,.46,.63,7,.14),
+ glint:recipe(.14,245,100,.23,.42,.61,8,.10),echo:recipe(.12,280,128,.20,.39,.78,9,.08),
+ hit:recipe(.12,740,430,.18,.11,.50,6,.12),kill:recipe(.25,510,810,.21,.045,.30,3,.13),
+ reload:recipe(.24,205,135,.09,.28,.74,4,.18),ready:recipe(.14,440,620,.14,.12,.61,5,.08),
+ empty:recipe(.065,170,100,.075,.30,.80,7,.12),switch:recipe(.16,160,90,.07,.24,.48,5,.12),
+ 'step-metal':recipe(.17,112,65,.16,.34,.49,5,.13),'step-concrete':recipe(.15,94,50,.09,.40,.26,6,.06),
+ step:recipe(.15,94,50,.09,.40,.26,6,.06),land:recipe(.21,82,40,.22,.44,.30,5,.06),jump:recipe(.10,130,80,.045,.26,.40,6,.04),
+ 'impact-metal':recipe(.19,760,280,.19,.28,.74,6,.10),'impact-concrete':recipe(.13,185,60,.12,.43,.30,7,.04),
+ damage:recipe(.20,105,52,.20,.16,.30,5,.04),roundstart:recipe(.32,330,660,.17,.035,.25,2,.10),roundend:recipe(.38,510,220,.17,.04,.22,2,.08)
 };
-export class GameAudio {
- private context:AudioContext|null=null;
- private bus:GainNode|null=null;
- private level=.4;
+export function renderCue(cue:Cue,sampleRate=22050,seed=1):Float32Array{
+ const r=cues[cue],length=Math.ceil(sampleRate*r.duration),out=new Float32Array(length);
+ let phase=0,filtered=0,state=seed>>>0;
+ for(let i=0;i<length;i++){
+  const t=i/sampleRate,p=t/r.duration;state=(Math.imul(state,1664525)+1013904223)>>>0;
+  const white=state/4294967296*2-1;filtered+=(white-filtered)*(.04+r.bright*.38);
+  const pitch=r.from*(r.to/r.from)**p;phase+=2*Math.PI*pitch/sampleRate;
+  const tail=Math.exp(-p*r.decay),attack=Math.min(1,t/.004),end=Math.min(1,(r.duration-t)/.015);
+  const pulse=Math.sin(phase)*r.tone+Math.sin(phase*1.98)*r.tone*.16;
+  const texture=(filtered*(1-r.bright*.45)+white*r.bright*.45)*r.noise;
+  const transient=(white*.65+Math.sin(phase*3.1)*.35)*r.accent*(Math.exp(-t*95)+.25*Math.exp(-Math.abs(t-.065)*85));
+  out[i]=Math.tanh((pulse*tail+texture*tail+transient)*attack*end)*.90;
+ }
+ return out;
+}
+export function ambientSamples(map:MapId,sampleRate=22050){
+ const duration=2,out=new Float32Array(sampleRate*duration);
+ for(let i=0;i<out.length;i++){
+  const t=i/sampleRate,mod=.78+.22*Math.sin(Math.PI*t);
+  out[i]=map==='hangar'?(Math.sin(2*Math.PI*54*t)*.07+Math.sin(2*Math.PI*108*t)*.024+Math.sin(2*Math.PI*161.5*t)*.012)*mod
+   :(Math.sin(2*Math.PI*43*t)*.026+Math.sin(2*Math.PI*67.5*t)*.018+Math.sin(2*Math.PI*94*t)*.012)*mod;
+ }
+ return out;
+}
+export class GameAudio{
+ private context:AudioContext|null=null;private bus:GainNode|null=null;private level=.4;
+ private buffers=new Map<string,AudioBuffer>();private serial=0;private voices=new Set<AudioBufferSourceNode>();
+ private listener={x:0,z:0,yaw:0};private ambient:AudioBufferSourceNode|undefined;private ambientGain:GainNode|undefined;private map:MapId|undefined;
+ played=0;get voiceCount(){return this.voices.size;}get ambientMap(){return this.map??'none';}
  enable(){
-  try {
-   if(!this.context){this.context=new AudioContext();this.bus=this.context.createGain();this.bus.gain.value=this.level;this.bus.connect(this.context.destination);}
+  try{
+   if(!this.context){const ctx=new AudioContext();this.context=ctx;this.bus=ctx.createGain();this.bus.gain.value=this.level;
+    const compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-19;compressor.ratio.value=3;this.bus.connect(compressor);compressor.connect(ctx.destination);}
    void this.context.resume().catch(()=>{});
   }catch{/* Audio is optional. */}
  }
- setVolume(n:number){this.level=Math.max(0,Math.min(1,n));if(this.bus)this.bus.gain.value=this.level;}
- play(cue:Cue){
-  const ctx=this.context,bus=this.bus;
-  if(!ctx||!bus||ctx.state!=='running'||this.level===0)return;
+ setVolume(n:number){this.level=Math.max(0,Math.min(1,Number.isFinite(n)?n:0));if(this.bus)this.bus.gain.value=this.level;}
+ setListener(x:number,z:number,yaw:number){if([x,z,yaw].every(Number.isFinite))this.listener={x,z,yaw};}
+ private buffer(key:string,samples:()=>Float32Array){
+  let buffer=this.buffers.get(key);if(!buffer){const data=samples();buffer=this.context!.createBuffer(1,data.length,22050);buffer.getChannelData(0).set(data);this.buffers.set(key,buffer);}return buffer;
+ }
+ private emit(cue:Cue,level:number,pan:number){
+  const ctx=this.context,bus=this.bus;if(!ctx||!bus||ctx.state!=='running'||this.level===0||level<.012||this.voices.size>=18)return;
   try{
-   const [type,from,to,duration,amp]=sounds[cue],now=ctx.currentTime;
-   const tone=ctx.createOscillator(),gain=ctx.createGain();
-   tone.type=type;tone.frequency.setValueAtTime(from,now);tone.frequency.exponentialRampToValueAtTime(to,now+duration);
-   gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(amp,now+.006);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-   tone.connect(gain);gain.connect(bus);tone.onended=()=>{tone.disconnect();gain.disconnect();};tone.start(now);tone.stop(now+duration+.01);
-  }catch{/* A failed cue must not interrupt gameplay. */}
+   const variant=(this.serial++)%3,key=cue+':'+variant;
+   const source=ctx.createBufferSource(),gain=ctx.createGain(),stereo=ctx.createStereoPanner();
+   source.buffer=this.buffer(key,()=>renderCue(cue,22050,101+variant*173));gain.gain.value=Math.min(1,level);stereo.pan.value=pan;
+   source.connect(gain);gain.connect(stereo);stereo.connect(bus);this.voices.add(source);
+   source.onended=()=>{this.voices.delete(source);source.disconnect();gain.disconnect();stereo.disconnect();};
+   source.start();this.played++;
+  }catch{/* A cue failure must not interrupt the game. */}
+ }
+ play(cue:Cue){this.emit(cue,.85,0);}
+ playAt(cue:Cue,x:number,z:number,level=1){const mix=spatialMix(this.listener,{x,z});this.emit(cue,mix.gain*level,mix.pan);}
+ footstep(surface:Surface,x?:number,z?:number){const cue=surface==='metal'?'step-metal':'step-concrete';if(x===undefined||z===undefined)this.emit(cue,.62,0);else this.playAt(cue,x,z,.60);}
+ setAmbience(map?:MapId){
+  const ctx=this.context,bus=this.bus;if(map===this.map)return;
+  if(this.ambient){const old=this.ambient,gain=this.ambientGain;this.ambient=undefined;this.ambientGain=undefined;
+   try{gain?.gain.setTargetAtTime(0,ctx!.currentTime,.035);old.stop(ctx!.currentTime+.13);}catch{}}
+  this.map=undefined;if(!map||!ctx||!bus||ctx.state!=='running')return;
+  try{
+   const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=this.buffer('ambient:'+map,()=>ambientSamples(map));source.loop=true;
+   gain.gain.value=0;gain.gain.setTargetAtTime(.16,ctx.currentTime,.25);source.connect(gain);gain.connect(bus);
+   source.onended=()=>{source.disconnect();gain.disconnect();};source.start();this.ambient=source;this.ambientGain=gain;this.map=map;
+  }catch{/* Silent ambience fallback. */}
  }
 }
