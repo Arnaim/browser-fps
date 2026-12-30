@@ -8,6 +8,8 @@ import { spawnController,stepController } from '../shared/controller.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage,TARGET_HEALTH,TARGET_RESPAWN } from '../shared/training.ts';
 import {weaponProfile,weaponId} from '../shared/weapons.ts';
 import {HitSparks} from './effects.ts';
+import {adaptiveScale} from './performance.ts';
+import {makeTouchControls} from './touch.ts';
 import {CareerPanel} from './progression.ts';
 import {bindPreferences} from './preferences.ts';
 import { GameAudio } from './audio.ts';
@@ -36,8 +38,10 @@ function boot(){
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
  const scene=new THREE.Scene();const sparks=new HitSparks(scene);
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';
+ const touchMode=el<HTMLInputElement>('touchmode');touchMode.checked=matchMedia('(pointer:coarse)').matches;
+ const touch=makeTouchControls(game,keys,{turn(dx,dy){if(!active)return;const scale=Number(sensitivity.value)*1.2;yaw-=dx*scale;pitch=THREE.MathUtils.clamp(pitch-dy*scale,-1.45,1.45);},jump(){if(active)jumpQueued=true;},reload(){if(active)reload();},pause(){if(active)pause();}});
  const view=new ViewModel();const career=new CareerPanel(id=>view.setCosmetic(id));const weaponSelect=el<HTMLSelectElement>('weaponselect'),reduced=el<HTMLInputElement>('reducedmotion');
- reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('training',[quality,sensitivity,volume,threats,weaponSelect,reduced]);combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);
+ reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('training',[quality,sensitivity,volume,threats,weaponSelect,reduced,touchMode]);combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);
  weaponSelect.addEventListener('change',()=>{combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);resetTraining();});
  const detailedHangar=map.id==='hangar';
  const environment=detailedHangar?buildHangarLayout(scene):buildEnvironment(scene,map),blockers=environment.blockers;
@@ -110,11 +114,12 @@ function boot(){
    if(combat.health===0){fireHeld=false;aimHeld=false;jumpQueued=false;audio.play('empty');}
   }
  }
- function resize(){renderer.setPixelRatio(Number(quality.value));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();view.resize(camera.aspect);}
- function pause(){active=false;keys.clear();fireHeld=false;aimHeld=false;jumpQueued=false;menu.hidden=false;start.textContent='Resume training';if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();}
+ let autoScale=.75,perfSample=0;
+ function resize(){renderer.setPixelRatio(quality.value==='auto'?autoScale:Number(quality.value));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();view.resize(camera.aspect);}
+ function pause(){active=false;keys.clear();fireHeld=false;aimHeld=false;jumpQueued=false;menu.hidden=false;touch.show(false);start.textContent='Resume training';if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();}
  start.addEventListener('click',()=>{
-  audio.setVolume(Number(volume.value));audio.enable();active=true;menu.hidden=true;message.textContent='';
-  if(typeof renderer.domElement.requestPointerLock==='function'){
+  audio.setVolume(Number(volume.value));audio.enable();active=true;menu.hidden=true;touch.show(touchMode.checked);message.textContent='';
+  if(!touchMode.checked&&typeof renderer.domElement.requestPointerLock==='function'){
    try{void Promise.resolve(renderer.domElement.requestPointerLock()).catch(()=>{message.textContent='Mouse capture unavailable. Use arrow keys to look.';tell('Arrow keys to look · F to fire',3);});}catch{tell('Arrow keys to look · F to fire',3);}
   }
  });
@@ -171,7 +176,7 @@ function boot(){
   if(active){updateDrones(dt);if((fireHeld||keys.has('KeyF'))&&combat.health>0)shoot();}
   sparks.update(dt);view.update(active?dt:0,!reduced.checked&&moving,sprinting,aiming,combat.reload,combat.health>0);
   game.classList.toggle('aim',aiming);renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(view.scene,view.camera);
-  frames++;elapsed+=rawDt;if(elapsed>=.5){fps.textContent=Math.round(frames/elapsed)+' FPS';elapsed=0;frames=0;}hudElapsed+=rawDt;if(hudElapsed>=.065){hudElapsed=0;hud();}viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);if(detailedHangar){viewport.dataset.dockArt=String(environment.root.userData.dockArt??'');viewport.dataset.dockShip=String(environment.root.userData.dockShip??'');viewport.dataset.dockFixtures=String(environment.root.userData.dockFixtures??0);viewport.dataset.westArt=String(environment.root.userData.westArt??'');viewport.dataset.westFixtures=String(environment.root.userData.westFixtures??0);viewport.dataset.westProps=String(environment.root.userData.westProps??0);viewport.dataset.eastArt=String(environment.root.userData.eastArt??'');viewport.dataset.eastFixtures=String(environment.root.userData.eastFixtures??0);viewport.dataset.eastProps=String(environment.root.userData.eastProps??0);viewport.dataset.polishParts=String(environment.root.userData.polishParts??0);viewport.dataset.polishBatches=String(environment.root.userData.polishBatches??0);}viewport.dataset.relayFixtures=String(environment.root.userData.relayFixtures??0);viewport.dataset.map=layoutPreview?HANGAR_PREVIEW_KEY:map.id;viewport.dataset.ready='true';
+  frames++;elapsed+=rawDt;if(elapsed>=.5){const measured=Math.round(frames/elapsed);fps.textContent=measured+' FPS';if(quality.value==='auto'&&active){perfSample+=elapsed;if(perfSample>=3){perfSample=0;const next=adaptiveScale(autoScale,measured);if(next!==autoScale){autoScale=next;resize();}}}viewport.dataset.renderScale=String(renderer.getPixelRatio());elapsed=0;frames=0;}hudElapsed+=rawDt;if(hudElapsed>=.065){hudElapsed=0;hud();}viewport.dataset.vendorProps=String(environment.root.userData.vendorProps??0);if(detailedHangar){viewport.dataset.dockArt=String(environment.root.userData.dockArt??'');viewport.dataset.dockShip=String(environment.root.userData.dockShip??'');viewport.dataset.dockFixtures=String(environment.root.userData.dockFixtures??0);viewport.dataset.westArt=String(environment.root.userData.westArt??'');viewport.dataset.westFixtures=String(environment.root.userData.westFixtures??0);viewport.dataset.westProps=String(environment.root.userData.westProps??0);viewport.dataset.eastArt=String(environment.root.userData.eastArt??'');viewport.dataset.eastFixtures=String(environment.root.userData.eastFixtures??0);viewport.dataset.eastProps=String(environment.root.userData.eastProps??0);viewport.dataset.polishParts=String(environment.root.userData.polishParts??0);viewport.dataset.polishBatches=String(environment.root.userData.polishBatches??0);}viewport.dataset.relayFixtures=String(environment.root.userData.relayFixtures??0);viewport.dataset.map=layoutPreview?HANGAR_PREVIEW_KEY:map.id;viewport.dataset.ready='true';
   if(detailedHangar){layoutMapTimer+=dt;if(layoutMapTimer>=.1){layoutMapTimer=0;drawLayoutMap(layoutMap,player.x,player.z,yaw);layoutZone.textContent=currentLayoutZone(player.x,player.z).name;}}
  });
 }

@@ -2,7 +2,7 @@ import { Room } from '@colyseus/core';
 import { arenaMap,MAPS } from '../shared/maps.ts';
 import type { ArenaMap } from '../shared/maps.ts';
 import type { Client } from '@colyseus/core';
-import { arenaSpawn,guestName,idleInput,parseInput,targetHit,NET_PROTOCOL,TICK_RATE,MAX_PLAYERS,MAX_ROOMS } from '../shared/net.ts';
+import { arenaSpawn,guestName,idleInput,parseInput,targetHit,compactSnapshot,NET_PROTOCOL,TICK_RATE,MAX_PLAYERS,MAX_ROOMS } from '../shared/net.ts';
 import type { Input,Snapshot,PlayerSnapshot } from '../shared/net.ts';
 import { stepController } from '../shared/controller.ts';
 import type { Controller } from '../shared/controller.ts';
@@ -111,7 +111,7 @@ export class ArenaRoom extends Room {
   }
   if(this.tick%2===0){
    const players:PlayerSnapshot[]=members.map(p=>({...p.position,id:p.id,name:p.name,weapon:p.combat.weapon,team:p.team,bot:p.bot,yaw:p.yaw,pitch:p.pitch,health:p.combat.health,ammo:p.combat.ammo,reserve:p.combat.reserve,reload:p.combat.reload,respawn:p.combat.respawn,kills:p.kills,deaths:p.deaths,shots:p.combat.shots,hits:p.hits,connected:p.connected}));
-   const snapshot:Snapshot={map:this.map.id,tick:this.tick,round:this.round,players};this.broadcast('snapshot',snapshot);
+   const snapshot:Snapshot={map:this.map.id,tick:this.tick,round:this.round,players};this.broadcast('snapshot',compactSnapshot(snapshot));
   }
  }
 }

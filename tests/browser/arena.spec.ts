@@ -40,3 +40,12 @@ test('training supports distinct energy devices',async({page})=>{
 test('local career restores unlocked cosmetic without making an account',async({page})=>{
  await page.addInitScript(()=>localStorage.setItem('browser-fps:career-v1',JSON.stringify({xp:260,cosmetic:'violet',awards:[]})));await page.goto('/?map=relay');await expect(page.locator('#careerlevel')).toHaveText('Level 3 · 260 XP');await expect(page.locator('#cosmetic')).toHaveValue('violet');await expect(page.locator('#cosmetic option[value=frost]')).toBeDisabled();
 });
+
+test('touch mode exposes controls and the joystick moves the player',async({browser})=>{
+ const context=await browser.newContext({viewport:{width:770,height:430},hasTouch:true,isMobile:true});const page=await context.newPage();
+ try{await page.goto('/?map=relay');await expect(page.locator('#viewport')).toHaveAttribute('data-ready','true');await page.locator('#touchmode').check();await page.locator('#threats').uncheck();await page.locator('#quality').selectOption('0.5');await page.getByRole('button',{name:'Enter training arena'}).click();await expect(page.locator('#touch-controls')).toBeVisible();const b=await page.locator('#touch-stick').boundingBox();expect(b).not.toBeNull();
+ const before=await page.locator('#position').textContent();await page.locator('#touch-stick').dispatchEvent('pointerdown',{pointerId:7,pointerType:'touch',clientX:b!.x+b!.width/2,clientY:b!.y+5});
+ try{await expect.poll(async()=>await page.locator('#position').textContent(),{timeout:8000}).not.toBe(before);}finally{await page.locator('#touch-stick').dispatchEvent('pointerup',{pointerId:7,pointerType:'touch'});}
+ await page.locator('#touch-controls').getByRole('button',{name:'MENU'}).click();await expect(page.locator('#menu')).toBeVisible();await expect(page.locator('#touch-controls')).toBeHidden();
+ }finally{await context.close();}
+});

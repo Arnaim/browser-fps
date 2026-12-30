@@ -38,3 +38,6 @@ import {awardXP,decodeCareer,equip,newCareer} from '../shared/progression.ts';
 test('local cosmetics require XP and round awards are idempotent',()=>{
  assert.equal(equip(newCareer(),'amber').cosmetic,'aurora');const c=awardXP(newCareer(),120,'room:1');assert.equal(equip(c,'amber').cosmetic,'amber');assert.equal(awardXP(c,120,'room:1').xp,120);assert.equal(decodeCareer({xp:-1,cosmetic:'frost'}).cosmetic,'aurora');
 });
+
+import {adaptiveScale} from '../client/performance.ts';
+test('adaptive quality is bounded and reacts only to slow or fast sample',()=>{assert.equal(adaptiveScale(.5,12),.5);assert.equal(adaptiveScale(.75,20),.625);assert.equal(adaptiveScale(.75,40),.75);assert.equal(adaptiveScale(1,60),1);});
