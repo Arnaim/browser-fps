@@ -8,6 +8,7 @@ import { spawnController,stepController } from '../shared/controller.ts';
 import { freshCombat,beginReload,tryFire,tickCombat,damage,TARGET_HEALTH,TARGET_RESPAWN } from '../shared/training.ts';
 import {weaponProfile,weaponId} from '../shared/weapons.ts';
 import {HitSparks} from './effects.ts';
+import {CareerPanel} from './progression.ts';
 import {bindPreferences} from './preferences.ts';
 import { GameAudio } from './audio.ts';
 import { ViewModel } from './viewmodel.ts';
@@ -35,7 +36,7 @@ function boot(){
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
  const scene=new THREE.Scene();const sparks=new HitSparks(scene);
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';
- const view=new ViewModel();const weaponSelect=el<HTMLSelectElement>('weaponselect'),reduced=el<HTMLInputElement>('reducedmotion');
+ const view=new ViewModel();const career=new CareerPanel(id=>view.setCosmetic(id));const weaponSelect=el<HTMLSelectElement>('weaponselect'),reduced=el<HTMLInputElement>('reducedmotion');
  reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('training',[quality,sensitivity,volume,threats,weaponSelect,reduced]);combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);
  weaponSelect.addEventListener('change',()=>{combat=freshCombat(weaponId(weaponSelect.value));view.setWeapon(combat.weapon);resetTraining();});
  const detailedHangar=map.id==='hangar';
@@ -88,7 +89,7 @@ function boot(){
   const target=hit&&visible.find(d=>d.body===hit.object);
   if(target){
    sparks.burst(end.x,end.y,end.z,weaponProfile(combat.weapon).color);hits++;target.hp=Math.max(0,target.hp-weaponProfile(combat.weapon).trainingDamage);hitTime=.18;audio.play('hit');target.material.color.setHex(0xff5252);
-   if(target.hp===0){target.down=TARGET_RESPAWN;target.group.visible=false;score++;audio.play('kill');tell('+1  DRONE DISABLED');}
+   if(target.hp===0){target.down=TARGET_RESPAWN;target.group.visible=false;score++;career.award(8);audio.play('kill');tell('+1  DRONE DISABLED');}
   }
   pitch=THREE.MathUtils.clamp(pitch+(combat.weapon==='ion'?.018:combat.weapon==='spark'?.008:.012),-1.45,1.45);
  }
