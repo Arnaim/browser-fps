@@ -64,3 +64,15 @@ test('control lobby exposes match-only credits and server-authorized purchases',
  await expect(page.locator('#shop-wallet')).toHaveText('200 CR');
  await page.getByRole('button',{name:'Leave room'}).click();
 });
+
+test('connection recovers from transient health failure and private bots start',async({page})=>{
+ test.setTimeout(90000);await page.goto('/online.html?map=relay');const endpoint=page.locator('#endpoint');
+ await endpoint.fill('https://example.invalid');await page.getByRole('button',{name:'Reset server address'}).click();await expect(endpoint).toHaveValue('http://localhost:2567');
+ await endpoint.fill('http://127.0.0.1:2567');let healthCalls=0;
+ await page.route('http://127.0.0.1:2567/health',route=>++healthCalls===1?route.abort('failed'):route.continue());
+ await page.locator('#bots').selectOption('3');await page.locator('#mode').selectOption('team');await page.getByRole('button',{name:'Create invite room'}).click();
+ await expect(page.locator('#human-count')).toHaveText('1 HUMAN · 3 CPU',{timeout:30000});
+ expect(healthCalls).toBeGreaterThanOrEqual(2);
+ await page.getByRole('button',{name:'Ready for match'}).click();await expect(page.locator('#roundinfo')).toContainText('Round 1',{timeout:20000});
+ await page.getByRole('button',{name:'Leave room'}).click();
+});

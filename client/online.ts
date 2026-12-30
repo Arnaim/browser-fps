@@ -5,7 +5,7 @@ import { arenaMap,mapId } from '../shared/maps.ts';
 import { buildEnvironment } from './environment.ts';
 import { buildHangarLayout } from './hangar-layout.ts';
 import { Avatar } from './avatar.ts';
-import { NET_PROTOCOL,idleInput,serverCompatibility } from '../shared/net.ts';
+import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
 import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
 import { ViewModel } from './viewmodel.ts';
 import {bindRoster} from './roster.ts';
@@ -31,6 +31,7 @@ import './online.css';
 import './tactical-ui.css';
 import {bindArenaPreview,syncLobbyRows} from './interface.ts';
 import {bindControlShop,updateControlUI,createControlMarker} from './control-ui.ts';
+import {OFFICIAL_SERVER,normalizeServer,chooseEndpoint,waitForServer,joinError} from './connection.ts';
 
 function el<T extends HTMLElement=HTMLElement>(id:string):T{const e=document.getElementById(id);if(!e)throw new Error('Missing '+id);return e as T;}
 const viewport=el('viewport'),menu=el('menu'),message=el('message'),joined=el('joined'),joinform=el('joinform'),rejoinbox=el('rejoinbox');
@@ -49,17 +50,21 @@ const weaponSelect=el<HTMLSelectElement>('weaponselect'),secondarySelect=el<HTML
  populateArmory(weaponSelect,secondarySelect);reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('online',[quality,sensitivity,volume,weaponSelect,secondarySelect,reduced,touchMode]);describeEquipment(weaponSelect,secondarySelect,el('armorydetail'));
 const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=mapId(params.get('map'));const refreshArenaPreview=bindArenaPreview(mapSelect,'Live matches');
 const updateMapLabel=()=>{const map=arenaMap(snapshot?.map??mapSelect.value);el('mapdescription').textContent=map.description;el('mapname').textContent=map.name;};updateMapLabel();mapSelect.addEventListener('change',updateMapLabel);
-const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':'https://arnaim-browser-fps-server.onrender.com';
-try{endpoint.value=params.get('server')||localStorage.getItem('fps-server')||import.meta.env.VITE_GAME_SERVER_URL||defaultEndpoint;nickname.value=localStorage.getItem('fps-guest')||'';}catch{endpoint.value=params.get('server')||defaultEndpoint;}
+const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:2567':OFFICIAL_SERVER;
+let savedEndpoint:string|null=null;try{savedEndpoint=localStorage.getItem('fps-server');nickname.value=localStorage.getItem('fps-guest')||'';}catch{}
+endpoint.value=chooseEndpoint(params.get('server'),savedEndpoint,import.meta.env.VITE_GAME_SERVER_URL||'',defaultEndpoint,location.protocol);
 invite.value=params.get('room')||'';
-function serverUrl():string{
- const u=new URL(endpoint.value.trim());
- if(u.username||u.password||u.search||u.hash||u.pathname!=='/')throw new Error('Use the base server URL without a path or credentials.');
- if(u.protocol!=='https:'&&u.protocol!=='wss:'&&!(location.protocol!=='https:'&&['localhost','127.0.0.1'].includes(u.hostname)&&['http:','ws:'].includes(u.protocol)))throw new Error('Use a secure HTTPS server URL (HTTP allowed only for local testing).');
- return u.origin;
-}
+function serverUrl(){return normalizeServer(endpoint.value,location.protocol);}
+const statusLink=el<HTMLAnchorElement>('server-health-link'),statusLabel=el('server-check-result'),resetServer=el<HTMLButtonElement>('reset-server'),testServer=el<HTMLButtonElement>('test-server');
+function syncStatusLink(){try{statusLink.href=new URL('/health',serverUrl()).href;}catch{statusLink.href=OFFICIAL_SERVER+'/health';}}
+syncStatusLink();endpoint.addEventListener('input',()=>{syncStatusLink();statusLabel.textContent='';});
+resetServer.addEventListener('click',()=>{if(connecting||room)return;endpoint.value=defaultEndpoint;try{localStorage.removeItem('fps-server');}catch{}syncStatusLink();statusLabel.textContent='Default server restored.';});
+testServer.addEventListener('click',async()=>{if(connecting||room)return;setBusy(true);statusLabel.textContent='Checking server…';
+ try{const url=serverUrl();await waitForServer(url,{onRetry:(a,n)=>statusLabel.textContent='Waking server… attempt '+a+'/'+n});statusLabel.textContent='Server reachable and compatible.';}
+ catch(error){statusLabel.textContent=joinError(error,'health');}finally{setBusy(false);}
+});
 function setLoadoutLocked(locked:boolean){for(const id of ['operatorselect','weaponselect','secondaryselect'])el<HTMLSelectElement>(id).disabled=locked;el('loadout-lock').hidden=!locked;}
-function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disabled=b||!canRender;}
+function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disabled=b||!canRender;resetServer.disabled=b;testServer.disabled=b;endpoint.disabled=b;}
 function neutral(){return {...idleInput(),yaw,pitch};}
 function send(input:Input){try{if(!room)return;const move={...input,slot:desiredSlot,sequence:++sequence};room.send('input',move);if(self&&active&&self.health>0&&snapshot?.round.phase==='playing'){pending.push({sequence,input});pending=pending.slice(-MAX_PENDING);predicted=reconcile(self,pending,self.ack,arenaMap(snapshot.map)).position;}}catch{/* closed socket */}}
 let touch:ReturnType<typeof makeTouchControls>|undefined;
@@ -93,15 +98,17 @@ function attach(next:Room){
 }
 async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  if(connecting||room)return;setBusy(true);message.textContent='Connecting… a sleeping free server may need time to wake up.';
+ let phase:'address'|'health'|'matchmaking'='address';
  try{
-  const url=serverUrl();const healthUrl=new URL(url);healthUrl.protocol=healthUrl.protocol==='wss:'?'https:':healthUrl.protocol==='ws:'?'http:':healthUrl.protocol;
-  const check=await fetch(new URL('/health',healthUrl),{signal:AbortSignal.timeout(45000),cache:'no-store'});if(!check.ok)throw Error('Game server is not ready. Try again shortly.');const compatibility=serverCompatibility(await check.json());if(compatibility==='incompatible')throw Error('Client and server versions differ. Refresh this page after the update finishes.');if(compatibility!=='compatible')throw Error('Multiplayer service unavailable. Offline training is still available.');client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
-  try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
+  const url=serverUrl();phase='health';syncStatusLink();statusLabel.textContent='Checking server…';
+  await waitForServer(url,{onRetry:(a,n)=>{message.textContent='Waking server… attempt '+a+'/'+n;statusLabel.textContent=message.textContent;}});
+  statusLabel.textContent='Server reachable and compatible.';message.textContent='Joining match…';phase='matchmaking';client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
   const next=kind==='quick'?await client.joinOrCreate(options.mode==='control'?(options.map==='relay'?'public_control_relay':'public_control_hangar'):options.mode==='team'?(options.map==='relay'?'public_team_relay':'public_team_hangar'):(options.map==='relay'?'public_relay':'public_arena'),options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
+  try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   attach(next);
- }catch(error){message.textContent='Unable to join: '+(error instanceof Error?error.message:'Check the server URL and try again.');}
+ }catch(error){const detail=joinError(error,phase);message.textContent='Unable to join: '+detail;statusLabel.textContent=detail;}
  finally{setBusy(false);}
 }
 async function refreshRooms(){

@@ -16,3 +16,6 @@ Version 1.2.0 uses protocol 12 for the new Control snapshot and purchase event. 
 
 ### V8 acceptance
 Verify V8 CI including active four-room test and frame-budget checks. Compare both deployed endpoint versions and run small hosted smoke; use the existing Eco preset on real low-end hardware and record FPS in both maps and multiplayer. Review alternating Control sides and credit economy through real play. Do not treat headless software-rendered tests as a hardware benchmark or the local room test as a hosted SLA.
+
+### Hosted connection recovery
+The connection panel provides a reset, a direct /health link, and a check-only action. The client retries transient health failures or startup responses up to three attempts, with a 35-second request timeout, and distinguishes health and matchmaking failures. It never silently retries a room creation or join. Save a custom server address only after a successful join. A hosted browser smoke is required before claiming public multiplayer readiness.
