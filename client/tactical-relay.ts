@@ -3,6 +3,7 @@ import type { Environment } from './environment.ts';
 import type { ArenaMap } from '../shared/maps.ts';
 import { RELAY_FIXTURES } from '../shared/relay-layout.ts';
 import { fittedModel } from './vendor.ts';
+import { addRelayArchitecture } from './tactical-architecture.ts';
 
 // Original, reproducible surface artwork. No third-party texture download.
 function random(seed:number){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
@@ -111,25 +112,7 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
    detail(n,2.85,side*(map.half-.01),.08,4.55,.022,'concreteDark');
   }
  }
- // External warehouse silhouettes break the flat box arena skyline.
- // They never overlap the navigable floor or become fake player cover.
- for(const side of [-1,1]){
-  for(const [z,w,d,h] of [[-15,8,12,8.8],[2,9,16,10.2],[18,8,10,7.3]] as const){
-   const x=side*(map.half+w/2+1.2);
-   solid(x,h/2,z,w,h,d,'cladding',false);detail(x,h+.08,z,w+.4,.16,d+.4,'dark');
-   detail(x,h-.52,z,w+.12,.24,d+.12,'edge');
-   const face=x-side*(w/2+.018);
-   for(let q=-d/2+.8;q<d/2-.4;q+=2.2){
-    detail(face,6.65,z+q,.035,1.04,1.58,'glass');detail(face-side*.025,6.65,z+q,.045,1.15,.07,'steel');detail(face-side*.025,6.65,z+q,.044,.065,1.65,'steel');
-   }
-   for(const t of [-1,1])detail(face,h*.58,z+t*(d/2-.15),.10,h*.78,.22,'dark');
-   detail(x,h+.65,z,1.35,1.15,1.35,'steel');detail(x,h+1.25,z,1.65,.15,1.65,'dark');
-  }
- }
- for(const z of [-32,32]){
-  solid(0,4.2,z,20,8.4,7,'plaster',false);detail(0,8.48,z,20.6,.23,7.4,'dark');
-  for(let x=-8;x<=8;x+=4){detail(x,6.8,z-Math.sign(z)*3.52,2.7,1.3,.04,'glass');for(const s of [-1,1])detail(x+s*.65,6.8,z-Math.sign(z)*3.56,.07,1.35,.06,'steel');}
- }
+ // Detailed V2 architecture replaces the simple warehouse blocks below.
  // Every one of the twenty-one authoritative fixtures receives a distinct
  // recognizable surface/silhouette while retaining its exact solid volume.
  for(const o of RELAY_FIXTURES){
@@ -172,10 +155,8 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
     for(let i=-2;i<=2;i++)detail(x+i*w*.14,h*.64,z+side*(d/2+.032),.055,h*.36,.025,'dark');
    }
    detail(x,h-.07,z,w,.14,d,'steel');placard('RELAY / 01',x,h*.82,z+d/2+.04,w*.72,.52);
-   // Above the existing reactor footprint, a distinctive communications mast.
-   detail(x,h+.18,z,2.1,.36,2.1,'dark');detail(x,h+1.55,z,.23,2.65,.23,'steel');
-   for(const dy of [.85,1.6,2.4]){detail(x,h+dy,z,1.8,.105,.105,'steel');detail(x,h+dy,z,.105,.105,1.8,'steel');}
-   detail(x,h+2.92,z,.36,.23,.36,'red');
+   // V2 lattice radio mast sits above this existing reactor footprint.
+   detail(x,h+.12,z,2.15,.24,2.15,'dark');
   }
  }
  // Directional wayfinding, painted rather than emissive.
@@ -183,6 +164,7 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
  placard('NORTH  /  CONTROL',0,3.25,-map.half+.035,7,.66,0,'#e5e0d0','#525b59');
  placard('WEST  /  SOLAR',-map.half+.035,3.25,0,5.5,.57,Math.PI/2);
  placard('EAST  /  SERVICE',map.half-.035,3.25,0,5.5,.57,-Math.PI/2);
+ const disposeArchitecture=addRelayArchitecture(root,map);
  const mx=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3();
  for(const [k,parts] of batches){const mesh=new THREE.InstancedMesh(cube,mat[k],parts.length);for(const [i,b] of parts.entries()){mx.compose(p.set(b.x,b.y,b.z),q,s.set(b.w,b.h,b.d));mesh.setMatrixAt(i,mx);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);}
  const vendor=new THREE.Group();root.add(vendor);let disposed=false,loaded=0;root.userData.vendorProps=0;
@@ -195,5 +177,5 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
  void prop('kenney/generator.glb',.65,9,2.34,-16);
  void prop('kenney/barrel.glb',.55,-11,2.24,16);
  root.userData.visualStyle='tactical-relay';root.userData.relayFixtures=RELAY_FIXTURES.length;root.userData.materialTiles=4;root.updateMatrixWorld(true);
- return {root,blockers,dispose(){disposed=true;root.remove(vendor);scene.remove(root);const geos=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geos)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}};
+ return {root,blockers,dispose(){disposeArchitecture();disposed=true;root.remove(vendor);scene.remove(root);const geos=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geos)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}};
 }

@@ -142,12 +142,7 @@ export function buildDockArt(root:THREE.Group,blockers:THREE.Mesh[]){
   // Back bulkhead frames and distinct arrival/dock portals.
   for(const t of [-1,1]){box(s*8.9,2.5,t*29.97,1.6,4.8,.035,'body');box(s*8.9,2.5,t*29.95,.11,3.9,.035,'cyan');}
  }
- for(const z of [-29.94,29.94]){
-  box(0,2.7,z,11,5.2,.035,'dark');box(0,2.7,z-Math.sign(z)*.025,8.6,4.5,.035,'body');
-  box(0,4.8,z-Math.sign(z)*.045,8.6,.12,.04,'light');
-  for(const s of [-1,1])box(s*4.28,2.7,z-Math.sign(z)*.05,.10,4.5,.04,'cyan');
-  sign(z<0?'01 / DOCK':'02 / ARRIVALS',0,3.7,z-Math.sign(z)*.07,5.8,.8,z<0?0:Math.PI);
- }
+ // V2 closed freight shutters are built by the architectural module.
  // Merge repeated box details into one instanced draw per material.
  const matrix=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3(),axis=new THREE.Vector3(0,1,0);
  for(const [k,list] of batches){const instance=new THREE.InstancedMesh(cube,mat[k],list.length);for(const [i,b] of list.entries()){matrix.compose(p.set(b.x,b.y,b.z),q.setFromAxisAngle(axis,b.rot),scale.set(b.w,b.h,b.d));instance.setMatrixAt(i,matrix);}instance.instanceMatrix.needsUpdate=true;instance.computeBoundingSphere();art.add(instance);}
