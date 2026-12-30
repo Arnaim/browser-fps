@@ -66,3 +66,17 @@ import {botInput,newBotBrain} from '../server/bots.ts';
 import {MAPS} from '../shared/maps.ts';
 import {spawnController,stepController,canStandAt} from '../shared/controller.ts';
 test('CPU patrol stays in the shared virtual arena and makes meaningful progress',()=>{const map=MAPS.hangar;const origin=spawnController(map),brain=newBotBrain(0);let p=origin;for(let tick=0;tick<240;tick++){const input=botInput(brain,{id:'bot',slot:0,team:'none',position:p,health:100,weapon:'pulse',ammo:24,reserve:96},[],map,tick);p=stepController(p,input,1/30,map);assert.ok(canStandAt(p.x,p.y,p.z,map));assert.equal(input.fire,false);}assert.ok(Math.hypot(p.x-origin.x,p.z-origin.z)>2);});
+
+import {frameSteps,friendlyMarkers} from '../shared/presentation.ts';
+test('slow render frames use bounded substeps without discarding normal elapsed time',()=>{
+ for(const seconds of [.016,.05,.08,.125,.2,2]){
+  const steps=frameSteps(seconds);assert.ok(steps.every(dt=>dt>0&&dt<=.05));assert.ok(Math.abs(steps.reduce((a,b)=>a+b,0)-Math.min(.2,seconds))<1e-8);assert.ok(steps.length<=4);
+ }
+ assert.deepEqual(frameSteps(NaN),[]);assert.deepEqual(frameSteps(-1),[]);
+});
+test('minimap markers exclude enemy and inactive players and all FFA opponents',()=>{
+ const self={id:'self',x:0,z:0,team:'cyan',health:100};
+ const others=[self,{...self,id:'ally'},{...self,id:'dead',health:0},{...self,id:'enemy',team:'amber'}];
+ assert.deepEqual(friendlyMarkers(self,others).map(p=>p.id),['ally']);
+ assert.deepEqual(friendlyMarkers({...self,team:'none'},others),[]);
+});

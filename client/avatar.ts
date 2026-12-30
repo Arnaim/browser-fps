@@ -11,7 +11,7 @@ function palette(id:OperatorId){let p=palettes.get(id);if(!p){const c=operatorPr
 const cube=new THREE.BoxGeometry(1,1,1),helmet=new THREE.SphereGeometry(.245,10,8);
 function part(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,mat:THREE.Material,geo:THREE.BufferGeometry=cube){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
 export class Avatar{
- readonly group=new THREE.Group();private arms:THREE.Object3D[]=[];private legs:THREE.Object3D[]=[];private phase=0;private flashTime=0;private flash:THREE.Mesh;private indicator:THREE.Mesh;private equipment=new THREE.Group();private shown:THREE.Group|undefined;private equipmentId:WeaponId|undefined;private fallbackWeapon=new THREE.Group();
+ readonly group=new THREE.Group();private arms:THREE.Object3D[]=[];private legs:THREE.Object3D[]=[];private phase=0;private stride=0;private rechargePose=0;private flashTime=0;private flash:THREE.Mesh;private indicator:THREE.Mesh;private equipment=new THREE.Group();private shown:THREE.Group|undefined;private equipmentId:WeaponId|undefined;private fallbackWeapon=new THREE.Group();
  constructor(id:OperatorId='vanguard'){
   const identity=operatorProfile(id),{armor,suit,plates,visor}=palette(id);const g=this.group;g.userData.operator=id;g.name=identity.name;
   part(g,0,1.08,0,.55,.60,.33,suit);part(g,0,1.19,-.045,.57,.35,.33,armor);part(g,0,1.40,.02,.48,.12,.32,plates);part(g,0,.82,0,.47,.16,.30,plates);
@@ -39,6 +39,10 @@ export class Avatar{
    for(const arm of this.arms){const pad=part(arm,0,.05,.025,.27,.19,.30,armor);pad.rotation.z=.18;}
    part(g,0,1.15,.26,.31,.44,.15,plates);
   }
+  // Small original armor detailing keeps silhouette readable without extra textures.
+  part(g,0,1.23,-.231,.28,.09,.035,plates);
+  for(const x of [-.16,.16])part(g,x,1.27,-.245,.045,.045,.027,visor);
+  for(const x of [-.21,.21])part(g,x,.82,-.14,.09,.12,.055,armor);
   const fallback=g.children.slice();
   this.equipment.position.set(.26,1.16,-.36);g.add(this.equipment);this.equipment.add(this.fallbackWeapon);part(this.fallbackWeapon,0,0,0,.16,.17,.55,suit);part(this.fallbackWeapon,0,.07,-.03,.18,.10,.35,plates);part(this.fallbackWeapon,0,-.01,-.29,.10,.10,.13,visor);
   this.flash=part(g,.26,1.15,-.77,.19,.19,.19,visor);this.flash.visible=false;
@@ -53,11 +57,16 @@ export class Avatar{
  setEquipment(id:WeaponId){if(this.equipmentId===id)return;this.equipmentId=id;this.group.userData.weapon=id;if(this.shown){this.equipment.remove(this.shown);this.shown=undefined;}this.fallbackWeapon.visible=true;const p=weaponProfile(id);void fittedModel(p.asset as Parameters<typeof fittedModel>[0],p.scale*.78,'z',Math.PI/2).then(model=>{if(this.equipmentId!==id)return;model.position.set(0,-.08,-.03);this.equipment.add(model);this.shown=model;this.fallbackWeapon.visible=false;}).catch(()=>{});}
  setTeam(team:Team){this.indicator.visible=team!=='none';(this.indicator.material as THREE.MeshBasicMaterial).color.setHex(team==='amber'?0xffbd68:0x73e2f0);}
  fire(){this.flashTime=.08;}
- animate(dt:number,speed:number,grounded:boolean,pitch:number){
-  const amount=Math.min(1,speed/5);this.phase+=dt*(5+speed*.8);
-  const swing=grounded?Math.sin(this.phase)*amount*.52:.24;
-  this.legs[0].rotation.x=swing;this.legs[1].rotation.x=-swing;
-  this.arms[0].rotation.x=-.72+pitch*.45-swing*.12;this.arms[1].rotation.x=-1.0+pitch*.45+swing*.12;
+ animate(dt:number,speed:number,grounded:boolean,pitch:number,recharging=false){
+  this.stride=THREE.MathUtils.lerp(this.stride,Math.min(1,speed/5),Math.min(1,dt*10));this.phase+=dt*(4+speed*.8);
+  this.rechargePose=THREE.MathUtils.lerp(this.rechargePose,recharging?1:0,Math.min(1,dt*9));
+  const swing=grounded?Math.sin(this.phase)*this.stride*.52:.24;
+  const idle=Math.sin(this.phase*.48)*.035*(1-this.stride);
+  this.legs[0].rotation.x=swing;this.legs[1].rotation.x=grounded?-swing:-.12;
+  this.arms[0].rotation.x=-.72+pitch*.45-swing*.12+this.rechargePose*.24+idle;this.arms[1].rotation.x=-1.0+pitch*.45+swing*.12-this.rechargePose*.25+idle;
+  this.equipment.rotation.x=-pitch*.35+this.rechargePose*.26;this.equipment.position.y=1.16+idle-this.rechargePose*.14;
+  this.equipment.position.z=-.36+this.rechargePose*.08;
+
   this.flashTime=Math.max(0,this.flashTime-dt);this.flash.visible=this.flashTime>0;
  }
 }
