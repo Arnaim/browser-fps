@@ -12,6 +12,8 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  await expect(page.locator('#viewport')).toHaveAttribute('data-west-fixtures','12');
  await expect(page.locator('#viewport')).toHaveAttribute('data-east-art','ready');
  await expect(page.locator('#viewport')).toHaveAttribute('data-east-fixtures','12');
+ await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-polish-parts'))).toBeGreaterThan(100);
+ await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-polish-batches'))).toBeLessThanOrEqual(6);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-east-props')),{timeout:20000}).toBeGreaterThanOrEqual(7);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-west-props')),{timeout:20000}).toBeGreaterThanOrEqual(8);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-vendor-props')),{timeout:15000}).toBeGreaterThanOrEqual(8);
