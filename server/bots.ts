@@ -19,7 +19,7 @@ export function botInput(brain:BotBrain,bot:VirtualParticipant,players:readonly 
  if(bot.health<=0)return idleInput();
  const profile=weaponProfile(bot.weapon),nav=navigationFor(map);
  if(tick>=brain.nextThink){
-  brain.nextThink=tick+12;const p=bot.position;
+  brain.nextThink=tick+12+(bot.slot%3);const p=bot.position;
   if(brain.lastPosition&&distance(p,brain.lastPosition)<.14)brain.stuck++;else brain.stuck=0;brain.lastPosition={x:p.x,z:p.z};
   const seen=players.filter(q=>q.id!==bot.id&&q.health>0&&opponents(bot.team,q.team)).map(q=>({q,d:distance(p,q.position)})).filter(q=>q.d<Math.min(19,profile.reach)).sort((a,b)=>a.d-b.d).find(({q})=>targetHit(p,heading(p,q.position),0,[{id:q.id,position:q.position}],map,profile.reach)===q.id);
   let destination:Point|undefined;
