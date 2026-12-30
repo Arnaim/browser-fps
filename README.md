@@ -6,6 +6,10 @@ Tactical upgrade V8: [grounded industrial facilities for both maps](docs/TACTICA
 
 [Play Browser FPS](https://arnaim.github.io/browser-fps/)
 
+### Distinct fictional device feedback
+
+Eight cosmetic profiles differentiate muzzle silhouette/color, flash timing, presentation recoil, synthetic firing/reload/impact audio, and hit particle patterns in both modes. Offline training adds reusable colored solid, dashed, dual and halo beam strips using actual ray endpoints. Remote avatars use matching short flashes; online confirmed-hit effects remain server-event driven. Reduced motion suppresses flashes and uses a single short thin training trace. No weapon statistics, gameplay recoil, hit logic, protocol, or server capacity changes. The existing particle pools and audio voice limits remain intact.
+
 ### Same-origin hosting fallback
 
 If direct server health is accessible but the GitHub Pages game cannot make cross-origin requests, the existing game server can serve the built client from its own origin. On Render, use the free service's build command `npm ci --include=dev && npm run build` and retain `npm run server` and `/health`. After successful deployment, open `https://arnaim-browser-fps-server.onrender.com/online.html`. This is an alternative entry point for the same rooms and rules, not another service. A manually created Render service must have its build command updated in its dashboard; editing render.yaml alone does not change its configuration. Local verification: build, then run the server and open http://localhost:2567/online.html.
