@@ -32,7 +32,7 @@ export class Avatar{
  setTeam(team:Team){this.indicator.visible=team!=='none';(this.indicator.material as THREE.MeshBasicMaterial).color.setHex(team==='amber'?0xffbd68:0x73e2f0);}
  setAlive(alive:boolean){if(this.alive!==alive){this.alive=alive;this.flashTime=0;this.recoil=0;}this.group.visible=alive;}
  fire(){if(!this.alive)return;this.flashTime=.07;this.recoil=Math.min(1,this.recoil+.65);}
- animate(dt:number,speed:number,grounded:boolean,pitch:number,recharging=false,moveX=0,moveZ=-1){
+ animate(dt:number,speed:number,grounded:boolean,pitch:number,recharging=false,moveX=0,moveZ=-1,reduced=false){
   const t=THREE.MathUtils.clamp(dt,0,.12);
   this.rechargePose=THREE.MathUtils.lerp(this.rechargePose,recharging?1:0,Math.min(1,t*9));
   this.recoil=Math.max(0,this.recoil-t*7.5);
@@ -41,7 +41,7 @@ export class Avatar{
   const anchors=this.shown?{primary:this.shown.primary.clone().multiplyScalar(.78),support:this.shown.support.clone().multiplyScalar(.78)}:undefined;
   const hold=this.rig.aimArms(pitch,this.rechargePose,p.scale,p.slot==='secondary',this.recoil,anchors);
   this.equipment.position.copy(hold.center);this.equipment.quaternion.copy(hold.rotation);
-  this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=this.alive&&this.flashTime>0;
+  this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=this.alive&&this.flashTime>0&&!reduced;(this.flash.material as THREE.MeshBasicMaterial).opacity=.9*this.flashTime/.07;
   this.group.userData.pose=!grounded?'airborne':recharging?'reload':speed>.35?'moving':'idle';
  }
  dispose(){

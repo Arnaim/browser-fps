@@ -7,6 +7,7 @@ import type {CosmeticId} from '../shared/progression.ts';
 import {weaponProfile} from '../shared/weapons.ts';
 import type {WeaponId} from '../shared/weapons.ts';
 import {createDeviceArt,visualReload} from './device-art.ts';
+import {flashGeometry} from './effects.ts';
 import type {DeviceArt} from './device-art.ts';
 
 const rounded=new RoundedBoxGeometry(1,1,1,1,.13),round=new THREE.SphereGeometry(.5,12,8);
@@ -45,7 +46,7 @@ export class ViewModel{
    const thumb=piece(hand,round,this.gloveMat,side*.049,-.012,.005,.035,.059,.064);thumb.rotation.z=side*.43;
    this.arms.push({sleeve,hand,side});
   }
-  this.flash=new THREE.Mesh(new THREE.SphereGeometry(.058,8,6),new THREE.MeshBasicMaterial({color:0xffe0a5,transparent:true,opacity:.86,depthWrite:false}));this.flash.visible=false;this.held.add(this.flash);
+  this.flash=new THREE.Mesh(flashGeometry(),new THREE.MeshBasicMaterial({color:0xffe0a5,transparent:true,opacity:.86,depthWrite:false,side:THREE.DoubleSide}));this.flash.visible=false;this.held.add(this.flash);
   this.art=createDeviceArt('pulse');this.devices.set('pulse',this.art);this.held.add(this.art.group);
   this.gun.position.set(.26,-.24,-.64);this.refresh();this.update(0,false,false,false,0,true);
  }
@@ -70,10 +71,10 @@ export class ViewModel{
   a.sleeve.position.copy(wrist);a.sleeve.quaternion.setFromUnitVectors(down,delta.normalize());a.sleeve.scale.set(1,length,1);
   a.hand.position.copy(anchor);a.hand.rotation.set(rotate,0,a.side*.23);
  }
- update(dt:number,moving:boolean,sprint:boolean,aim:boolean,reload:number,alive:boolean){
+ update(dt:number,moving:boolean,sprint:boolean,aim:boolean,reload:number,alive:boolean,reduced=false){
   const t=THREE.MathUtils.clamp(dt,0,.12),p=weaponProfile(this.weapon);
   this.gun.visible=alive;this.phase+=t*(sprint?13:9);
-  this.recoil*=Math.exp(-t*14);this.kick*=Math.exp(-t*13);this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=alive&&this.flashTime>0;
+  this.recoil*=Math.exp(-t*14);this.kick*=Math.exp(-t*13);this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=alive&&this.flashTime>0&&!reduced;(this.flash.material as THREE.MeshBasicMaterial).opacity=.86*this.flashTime/.060;this.flash.scale.setScalar(.65+.60*this.flashTime/.060);this.flash.rotation.z=this.phase*.7;
   this.aiming=THREE.MathUtils.lerp(this.aiming,aim?1:0,Math.min(1,t*15));
   this.run=THREE.MathUtils.lerp(this.run,sprint?1:0,Math.min(1,t*10));
   this.switchTime=Math.max(0,this.switchTime-t);
