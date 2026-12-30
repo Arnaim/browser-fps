@@ -1,10 +1,11 @@
 import { Server } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
+import { fileURLToPath } from 'node:url';
 import { createGameServer } from './app.ts';
 import { ArenaRoom,listPublicRooms } from './arena-room.ts';
 const port=Number(process.env.PORT??2567);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('Invalid PORT');
-const http=createGameServer(true,listPublicRooms);
+const http=createGameServer(true,listPublicRooms,fileURLToPath(new URL('../dist/',import.meta.url)));
 const server=new Server({transport:new WebSocketTransport({server:http,pingInterval:6000,pingMaxRetries:3,maxPayload:4096})});
 server.define('public_arena',ArenaRoom);
 server.define('public_relay',ArenaRoom);

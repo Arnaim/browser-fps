@@ -6,6 +6,10 @@ Tactical upgrade V8: [grounded industrial facilities for both maps](docs/TACTICA
 
 [Play Browser FPS](https://arnaim.github.io/browser-fps/)
 
+### Same-origin hosting fallback
+
+If direct server health is accessible but the GitHub Pages game cannot make cross-origin requests, the existing game server can serve the built client from its own origin. On Render, use the free service's build command `npm ci --include=dev && npm run build` and retain `npm run server` and `/health`. After successful deployment, open `https://arnaim-browser-fps-server.onrender.com/online.html`. This is an alternative entry point for the same rooms and rules, not another service. A manually created Render service must have its build command updated in its dashboard; editing render.yaml alone does not change its configuration. Local verification: build, then run the server and open http://localhost:2567/online.html.
+
 Original free-to-play browser arena FPS. Temporary project name; arena game with guest multiplayer. No accounts or paid assets planned.
 
 ## Prior foundation — v1.0.0 and arena artwork
