@@ -10,6 +10,9 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-fixtures','10');
  await expect(page.locator('#viewport')).toHaveAttribute('data-west-art','ready');
  await expect(page.locator('#viewport')).toHaveAttribute('data-west-fixtures','12');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-east-art','ready');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-east-fixtures','12');
+ await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-east-props')),{timeout:20000}).toBeGreaterThanOrEqual(7);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-west-props')),{timeout:20000}).toBeGreaterThanOrEqual(8);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-vendor-props')),{timeout:15000}).toBeGreaterThanOrEqual(8);
  await expect(page.locator('#layout-hud')).toBeVisible();await expect(page.locator('#layout-zone')).toHaveText('Arrival hall');
@@ -31,5 +34,6 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  try{await page.waitForFunction(()=>Number(document.getElementById('position')?.textContent?.match(/X (-?[\d.]+)/)?.[1]??0)>11.5,undefined,{timeout:60000});}
  finally{await page.keyboard.up('KeyD');console.log('Traversal result:',await page.locator('#position').textContent(),await page.locator('#fps').textContent(),await page.locator('#menu').isHidden());}
  await expect(page.locator('#layout-zone')).toHaveText('Crew quarters');
+ await page.screenshot({path:info.outputPath('crew-entry.png')});
  expect(errors).toEqual([]);
 });

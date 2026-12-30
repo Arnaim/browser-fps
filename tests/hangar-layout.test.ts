@@ -59,3 +59,17 @@ test('west-wing fixtures preserve doors, main aisle and complete east-west cross
  const i={forward:1,strafe:0,yaw:0,sprint:false,jump:false,aim:false};for(let n=0;n<170;n++)p=stepController(p,i,.05,map);
  assert.ok(p.z< -23,JSON.stringify(p));assert.equal(layoutZone(p.x,p.z).name,'Cargo receiving');
 });
+
+import {EAST_FIXTURES} from '../shared/east-art.ts';
+test('all east rooms have solid fixtures, with doors and full connecting aisle clear',()=>{
+ assert.equal(EAST_FIXTURES.length,12);assert.equal(new Set(EAST_FIXTURES.map(f=>f.zone)).size,3);
+ const map=HANGAR_LAYOUT;for(const f of EAST_FIXTURES){assert.ok(map.obstacles.includes(f));assert.equal(canStandAt(f.x,0,f.z,map),false);}
+ for(let z=-29;z<=29;z+=.5)assert.ok(canStandAt(21.875,0,z,map),'east aisle '+z);
+ for(const z of [-18.75,0,18.75])for(let x=10.625;x<=21.875;x+=.25)assert.ok(canStandAt(x,0,z,map),'east entry '+x+','+z);
+ let p={...spawnController(map),x:21.875,z:27};const i={forward:1,strafe:0,yaw:0,sprint:false,jump:false,aim:false};
+ for(let n=0;n<170;n++)p=stepController(p,i,.05,map);
+ assert.ok(p.z< -23,JSON.stringify(p));assert.equal(layoutZone(p.x,p.z).name,'Flight control');
+});
+test('completed artwork contains 34 intentional fixtures and no legacy placeholder cover',()=>{
+ assert.equal(HANGAR_LAYOUT.obstacles.length,HANGAR_PARTITIONS.length+34);
+});

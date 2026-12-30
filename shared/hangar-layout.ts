@@ -3,6 +3,7 @@ import type { ArenaMap } from './maps.ts';
 import type { Obstacle } from './arena.ts';
 import { DOCK_FIXTURES } from './dock-art.ts';
 import { WEST_FIXTURES } from './west-art.ts';
+import { EAST_FIXTURES } from './east-art.ts';
 export const HANGAR_PREVIEW_KEY='hangar-layout';
 export const HANGAR_SCALE=1.25;
 export const HANGAR_HALF=24*HANGAR_SCALE;
@@ -46,18 +47,9 @@ for(const side of [-1,1]){
  }
 }
 export const HANGAR_PARTITIONS=partitions as readonly Obstacle[];
-const BASE_COVER:readonly Obstacle[]=[
- // Blocked-out ship footprint. The art pass will replace this volume with docking architecture.
- {x:0,z:-10,width:4.8,depth:7,height:2.8},
- {x:-4.7,z:5,width:2.6,depth:2,height:1.6},{x:4.8,z:-1,width:2.4,depth:2.8,height:1.8},
- {x:-21.5,z:-13,width:2.2,depth:5,height:1.1},{x:21.5,z:-13,width:2.2,depth:5,height:1.1},
- {x:-12,z:2,width:2,depth:3,height:1.3},{x:12,z:2,width:2,depth:3,height:1.3},
- {x:-21.5,z:13,width:2.2,depth:4,height:2.2},{x:21.5,z:13,width:2.2,depth:4,height:2.2}
-];
-export const HANGAR_SIDE_COVER:readonly Obstacle[]=BASE_COVER.slice(3).filter(o=>o.x>0).map(o=>({...o,x:o.x*HANGAR_SCALE,z:o.z*HANGAR_SCALE}));
-export const HANGAR_COVER:readonly Obstacle[]=[...DOCK_FIXTURES,...WEST_FIXTURES,...HANGAR_SIDE_COVER];
+export const HANGAR_COVER:readonly Obstacle[]=[...DOCK_FIXTURES,...WEST_FIXTURES,...EAST_FIXTURES];
 export const HANGAR_LAYOUT:ArenaMap={
- id:'hangar',name:'Orbital Hangar — Layout Lab',description:'60 × 60 m offline art preview: industrial docking hall, freight receiving, maintenance workshop and storage bay. The east wing is still a blockout.',
+ id:'hangar',name:'Orbital Hangar — Layout Lab',description:'60 × 60 m offline art preview: docking hall, cargo receiving, maintenance, storage, flight control, power systems and crew quarters.',
  half:HANGAR_HALF,obstacles:[...HANGAR_PARTITIONS,...HANGAR_COVER],
  spawns:[[0,25,0],[0,-25,Math.PI],[-21.25,23.75,0],[21.25,23.75,0],[-21.25,-23.75,Math.PI],[21.25,-23.75,Math.PI],[-21.25,0,0],[21.25,0,0]],
  trainingSpawn:{x:0,z:25},drones:[[0,16.25],[-21.25,17.5],[21.25,17.5],[-21.25,0],[21.25,0],[0,-22.5]]
