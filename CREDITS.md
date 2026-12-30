@@ -14,6 +14,9 @@ Vanguard previously used the credited Kenney astronaut. Tactical visuals V3 repl
 ## Architecture candidate A2
 Seven additional selected Quaternius Sci-Fi Modular Gun Pack low-poly GLBs, repackaged from the user-supplied original CC0 glTF archive. Exact original paths, bytes and SHA-256 hashes are recorded in the extended manifest in `browser-fps-assets.zip`. These are visual game models for fictional energy devices; game-only rules are separate.
 
+## Tactical visuals V4
+Original procedural fictional device artwork now replaces the older imported weapon models in active first- and third-person presentation. Shared cached meshes, cloth sleeves and gloved hands, and visual power-module animations are original project art. The credited CC0 models remain in the verified asset archive; no new third-party model or texture is required.
+
 ## Imported models — CC0 1.0 Universal
 - Kenney, [Space Kit 2.0](https://kenney.nl/assets/space-kit): astronautA, barrel, satelliteDish_large, craft_cargoA, machine_generator.
 - Quaternius, [Sci-Fi Modular Gun Pack](https://quaternius.com/packs/scifimodularguns.html): AR_1.

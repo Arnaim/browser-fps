@@ -206,7 +206,7 @@ export class HumanRig{
   }
   this.aimArms(pitch,reload,.85,false,0);
  }
- aimArms(pitch:number,reload:number,length:number,sidearm:boolean,recoil:number){
+ aimArms(pitch:number,reload:number,length:number,sidearm:boolean,recoil:number,anchors?:{primary:THREE.Vector3;support:THREE.Vector3}){
   const angle=THREE.MathUtils.clamp(pitch*.58,-.62,.62)+reload*.21;
   const center=new THREE.Vector3(.115,.335-reload*.09,-.255+reload*.06+recoil*.035);
   const rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),angle);
@@ -214,7 +214,7 @@ export class HumanRig{
   const front=Math.min(.30,Math.max(.12,length*.32));
   for(const [i,arm] of this.arms.entries()){
    const side=i===0?-1:1,shoulder=new THREE.Vector3(side*.231,.405,0);
-   const grip=side<0?new THREE.Vector3(sidearm?-.04:-.10,-.055,-(sidearm?.045:front)):new THREE.Vector3(.01,-.115,.075);
+   const grip=anchors?(side<0?anchors.support:anchors.primary).clone():side<0?new THREE.Vector3(sidearm?-.04:-.10,-.055,-(sidearm?.045:front)):new THREE.Vector3(.01,-.115,.075);
    grip.applyQuaternion(rotation).add(center);
    solve(arm,shoulder,grip,new THREE.Vector3(side*.75,-1,.12));
    arm.end.rotation.set(-Math.PI*.48+angle,0,side*.10);
