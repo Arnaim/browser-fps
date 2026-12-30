@@ -11,6 +11,9 @@ import { ViewModel } from './viewmodel.ts';
 import {matchMode} from '../shared/matches.ts';
 import {weaponId,weaponProfile} from '../shared/weapons.ts';
 import {HitSparks} from './effects.ts';
+import {reconcile,MAX_PENDING} from '../shared/prediction.ts';
+import type {PendingMove} from '../shared/prediction.ts';
+import type {Controller} from '../shared/controller.ts';
 import {adaptiveScale} from './performance.ts';
 import {makeTouchControls} from './touch.ts';
 import {CareerPanel} from './progression.ts';
@@ -26,6 +29,7 @@ const quality=el<HTMLSelectElement>('quality'),sensitivity=el<HTMLInputElement>(
 const buttons=['quick','private','join','reconnect'].map(id=>el<HTMLButtonElement>(id));
 const keys=new Set<string>(),allowed=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','KeyF','KeyQ','KeyR']);
 let room:Room|undefined,client:Client|undefined,token='',snapshot:Snapshot|undefined,self:PlayerSnapshot|undefined;
+let sequence=0,pending:PendingMove[]=[],predicted:Controller|undefined;
 let active=false,connecting=false,fire=false,aim=false,jumpPulse=false,reloadPulse=false,yaw=0,pitch=0,intentional=false,canRender=true,latency=0,hitTime=0,damageTime=0,lastPing=0,lastSend=0,lastSnapshot=0;
 const audio=new GameAudio();
 const params=new URLSearchParams(location.search);
@@ -44,17 +48,18 @@ function serverUrl():string{
 }
 function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disabled=b||!canRender;}
 function neutral(){return {...idleInput(),yaw,pitch};}
-function send(input:Input){try{room?.send('input',input);}catch{/* closed socket */}}
+function send(input:Input){try{if(!room)return;const move={...input,sequence:++sequence};room.send('input',move);if(self&&snapshot?.round.phase==='playing'){pending.push({sequence,input});pending=pending.slice(-MAX_PENDING);predicted=reconcile(self,pending,self.ack,arenaMap(snapshot.map)).position;}}catch{/* closed socket */}}
 let touch:ReturnType<typeof makeTouchControls>|undefined;
 function pause(){active=false;touch?.show(false);keys.clear();fire=false;aim=false;jumpPulse=false;reloadPulse=false;send(neutral());menu.hidden=false;if(document.pointerLockElement)document.exitPointerLock();}
-function disconnectUI(text:string,offerReconnect:boolean){pause();room=undefined;snapshot=undefined;self=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('roomid').textContent='—';el('players').replaceChildren();delete el('players').dataset.signature;el('death').hidden=true;}
+function disconnectUI(text:string,offerReconnect:boolean){pause();room=undefined;snapshot=undefined;self=undefined;pending=[];predicted=undefined;updateMapLabel();joined.hidden=true;joinform.hidden=false;rejoinbox.hidden=!offerReconnect;message.textContent=text;el('connection').textContent='OFFLINE';el('count').textContent='0 / 8';el('roomid').textContent='—';el('players').replaceChildren();delete el('players').dataset.signature;el('death').hidden=true;}
 function attach(next:Room){
- room=next;token=next.reconnectionToken;intentional=false;self=undefined;snapshot=undefined;lastSnapshot=performance.now();latency=0;lastPing=0;lastSend=0;
+ room=next;token=next.reconnectionToken;intentional=false;self=undefined;snapshot=undefined;pending=[];predicted=undefined;lastSnapshot=performance.now();latency=0;lastPing=0;lastSend=0;
  joinform.hidden=true;joined.hidden=false;rejoinbox.hidden=true;menu.hidden=false;el('sharecode').textContent=next.roomId;el('roomid').textContent=next.roomId;message.textContent='Connected. Enter the arena when ready.';
  next.onMessage('snapshot',(s:Snapshot)=>{
   if(room!==next)return;
   const p=s.players.find(p=>p.id===next.sessionId);if(!p)return;
-  if(!self||snapshot?.round.round!==s.round.round||(self.health<=0&&p.health>0)){yaw=p.yaw;pitch=p.pitch;}
+  if(!self||snapshot?.round.round!==s.round.round||(self.health<=0&&p.health>0)){yaw=p.yaw;pitch=p.pitch;pending=[];}
+  sequence=Math.max(sequence,p.ack);const reconciled=reconcile(p,pending,p.ack,arenaMap(s.map));pending=reconciled.remaining;predicted=reconciled.position;
   if(!self||p.weapon!==self.weapon)view?.setWeapon(p.weapon);
   if(self&&p.shots>self.shots){audio.play(p.weapon==='pulse'?'shot':p.weapon);view?.fire();}
   if(self&&p.health<self.health){damageTime=.3;audio.play('damage');}
@@ -108,7 +113,7 @@ function updateHud(s:Snapshot,p:PlayerSnapshot){
 
 }
 function boot(){
- const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;viewport.append(renderer.domElement);
+ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'default'});renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.autoClear=false;renderer.info.autoReset=false;viewport.append(renderer.domElement);
  const scene=new THREE.Scene();sparks=new HitSparks(scene);
  const camera=new THREE.PerspectiveCamera(75,1,.06,100);camera.rotation.order='YXZ';camera.position.set(0,EYE_HEIGHT,12);
  touch=makeTouchControls(el('game'),keys,{turn(dx,dy){if(!active)return;const scale=Number(sensitivity.value)*1.2;yaw-=dx*scale;pitch=THREE.MathUtils.clamp(pitch-dy*scale,-1.45,1.45);},jump(){if(active)jumpPulse=true;},reload(){if(active)reloadPulse=true;},pause(){if(active)pause();}});
@@ -149,10 +154,10 @@ function boot(){
   for(const p of snapshot?.players??[]){if(p.id===room?.sessionId)continue;present.add(p.id);const a=avatar(p),g=a.model.group;g.visible=p.health>0;const pos=new THREE.Vector3(p.x,p.y,p.z);const distance=g.position.distanceTo(pos);if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));g.rotation.y=p.yaw;if(p.shots>a.shots)a.model.fire();a.shots=p.shots;a.model.animate(dt,Math.min(9,distance*15),p.grounded,p.pitch);}
   for(const [id,a] of avatars)if(!present.has(id)){scene.remove(a.model.group);avatars.delete(id);}
   viewport.dataset.vendorAvatars=String([...avatars.values()].filter(a=>a.model.group.userData.vendor===true).length);
-  if(self){const dest=new THREE.Vector3(self.x,self.y+EYE_HEIGHT,self.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
+  if(self){const local=now-lastSnapshot<500&&self.health>0?(predicted??self):self;const dest=new THREE.Vector3(local.x,local.y+EYE_HEIGHT,local.z);if(!hadSelf||camera.position.distanceTo(dest)>3)camera.position.copy(dest);else camera.position.lerp(dest,Math.min(1,dt*18));camera.rotation.set(pitch,yaw,0);hadSelf=true;}else hadSelf=false;
   camera.fov=THREE.MathUtils.lerp(camera.fov,aiming?58:sprint?81:75,Math.min(1,dt*12));camera.updateProjectionMatrix();gun.update(dt,!reduced.checked&&!!(f||s),sprint,aiming,self?.reload??0,!!self&&self.health>0);
   hitTime=Math.max(0,hitTime-dt);damageTime=Math.max(0,damageTime-dt);el('hitmarker').style.opacity=String(Math.min(1,hitTime*9));el('damageflash').style.opacity=String(reduced.checked?Math.min(.25,damageTime):Math.min(.7,damageTime*2));el('game').classList.toggle('aim',aiming);
-  sparks?.update(dt);renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(gun.scene,gun.camera);viewport.dataset.ready='true';
+  sparks?.update(dt);renderer.info.reset();renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(gun.scene,gun.camera);viewport.dataset.drawCalls=String(renderer.info.render.calls);viewport.dataset.triangles=String(renderer.info.render.triangles);viewport.dataset.ready='true';
  });
 }
 try{boot();}catch(error){console.error(error);canRender=false;setBusy(false);message.textContent='WebGL 2 is required. Offline training remains available from the main page.';}

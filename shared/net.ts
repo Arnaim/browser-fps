@@ -5,9 +5,9 @@ import type {WeaponId} from './weapons.ts';
 import type { ArenaMap,MapId } from './maps.ts';
 import { spawnController } from './controller.ts';
 import type { Controller,MoveInput } from './controller.ts';
-export const NET_PROTOCOL=6, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
-export type Input=MoveInput & {pitch:number;fire:boolean;reload:boolean};
-export type PlayerSnapshot=Controller & {id:string;name:string;weapon:WeaponId;team:Team;bot:boolean;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean};
+export const NET_PROTOCOL=7, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
+export type Input=MoveInput & {pitch:number;fire:boolean;reload:boolean;sequence?:number};
+export type PlayerSnapshot=Controller & {id:string;name:string;weapon:WeaponId;team:Team;bot:boolean;ack:number;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean};
 export type Snapshot={map:MapId;tick:number;round:RoundState;players:PlayerSnapshot[]};
 export const idleInput=():Input=>({forward:0,strafe:0,yaw:0,pitch:0,sprint:false,jump:false,aim:false,fire:false,reload:false});
 export function parseInput(value:unknown):Input|null{
@@ -16,7 +16,7 @@ export function parseInput(value:unknown):Input|null{
  const number=(k:string)=>typeof v[k]==='number'&&Number.isFinite(v[k])?v[k] as number:null;
  const f=number('forward'),s=number('strafe'),yaw=number('yaw'),pitch=number('pitch');
  if(f===null||s===null||yaw===null||pitch===null)return null;
- return {forward:Math.max(-1,Math.min(1,f)),strafe:Math.max(-1,Math.min(1,s)),yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),pitch:Math.max(-1.45,Math.min(1.45,pitch)),sprint:v.sprint===true,jump:v.jump===true,aim:v.aim===true,fire:v.fire===true,reload:v.reload===true};
+ return {forward:Math.max(-1,Math.min(1,f)),strafe:Math.max(-1,Math.min(1,s)),yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),pitch:Math.max(-1.45,Math.min(1.45,pitch)),sprint:v.sprint===true,jump:v.jump===true,aim:v.aim===true,fire:v.fire===true,reload:v.reload===true,sequence:typeof v.sequence==='number'&&Number.isSafeInteger(v.sequence)&&v.sequence>=0&&v.sequence<=1e9?v.sequence:undefined};
 }
 export function guestName(value:unknown):string{
  const s=typeof value==='string'?value.replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,18):'';
