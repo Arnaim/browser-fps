@@ -1,2 +1,3 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ base: './' });
+import { resolve } from 'node:path';
+export default defineConfig({base:'./',build:{rollupOptions:{input:{training:resolve(process.cwd(),'index.html'),online:resolve(process.cwd(),'online.html')}}}});
