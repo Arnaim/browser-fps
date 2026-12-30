@@ -26,3 +26,15 @@ test('walls block movement and rays while open doorways allow traversal',()=>{
  assert.equal(targetHit({...p,x:HANGAR_WING_EDGE-1.5},-Math.PI/2,0,[{id:'far',position:{...p,x:HANGAR_WING_EDGE+2.5}}],map),null);
  assert.equal(targetHit({...p,x:HANGAR_WING_EDGE-1.5,z:18.75},-Math.PI/2,0,[{id:'near',position:{...p,x:HANGAR_WING_EDGE+2.5,z:18.75}}],map),'near');
 });
+
+import {DOCK_FIXTURES} from '../shared/dock-art.ts';
+test('dock artwork has solid matching cover, preserves clear routes and interrupts long sightlines',()=>{
+ assert.equal(DOCK_FIXTURES.length,10);
+ for(const f of DOCK_FIXTURES){
+  assert.ok(HANGAR_LAYOUT.obstacles.includes(f));assert.equal(canStandAt(f.x,0,f.z,HANGAR_LAYOUT),false);
+ }
+ const a={...spawnController(HANGAR_LAYOUT),x:0,z:10},b={...a,z:-22.5};
+ assert.equal(targetHit(a,0,0,[{id:'far',position:b}],HANGAR_LAYOUT),null);
+ // Both side lanes around the berth remain wide enough to navigate.
+ for(const x of [-4.2,4.2])for(let z=-16;z<=-9;z+=.5)assert.ok(canStandAt(x,0,z,HANGAR_LAYOUT),'lane '+x+','+z);
+});
