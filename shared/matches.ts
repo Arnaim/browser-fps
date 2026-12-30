@@ -1,12 +1,12 @@
-export type MatchMode='ffa'|'team';
+export type MatchMode='ffa'|'team'|'control';
 export type Team='cyan'|'amber'|'none';
 export type MatchPhase='lobby'|'warmup'|'playing'|'intermission';
 export type RoundState={mode:MatchMode;phase:MatchPhase;round:number;seconds:number;limit:number;cyan:number;amber:number;winner:string;winnerId:string;winnerTeam:Team;humanCount:number;readyCount:number;participantCount:number};
 export type Readiness={humans:number;ready:number;participants:number};
 export const ROUND_SECONDS=240, INTERMISSION_SECONDS=8,WARMUP_SECONDS=3,PUBLIC_FILL_TARGET=4;
-export const matchMode=(v:unknown):MatchMode=>v==='team'?'team':'ffa';
-export const playerTeam=(mode:MatchMode,slot:number):Team=>mode==='team'?(slot%2===0?'cyan':'amber'):'none';
-export function freshRound(mode:MatchMode,round=1):RoundState{return {mode,phase:'lobby',round,seconds:0,limit:mode==='team'?20:15,cyan:0,amber:0,winner:'',winnerId:'',winnerTeam:'none',humanCount:0,readyCount:0,participantCount:0};}
+export const matchMode=(v:unknown):MatchMode=>v==='control'?'control':v==='team'?'team':'ffa';
+export const playerTeam=(mode:MatchMode,slot:number):Team=>mode!=='ffa'?(slot%2===0?'cyan':'amber'):'none';
+export function freshRound(mode:MatchMode,round=1):RoundState{return {mode,phase:'lobby',round,seconds:0,limit:mode==='control'?5:mode==='team'?20:15,cyan:0,amber:0,winner:'',winnerId:'',winnerTeam:'none',humanCount:0,readyCount:0,participantCount:0};}
 export function addPoint(s:RoundState,team:Team):RoundState{return s.phase==='playing'&&team!=='none'?{...s,[team]:s[team]+1}:s;}
 export function opponents(a:Team,b:Team):boolean{return a==='none'||b==='none'||a!==b;}
 // Reserve disconnected human slots. Public rooms fill toward a small target, not an eight-bot empty farm.
