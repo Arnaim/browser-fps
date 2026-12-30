@@ -1,6 +1,6 @@
 import { test,expect } from '@playwright/test';
 test('two browser sessions can join an invite room and receive server state',async({browser})=>{
- test.setTimeout(45000);
+ test.setTimeout(90000);
  const a=await browser.newContext(),b=await browser.newContext();
  try{
   for(const c of [a,b])await c.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
@@ -11,7 +11,7 @@ test('two browser sessions can join an invite room and receive server state',asy
   await pb.goto('/online.html');await pb.locator('#endpoint').fill('http://127.0.0.1:2567');await pb.locator('#nickname').fill('Bravo');await pb.locator('#invite').fill(id);await pb.getByRole('button',{name:'Join invite room'}).click();
   await expect(pa.locator('#count')).toHaveText('2 / 8',{timeout:12000});await expect(pb.locator('#count')).toHaveText('2 / 8');await expect(pb.locator('#viewport')).toHaveAttribute('data-map','relay');await expect(pb.locator('#mapname')).toHaveText('Crimson Relay');await expect(pa.locator('#viewport')).toHaveAttribute('data-vendor-avatars','1',{timeout:15000});await expect(pb.locator('#viewport')).toHaveAttribute('data-vendor-avatars','1',{timeout:15000});
   await expect(pa.locator('#players')).toContainText('Bravo');await expect(pb.locator('#players')).toContainText('Alpha');
-  await pa.getByRole('button',{name:'Enter online arena'}).click();await expect(pa.locator('#menu')).toBeHidden();
+  await pb.getByRole('button',{name:'Ready for match'}).click();await pa.getByRole('button',{name:'Enter online arena'}).click();await expect(pa.locator('#menu')).toBeHidden();await expect(pa.locator('#radar-panel')).toBeVisible();await expect(pa.locator('#roundinfo')).toContainText('Round 1',{timeout:20000});
   const initial=await pa.locator('#position').textContent();await pa.keyboard.down('KeyW');try{await expect.poll(async()=>await pa.locator('#position').textContent(),{timeout:7000}).not.toBe(initial);}finally{await pa.keyboard.up('KeyW');}
   await pa.keyboard.press('Escape');await expect(pa.locator('#menu')).toBeVisible();await pa.getByRole('button',{name:'Leave room'}).click();await expect(pb.locator('#count')).toHaveText('1 / 8');
  }finally{await a.close();await b.close();}
@@ -29,11 +29,23 @@ test('expanded Hangar is authoritative and renders the finished room art in two 
 
 test('private team room adds identified CPU participants',async({page})=>{
  test.setTimeout(60000);await page.goto('/online.html?map=relay');await page.locator('#endpoint').fill('http://127.0.0.1:2567');await page.locator('#mode').selectOption('team');await page.locator('#bots').selectOption('2');await page.locator('#nickname').fill('TeamHost');await page.getByRole('button',{name:'Create invite room'}).click();
- await expect(page.locator('#count')).toHaveText('3 / 8');await expect(page.locator('#matchmode')).toHaveText('TEAM MATCH');await expect(page.locator('#players')).toContainText('[BOT]');await expect(page.locator('#roundinfo')).toContainText('CYAN');await page.getByRole('button',{name:'Leave room'}).click();
+ await expect(page.locator('#count')).toHaveText('3 / 8');await expect(page.locator('#matchmode')).toHaveText('TEAM MATCH');await expect(page.locator('#players')).toContainText('[BOT]');await expect(page.locator('#roundinfo')).toContainText('Ready');await expect(page.locator('#human-count')).toContainText('1 HUMAN · 2 CPU');await page.getByRole('button',{name:'Leave room'}).click();
 });
 
 test('lobby directory lists only public rooms and supports joining',async({browser})=>{
  test.setTimeout(60000);const [a,b]=await Promise.all([browser.newContext(),browser.newContext()]);
  try{const pa=await a.newPage(),pb=await b.newPage();for(const p of [pa,pb]){await p.goto('/online.html?map=relay');await p.locator('#endpoint').fill('http://127.0.0.1:2567');}
- await pa.getByRole('button',{name:'Quick play'}).click();await expect(pa.locator('#count')).toHaveText('1 / 8');await pb.getByRole('button',{name:'Refresh',exact:true}).click();await expect(pb.locator('#roomlist')).toContainText('Crimson Relay');await pb.locator('#roomlist button').filter({hasText:'Crimson Relay'}).first().click();await expect(pa.locator('#count')).toHaveText('2 / 8');await expect(pb.locator('#count')).toHaveText('2 / 8');await pa.getByRole('button',{name:'Leave room'}).click();await pb.getByRole('button',{name:'Leave room'}).click();}finally{await a.close();await b.close();}
+ await pa.getByRole('button',{name:'Quick play'}).click();await expect(pa.locator('#human-count')).toHaveText('1 HUMAN · 3 CPU');await pb.getByRole('button',{name:'Refresh',exact:true}).click();await expect(pb.locator('#roomlist')).toContainText('Crimson Relay');await pb.locator('#roomlist button').filter({hasText:'Crimson Relay'}).first().click();await expect(pa.locator('#human-count')).toHaveText('2 HUMAN · 2 CPU');await expect(pb.locator('#human-count')).toHaveText('2 HUMAN · 2 CPU');await pa.getByRole('button',{name:'Leave room'}).click();await pb.getByRole('button',{name:'Leave room'}).click();}finally{await a.close();await b.close();}
+});
+
+test('different selected operators replicate through the authoritative multiplayer room',async({browser})=>{test.setTimeout(90000);const [a,b]=await Promise.all([browser.newContext(),browser.newContext()]);try{const pa=await a.newPage(),pb=await b.newPage();for(const p of [pa,pb]){await p.goto('/online.html?map=relay');await p.locator('#endpoint').fill('http://127.0.0.1:2567');await p.locator('#quality').selectOption('0.5');}await pa.locator('#operatorselect').selectOption('scout');await pb.locator('#operatorselect').selectOption('specter');await pa.getByRole('button',{name:'Create invite room'}).click();await expect(pa.locator('#count')).toHaveText('1 / 8');await pb.locator('#invite').fill((await pa.locator('#sharecode').textContent())!);await pb.getByRole('button',{name:'Join invite room'}).click();await expect(pa.locator('#count')).toHaveText('2 / 8');await expect(pa.locator('#viewport')).toHaveAttribute('data-remote-operators','specter',{timeout:20000});await expect(pb.locator('#viewport')).toHaveAttribute('data-remote-operators','scout',{timeout:20000});await pa.getByRole('button',{name:'Leave room'}).click();await pb.getByRole('button',{name:'Leave room'}).click();}finally{await a.close();await b.close();}});
+
+test('incompatible client displays a clear update message before joining',async({page})=>{
+ await page.goto('/online.html?map=relay');
+ await page.locator('#endpoint').fill('http://127.0.0.1:2567');
+ await page.route('http://127.0.0.1:2567/health',route=>route.fulfill({json:{status:'ok',multiplayer:true,protocol:7},headers:{'Access-Control-Allow-Origin':'*'}}));
+ await page.getByRole('button',{name:'Quick play'}).click();
+ await expect(page.locator('#message')).toContainText('Client and server versions differ');
+ await expect(page.locator('#joinform')).toBeVisible();
+ await expect(page.locator('#joined')).toBeHidden();
 });

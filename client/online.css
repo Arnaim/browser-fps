@@ -3,3 +3,7 @@
 .board-row [data-team='cyan']{color:#78e9eb}.board-row [data-team='amber']{color:#ffc77f}
 
 .room-directory{padding:10px;border:1px solid #426177;border-radius:6px;margin:12px 0;background:#10202b}.room-heading{display:flex;justify-content:space-between;align-items:center;color:#e7f5f7;font-size:13px}.room-heading button{width:auto;padding:6px 10px;min-height:32px}.room-row{margin-top:7px;font-size:11px;white-space:normal;text-align:left;padding:8px}.room-directory #roomlist{font-size:12px;color:#bdcbd8;margin-top:7px}
+
+.match-banner{position:absolute;left:50%;top:26%;transform:translateX(-50%);background:#0d1b2cdd;border:1px solid #6fe3de;border-radius:8px;padding:14px 24px;text-align:center;pointer-events:none;min-width:200px;max-width:70vw}.match-banner strong,.match-banner small{display:block}.match-banner strong{font-size:clamp(18px,3vw,27px);color:#e5fbff}.match-banner small{margin-top:5px;color:#bfd2e4;font-size:12px}.match-banner[hidden]{display:none}
+
+.radar-panel{position:absolute;top:54px;left:18px;background:#081320dc;border:1px solid #3b566a;padding:5px;display:grid;gap:3px;color:#abc6d8;font-size:9px;letter-spacing:.08em;text-align:center;pointer-events:none}.radar-panel canvas{width:126px;height:126px;display:block}.radar-panel[hidden]{display:none}@media(max-width:700px){.radar-panel{top:52px;left:9px}.radar-panel canvas{width:84px;height:84px}.radar-panel span{font-size:8px}}

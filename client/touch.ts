@@ -1,4 +1,4 @@
-export type TouchActions={turn:(dx:number,dy:number)=>void;jump:()=>void;reload:()=>void;pause:()=>void};
+export type TouchActions={turn:(dx:number,dy:number)=>void;jump:()=>void;reload:()=>void;pause:()=>void;swap?:()=>void};
 // A single fixed touch layer; joystick and look track different pointer IDs.
 export function makeTouchControls(game:HTMLElement,keys:Set<string>,actions:TouchActions){
  const layer=document.createElement('div');layer.id='touch-controls';layer.className='touch-controls';layer.hidden=true;
@@ -19,7 +19,7 @@ export function makeTouchControls(game:HTMLElement,keys:Set<string>,actions:Touc
  for(const event of ['pointerup','pointercancel','lostpointercapture'])look.addEventListener(event,e=>{if((e as PointerEvent).pointerId===lookId)lookId=undefined;});
  const hold=(label:string,key:string)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',label);buttons.append(b);b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch{}press(key);});for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,e=>{e.preventDefault();release(key);});};
  const tap=(label:string,fn:()=>void)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',label);buttons.append(b);b.addEventListener('click',e=>{e.preventDefault();fn();});};
- hold('FIRE','KeyF');hold('AIM','KeyQ');hold('RUN','ShiftLeft');tap('JUMP',actions.jump);tap('RELOAD',actions.reload);tap('MENU',actions.pause);
+ hold('FIRE','KeyF');hold('AIM','KeyQ');hold('RUN','ShiftLeft');tap('JUMP',actions.jump);tap('RELOAD',actions.reload);if(actions.swap)tap('SWAP',actions.swap);tap('MENU',actions.pause);
  layer.append(stick,look,buttons);game.append(layer);
  function clear(){stopMove();lookId=undefined;for(const key of [...held])release(key);}
  return {show(visible:boolean){if(layer.hidden===!visible)return;layer.hidden=!visible;if(!visible)clear();},clear};

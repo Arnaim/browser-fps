@@ -1,10 +1,12 @@
 # Browser FPS
 
-[Play the development build](https://arnaim.github.io/browser-fps/)
+**Version 1.1.0 — arena architecture:** [design and implementation](docs/GAME_ARCHITECTURE.md). Four selectable operators, eight fictional energy devices with separate primary/sidearm slots, three fire modes, server-owned match lifecycle and a public PvP-first experience. CPU participants fill matches to four only when a connected human exists, yield to incoming humans and stop when the last human disconnects. Private CPU practice is optional. Original operator portraits and animated models, ally-only minimap, adaptive rendering, local career statistics and cosmetic unlocks complete the candidate. Protocol 11 requires matching client and server; see the [release checklist](docs/RELEASE.md).
 
-Original free-to-play browser arena FPS. Temporary project name; first public playable release. No accounts or paid assets planned.
+[Play Browser FPS](https://arnaim.github.io/browser-fps/)
 
-## Milestone 10 — public playable release (v1.0.0)
+Original free-to-play browser arena FPS. Temporary project name; arena game with guest multiplayer. No accounts or paid assets planned.
+
+## Prior foundation — v1.0.0 and arena artwork
 
 **Layout lab:** [Try the experimental Orbital Hangar structure](https://arnaim.github.io/browser-fps/?map=hangar-layout). This completed layout now measures 60 × 60 m (expanded from 48 × 48 m based on playtest feedback). It has eight named zones, ten open doorways, a central hall, six connected side rooms and a live schematic. See [the design references and staged plan](docs/HANGAR_LAYOUT.md). The expanded Hangar is now shared between offline training and online matches; 4.2B.1 adds a ground-level Kenney cargo craft, industrial fixtures with shared collision, painted lanes, wall panels, docking equipment and a clearer central hall. 4.2B.2 adds twelve original solid freight, loader, maintenance, shelving and locker fixtures, fitted CC0 generator/vent/barrel details and marked routes across the three west rooms. 4.2B.3 completes the east-wing rooms with twelve solid flight-control, comms, server, reactor, battery, sleeping-pod, locker and mess fixtures, original instrument screens, marked routes, and seven fitted CC0 model placements. 4.2B.4 unifies the wall and ceiling details with six instanced batches and reduces offline HUD updates. Protocol 7 uses the new shared geometry; refresh your browser after deployment. The original layout lab link still works.
 
@@ -27,7 +29,7 @@ The frontend remains on GitHub Pages. The included render.yaml describes a **fre
 
 ### Verification and release
 
-See [release checklist](docs/RELEASE.md). The local bounded capacity smoke is included in npm test; it verifies the configured four-room/eight-player caps, not a guaranteed hosted concurrent-player capacity. Perform a two-client hosted smoke after Render and Pages have both deployed the release.
+See [release checklist](docs/RELEASE.md). The local bounded capacity smoke is included in npm test; it verifies the configured four-room/eight-player caps, not a guaranteed hosted concurrent-player capacity. Perform a two-client hosted smoke and optional isolated public CPU lifecycle check after Render and Pages have both deployed the release.
 
 ```sh
 npm test
@@ -40,4 +42,4 @@ Checks cover controller/combat math, malformed input, cover occlusion, live mult
 ### Credits
 [Credits](CREDITS.md) and [roadmap](docs/ROADMAP.md). Original arena, avatars, carbine and synthesized cues; Three.js and Colyseus open-source dependencies. The supplied CC0 asset archive is verified by scripts/prepare-assets.mjs and extracted before Vite dev/build. Keep browser-fps-assets.zip at the repository root. See CREDITS.md and the vendor manifest. MIT project code; third-party assets retain their licenses.
 
-The original game collision and combat rules remain unchanged; the imported scenery is cosmetic. The astronaut has articulated limb nodes animated by the existing snapshot-driven client. The carbine retains existing recoil, flash, aim and reload animations. Three original fictional energy devices are now available: balanced Pulse Carbine, quick Spark Projector and heavy Ion Caster. They use server-validated game-only loadouts with unique visual and sound cues, and short fixed-budget cosmetic energy bursts.
+The original game collision and combat rules remain unchanged; the imported scenery is cosmetic. The astronaut has articulated limb nodes animated by the existing snapshot-driven client. The carbine retains existing recoil, flash, aim and reload animations. Eight fictional energy devices are available, including the original Pulse Carbine, Spark Projector and Ion Caster. They use server-validated game-only loadouts with unique visual and sound cues, and short fixed-budget cosmetic energy bursts.

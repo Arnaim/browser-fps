@@ -1,8 +1,9 @@
 // Original synthesized sound cues; no samples or network requests.
-type Cue='spark'|'ion'|'shot'|'hit'|'kill'|'reload'|'ready'|'empty'|'step'|'damage'|'jump'|'land';
+type Cue='spark'|'ion'|'arc'|'flare'|'prism'|'glint'|'echo'|'shot'|'hit'|'kill'|'reload'|'ready'|'empty'|'step'|'damage'|'jump'|'land'|'roundstart'|'roundend';
 const sounds:Record<Cue,[OscillatorType,number,number,number,number]> = {
- shot:['sawtooth',190,58,.12,.12],spark:['triangle',520,220,.085,.095],ion:['sine',115,37,.24,.15],hit:['sine',880,440,.075,.13],kill:['triangle',520,1080,.19,.13],
+ shot:['sawtooth',190,58,.12,.12],spark:['triangle',520,220,.085,.095],ion:['sine',115,37,.24,.15],arc:['triangle',850,160,.16,.12],flare:['sawtooth',98,44,.18,.13],prism:['triangle',720,280,.095,.11],glint:['sine',490,180,.09,.10],echo:['triangle',350,120,.07,.08],hit:['sine',880,440,.075,.13],kill:['triangle',520,1080,.19,.13],
  reload:['triangle',210,340,.14,.09],ready:['sine',540,740,.10,.10],empty:['square',105,70,.05,.045],
+ roundstart:['sine',280,720,.22,.10],roundend:['triangle',520,165,.30,.10],
  step:['triangle',75,36,.075,.045],damage:['sawtooth',95,45,.16,.07],jump:['sine',105,180,.10,.05],land:['triangle',85,35,.11,.065]
 };
 export class GameAudio {

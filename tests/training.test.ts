@@ -27,17 +27,70 @@ test('fictional energy devices have independent ammunition, cooldown and respawn
  assert.ok(tryFire(a).state.cooldown<tryFire(b).state.cooldown);const revived=advance(damage(tryFire(b).state,120),2.4);assert.equal(revived.weapon,'ion');assert.equal(revived.ammo,8);
 });
 
-import {addPoint,advanceRound,freshRound,opponents,playerTeam} from '../shared/matches.ts';
+import {addPoint,advanceRound,chooseOpenSlot,chooseBotToRemove,desiredBots,freshRound,opponents,playerTeam,matchOutcome} from '../shared/matches.ts';
 test('team score, friendly separation and round intermission are deterministic',()=>{
  assert.equal(opponents(playerTeam('team',0),playerTeam('team',2)),false);assert.equal(opponents('cyan','amber'),true);
- let round=freshRound('team');for(let i=0;i<20;i++)round=addPoint(round,'cyan');const ended=advanceRound(round,.03,[]).state;assert.equal(ended.phase,'intermission');assert.equal(ended.winner,'Cyan team');assert.equal(advanceRound({...ended,seconds:.02},.03,[]).reset,true);
- const ffa=advanceRound(freshRound('ffa'),.03,[{name:'A',kills:15}]);assert.equal(ffa.state.winner,'A');
+ const ready={humans:2,ready:2,participants:2};let round={...freshRound('team'),phase:'playing' as const,seconds:240} as ReturnType<typeof freshRound>;for(let i=0;i<20;i++)round=addPoint(round,'cyan');const ended=advanceRound(round,.03,[],ready).state;assert.equal(ended.phase,'intermission');assert.equal(ended.winner,'Cyan team');assert.equal(advanceRound({...ended,seconds:.02},.03,[],ready).reset,true);
+ const ffa=advanceRound({...freshRound('ffa'),phase:'playing',seconds:240},.03,[{id:'a',name:'A',kills:15}],ready);assert.equal(ffa.state.winner,'A');
 });
 
-import {awardXP,decodeCareer,equip,newCareer} from '../shared/progression.ts';
+import {awardXP,decodeCareer,equip,newCareer,recordMatch,recordTrainingTarget} from '../shared/progression.ts';
 test('local cosmetics require XP and round awards are idempotent',()=>{
  assert.equal(equip(newCareer(),'amber').cosmetic,'aurora');const c=awardXP(newCareer(),120,'room:1');assert.equal(equip(c,'amber').cosmetic,'amber');assert.equal(awardXP(c,120,'room:1').xp,120);assert.equal(decodeCareer({xp:-1,cosmetic:'frost'}).cosmetic,'aurora');
 });
 
 import {adaptiveScale} from '../client/performance.ts';
 test('adaptive quality is bounded and reacts only to slow or fast sample',()=>{assert.equal(adaptiveScale(.5,12),.5);assert.equal(adaptiveScale(.75,20),.625);assert.equal(adaptiveScale(.75,40),.75);assert.equal(adaptiveScale(1,60),1);});
+
+import {resolveLoadout} from '../shared/loadouts.ts';
+import {OPERATORS} from '../shared/operators.ts';
+test('operator catalog has four stable identities and ignores injected stats',()=>{assert.equal(Object.keys(OPERATORS).length,4);const l=resolveLoadout({operator:'specter',primary:'ion',speed:999,damage:999});assert.deepEqual(l,{operator:'specter',primary:'ion',secondary:'glint'});assert.deepEqual(resolveLoadout({operator:'unknown',primary:'invalid'}),{operator:'vanguard',primary:'pulse',secondary:'glint'});assert.equal(Object.isFrozen(l),true);});
+
+import {switchEquipment} from '../shared/training.ts';
+test('armory switching preserves two magazines, cancels recharge and restores loadout on respawn',()=>{
+ let s=freshCombat('arc','echo');s=tryFire(s,true).state;assert.equal(s.ammo,9);s=beginReload(s);s=switchEquipment(s,'secondary');assert.equal(s.weapon,'echo');assert.equal(s.ammo,18);assert.equal(s.reload,0);assert.equal(s.stowed.ammo,9);s=advance(s,.5);s=tryFire(s,true).state;assert.equal(s.ammo,17);s=switchEquipment(s,'primary');assert.equal(s.ammo,9);assert.equal(s.stowed.ammo,17);const respawned=advance(damage(s,120),2.4);assert.equal(respawned.slot,'primary');assert.equal(respawned.weapon,'arc');assert.equal(respawned.ammo,10);assert.equal(respawned.stowed.weapon,'echo');assert.equal(respawned.stowed.ammo,18);
+});
+test('semi requires a trigger edge, burst consumes exactly three cells per activation',()=>{
+ let s=freshCombat('arc');s=tryFire(s,true).state;s=advance(s,.4);const hold=tryFire(s,true);assert.equal(hold.fired,false);s=tryFire(hold.state,false).state;assert.equal(tryFire(s,true).fired,true);
+ s=freshCombat('prism');s=tryFire(s,true).state;for(let n=0;n<2;n++){s=advance(s,.15);const shot=tryFire(s,false);assert.equal(shot.fired,true);s=shot.state;}assert.equal(s.ammo,18);s=advance(s,.2);assert.equal(tryFire(s,false).fired,false);
+});
+
+test('public CPU fill yields to humans and lobby-warmup pauses without humans',()=>{
+ assert.equal(desiredBots(true,0,0,1,8),0);assert.equal(desiredBots(true,0,1,1,8),3);assert.equal(desiredBots(true,0,3,3,8),1);assert.equal(desiredBots(true,0,4,4,8),0);assert.equal(desiredBots(false,3,1,7,8),1);
+ const lobby=freshRound('team');const wait=advanceRound(lobby,.03,[],{humans:2,ready:1,participants:4});assert.equal(wait.state.phase,'lobby');const warm=advanceRound(lobby,.03,[],{humans:2,ready:2,participants:4});assert.equal(warm.state.phase,'warmup');const playing=advanceRound({...warm.state,seconds:.02},.03,[],{humans:2,ready:2,participants:4});assert.equal(playing.started,true);assert.equal(playing.state.phase,'playing');assert.equal(advanceRound(playing.state,.05,[],{humans:0,ready:0,participants:0}).state.seconds,playing.state.seconds);
+});
+
+test('team slot assignment prefers the underrepresented side and balances CPU removal',()=>{const members=[{slot:0,bot:false,team:'cyan' as const},{slot:2,bot:true,team:'cyan' as const},{slot:7,bot:true,team:'amber' as const}];assert.equal(chooseOpenSlot('team',members,8),1);assert.equal(chooseBotToRemove('team',members),2);assert.equal(chooseOpenSlot('team',members,8,true)%2,1);});
+
+import {botInput,newBotBrain} from '../server/bots.ts';
+import {MAPS} from '../shared/maps.ts';
+import {spawnController,stepController,canStandAt} from '../shared/controller.ts';
+test('CPU patrol stays in the shared virtual arena and makes meaningful progress',()=>{const map=MAPS.hangar;const origin=spawnController(map),brain=newBotBrain(0);let p=origin;for(let tick=0;tick<240;tick++){const input=botInput(brain,{id:'bot',slot:0,team:'none',position:p,health:100,weapon:'pulse',ammo:24,reserve:96},[],map,tick);p=stepController(p,input,1/30,map);assert.ok(canStandAt(p.x,p.y,p.z,map));assert.equal(input.fire,false);}assert.ok(Math.hypot(p.x-origin.x,p.z-origin.z)>2);});
+
+import {frameSteps,friendlyMarkers} from '../shared/presentation.ts';
+test('slow render frames use bounded substeps without discarding normal elapsed time',()=>{
+ for(const seconds of [.016,.05,.08,.125,.2,2]){
+  const steps=frameSteps(seconds);assert.ok(steps.every(dt=>dt>0&&dt<=.05));assert.ok(Math.abs(steps.reduce((a,b)=>a+b,0)-Math.min(.2,seconds))<1e-8);assert.ok(steps.length<=4);
+ }
+ assert.deepEqual(frameSteps(NaN),[]);assert.deepEqual(frameSteps(-1),[]);
+});
+test('minimap markers exclude enemy and inactive players and all FFA opponents',()=>{
+ const self={id:'self',x:0,z:0,team:'cyan',health:100};
+ const others=[self,{...self,id:'ally'},{...self,id:'dead',health:0},{...self,id:'enemy',team:'amber'}];
+ assert.deepEqual(friendlyMarkers(self,others).map(p=>p.id),['ally']);
+ assert.deepEqual(friendlyMarkers({...self,team:'none'},others),[]);
+});
+
+test('round results use the winner identity rather than a duplicate guest nickname',()=>{
+ const round=advanceRound({...freshRound('ffa'),phase:'playing',seconds:1},.03,[{id:'winner',name:'Guest',kills:15},{id:'other',name:'Guest',kills:2}],{humans:2,ready:2,participants:2}).state;
+ assert.equal(matchOutcome(round,{id:'winner',team:'none'}),'win');
+ assert.equal(matchOutcome(round,{id:'other',team:'none'}),'loss');
+ const draw=advanceRound({...freshRound('team'),phase:'playing',seconds:0},.03,[],{humans:2,ready:2,participants:2}).state;
+ assert.equal(matchOutcome(draw,{id:'any',team:'cyan'}),'draw');
+});
+test('local career migrates old saves and counts played results exactly once',()=>{
+ const old=decodeCareer({xp:120,cosmetic:'amber',awards:[]});assert.equal(old.xp,120);assert.equal(old.completedMatches,0);
+ const training=recordTrainingTarget(old);assert.equal(training.trainingTargets,1);assert.equal(training.xp,128);
+ const played=recordMatch(training,'room:1','win',4);assert.equal(played.completedMatches,1);assert.equal(played.wins,1);assert.equal(played.eliminations,4);
+ assert.equal(recordMatch(played,'room:1','win',4),played);assert.equal(decodeCareer(played).xp,played.xp);
+});
