@@ -21,3 +21,11 @@ test('relay cover changes server movement and hit testing',()=>{
  assert.equal(targetHit(shooter,0,0,[{id:'victim',position:victim}],map),null);
  assert.equal(targetHit(shooter,0,0,[{id:'victim',position:{...p,z:4}}],map),'victim');
 });
+
+test('expanded Relay sectors are connected and all shared obstacles are traversable around',()=>{
+ const map=MAPS.relay;assert.equal(map.half,24);assert.equal(map.obstacles.length,21);
+ const lim=map.half*2-1,seen=new Set<string>(),q:Array<[number,number]>=[];
+ const add=(x:number,z:number)=>{const k=x+','+z;if(Math.abs(x)>lim||Math.abs(z)>lim||seen.has(k)||!canStandAt(x/2,0,z/2,map))return;seen.add(k);q.push([x,z]);};
+ add(0,map.trainingSpawn.z*2);for(let i=0;i<q.length;i++){const [x,z]=q[i];add(x+1,z);add(x-1,z);add(x,z+1);add(x,z-1);}
+ let total=0;for(let x=-lim;x<=lim;x++)for(let z=-lim;z<=lim;z++)if(canStandAt(x/2,0,z/2,map))total++;assert.equal(seen.size,total);
+});

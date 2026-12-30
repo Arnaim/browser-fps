@@ -1,0 +1,3 @@
+# Milestone 4.2D — Crimson Relay
+
+An original desert communications facility, distinct from the 60 m enclosed Hangar. The 48 m square uses a central reactor, two staggered transverse bulkhead lines with three openings apiece, north/south sector landmarks and side solar lanes. Shared fixture geometry is used by both server and clients. The layout test verifies all free-floor samples are connected and every spawn and training target is clear. Original low-poly cladding, vents and terminal graphics plus the existing credited CC0 models provide a visual identity without new assets or dynamic shadows. A protocol increment rejects outdated clients. No physical hardware performance claim is made.
