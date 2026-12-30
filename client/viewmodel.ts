@@ -3,7 +3,7 @@ import {operatorProfile} from '../shared/operators.ts';
 import type {OperatorId} from '../shared/operators.ts';
 import {COSMETICS} from '../shared/progression.ts';
 import type {CosmeticId} from '../shared/progression.ts';
-import {weaponProfile} from '../shared/weapons.ts';
+import {weaponProfile,WEAPONS} from '../shared/weapons.ts';
 import type {WeaponId} from '../shared/weapons.ts';
 import { fittedModel } from './vendor.ts';
 export class ViewModel {
@@ -11,7 +11,7 @@ export class ViewModel {
  readonly camera=new THREE.PerspectiveCamera(65,1,.02,10);
  readonly gun=new THREE.Group();
  readonly flash:THREE.Mesh;
- private recoil=0;private flashTime=0;private phase=0;private weapon:WeaponId='pulse';private vendor:THREE.Group|undefined;private fallback:THREE.Mesh[]=[];private variants=new Map<WeaponId,THREE.Group>();private sleeveMat:THREE.MeshStandardMaterial;private gloveMat:THREE.MeshStandardMaterial;
+ private recoil=0;private flashTime=0;private phase=0;private weapon:WeaponId='pulse';private models=new Map<WeaponId,THREE.Group>();private loading=new Set<WeaponId>();private failed=new Set<WeaponId>();private fallback:THREE.Mesh[]=[];private variants=new Map<WeaponId,THREE.Group>();private sleeveMat:THREE.MeshStandardMaterial;private gloveMat:THREE.MeshStandardMaterial;
  constructor(){
   const metal=new THREE.MeshStandardMaterial({color:0x26394b,metalness:.45,roughness:.55});
   const shell=new THREE.MeshStandardMaterial({color:0xb8cbd7,metalness:.25,roughness:.55});
@@ -47,7 +47,7 @@ export class ViewModel {
   const ring=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.095,8),metal);ring.rotation.x=Math.PI/2;ring.position.z=-.52;this.gun.add(ring);fallback.push(ring);
   this.flash=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),new THREE.MeshBasicMaterial({color:0xffed98,transparent:true,opacity:.9}));this.flash.position.z=-.60;this.flash.visible=false;this.gun.add(this.flash);
   // Two distinct original energy-device silhouettes (not real gun counterparts).
-  for(const id of ['spark','ion'] as const){
+  for(const id of Object.keys(WEAPONS).filter(id=>id!=='pulse') as WeaponId[]){
    const group=new THREE.Group();this.variants.set(id,group);this.gun.add(group);group.visible=false;
    const glowMat=new THREE.MeshBasicMaterial({color:weaponProfile(id).color});
    const add=(geo:THREE.BufferGeometry,mat:THREE.Material,x:number,y:number,z:number)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);group.add(m);return m;};
@@ -55,24 +55,23 @@ export class ViewModel {
     add(new THREE.BoxGeometry(.23,.17,.34),metal,0,0,-.10);add(new THREE.SphereGeometry(.11,10,8),shell,0,.025,-.31);
     for(const x of [-.085,.085]){add(new THREE.BoxGeometry(.045,.06,.25),glowMat,x,.045,-.38);add(new THREE.BoxGeometry(.06,.13,.24),dark,x,-.04,-.35);}
     add(new THREE.BoxGeometry(.13,.17,.12),shell,0,-.10,-.05);
-   }else{
+   }else if(id==='ion'){
     add(new THREE.BoxGeometry(.30,.21,.48),metal,0,0,-.13);const core=add(new THREE.CylinderGeometry(.095,.095,.32,10),glowMat,0,.015,-.41);core.rotation.x=Math.PI/2;
     for(const x of [-.14,.14]){add(new THREE.BoxGeometry(.075,.19,.42),shell,x,.01,-.29);add(new THREE.BoxGeometry(.025,.055,.35),glowMat,x,.11,-.29);}
     add(new THREE.BoxGeometry(.16,.16,.16),dark,0,-.14,-.1);
-   }
+   }else{const small=weaponProfile(id).slot==='secondary';const length=small?.26:id==='arc'?.57:.42;add(new THREE.BoxGeometry(small?.14:.23,.15,length),metal,0,0,-length*.22);add(new THREE.BoxGeometry(.12,.05,length*.82),glowMat,0,.08,-length*.20);add(new THREE.BoxGeometry(.10,.16,.10),dark,0,-.12,-.04);if(id==='flare')add(new THREE.SphereGeometry(.10,8,6),shell,0,.005,-length*.55);}
+
   }
   this.scene.add(this.gun,new THREE.HemisphereLight(0xd6eeff,0x243044,2.2));
   const light=new THREE.DirectionalLight(0xffdfb0,2.0);light.position.set(-2,3,1);this.scene.add(light);
   this.gun.position.set(.30,-.24,-.56);
-  void fittedModel('quaternius/pulse-carbine.glb',.85,'z',Math.PI/2).then(model=>{
-   model.position.set(0,-.14,-.16);this.gun.add(model);this.vendor=model;this.setWeapon(this.weapon);
-   document.documentElement.dataset.vendorWeapon='ready';
-  }).catch(()=>{document.documentElement.dataset.vendorWeapon='fallback';});
-
+  this.setWeapon('pulse');
  }
  setOperator(id:OperatorId){this.gloveMat.color.setHex(operatorProfile(id).suit);document.documentElement.dataset.operator=id;}
  setCosmetic(id:CosmeticId){this.sleeveMat.color.setHex(COSMETICS[id].color);}
- setWeapon(id:WeaponId){this.weapon=id;const pulse=id==='pulse';for(const m of this.fallback)m.visible=pulse&&!this.vendor;if(this.vendor)this.vendor.visible=pulse;for(const [key,g] of this.variants)g.visible=key===id;(this.flash.material as THREE.MeshBasicMaterial).color.setHex(weaponProfile(id).color);document.documentElement.dataset.weapon=id;}
+ private refresh(){const id=this.weapon,ready=this.models.has(id);for(const m of this.fallback)m.visible=id==='pulse'&&!ready;for(const [key,g] of this.variants)g.visible=key===id&&!ready;for(const [key,g] of this.models)g.visible=key===id;document.documentElement.dataset.vendorWeapon=ready?'ready':this.failed.has(id)?'fallback':'loading';document.documentElement.dataset.weapon=id;}
+ setWeapon(id:WeaponId){this.weapon=id;const profile=weaponProfile(id);(this.flash.material as THREE.MeshBasicMaterial).color.setHex(profile.color);this.flash.position.z=-Math.max(.35,profile.scale*.7);this.refresh();if(this.models.has(id)||this.loading.has(id)||this.failed.has(id))return;this.loading.add(id);void fittedModel(profile.asset as Parameters<typeof fittedModel>[0],profile.scale,'z',Math.PI/2).then(model=>{model.position.set(0,-.14,-.16);this.gun.add(model);this.models.set(id,model);this.refresh();}).catch(()=>{this.failed.add(id);this.refresh();}).finally(()=>this.loading.delete(id));}
+
  resize(aspect:number){this.camera.aspect=aspect;this.camera.updateProjectionMatrix();}
  fire(){this.recoil=Math.min(.12,this.recoil+(this.weapon==='ion'?.095:this.weapon==='spark'?.038:.058));this.flashTime=.065;this.flash.visible=true;}
  update(dt:number,moving:boolean,sprint:boolean,aim:boolean,reload:number,alive:boolean){

@@ -25,3 +25,6 @@ A low-poly, original science-fiction browser arena FPS with a coherent character
 | A6 | Progression and release | Cosmetic-only progression; durable retention only if feasible free hosting is verified; release verification, protocol compatibility, physical device test handoff and documented hosting limits. |
 
 No new production release is declared until the relevant gate is actually tested. A1 implements the roster and contract, not a full competitive game. Other features remain at the 1.0 baseline until their gate is complete.
+
+### A2 implementation
+Six primaries and two sidearms (all free and fictional), each with a model, named role, mode, game-only resource/reach profile, first-person display and remote model. The active and stowed magazines are separate canonical state; switching preserves cells and cancels only the active recharge. The server validates slot changes and fire edges, enforces cadence and virtual reach, and preserves loadout on respawn. Semi-auto requires a trigger edge; burst consumes at most three cells per trigger. Existing operator appearance is independent from mechanics. Additional model sources and CC0 credits recorded in the verified asset manifest.

@@ -1,6 +1,6 @@
 # Browser FPS
 
-**Architecture candidate A1:** [next-phase plan](docs/GAME_ARCHITECTURE.md). The public link below remains 1.0 until a compatible new client/server release is approved. This candidate introduces a server-validated four-operator roster and shared loadout contract (protocol 8).
+**Architecture candidate A2:** [next-phase plan](docs/GAME_ARCHITECTURE.md). The public link below remains 1.0 until a compatible new client/server release is approved. This candidate introduces a server-validated four-operator roster, eight fictional energy devices with separate primary and sidearm magazines, three fire modes, model-driven first/third-person displays and shared loadouts (protocol 9).
 
 [Play the development build](https://arnaim.github.io/browser-fps/)
 

@@ -19,10 +19,10 @@ test('two independent network clients share a private room, move and fight autho
   assert.ok(ready,logs);
   const ca=new Client(url),cb=new Client(url);a=await ca.create('invite',{name:'Alpha',protocol:NET_PROTOCOL});
   let sa:Snapshot|undefined,sb:Snapshot|undefined;a.onMessage('snapshot',(s:Snapshot)=>sa=s);
-  b=await cb.joinById(a.roomId,{name:'Bravo',protocol:NET_PROTOCOL,loadout:{operator:'specter',primary:'ion',damage:999}});b.onMessage('snapshot',(s:Snapshot)=>sb=s);b.onMessage('hit',()=>{});a.onMessage('hit',()=>{});
+  b=await cb.joinById(a.roomId,{name:'Bravo',protocol:NET_PROTOCOL,loadout:{operator:'specter',primary:'ion',secondary:'echo',damage:999}});b.onMessage('snapshot',(s:Snapshot)=>sb=s);b.onMessage('hit',()=>{});a.onMessage('hit',()=>{});
   await until(()=>sa?.players.length===2&&sb?.players.length===2);
   assert.equal(a.roomId,b.roomId);const bid=b.sessionId,aid=a.sessionId;assert.notEqual(aid,bid);
-  const before=sa!.players.find(p=>p.id===bid)!;assert.equal(before.operator,'specter');assert.equal(before.weapon,'ion');assert.equal(before.ammo,8);
+  const before=sa!.players.find(p=>p.id===bid)!;assert.equal(before.operator,'specter');assert.equal(before.weapon,'ion');assert.equal(before.ammo,8);assert.equal(before.stowedWeapon,'echo');b.send('input',{...idleInput(),slot:'secondary'});await until(()=>sa?.players.find(p=>p.id===bid)?.weapon==='echo');assert.equal(sa!.players.find(p=>p.id===bid)!.ammo,18);b.send('input',{...idleInput(),slot:'primary'});await until(()=>sa?.players.find(p=>p.id===bid)?.weapon==='ion');
   b.send('input',{...idleInput(),yaw:Math.PI,strafe:1,sequence:1,x:999,health:999});await until(()=>Math.abs((sa?.players.find(p=>p.id===bid)?.x??0)-before.x)>.2);
   assert.equal(sa!.players.find(p=>p.id===bid)!.ack,1);b.send('input',{...idleInput(),yaw:Math.PI,sequence:2});assert.ok(Math.abs(sa!.players.find(p=>p.id===bid)!.x)<30);
   // The expanded hangar deliberately separates the first two spawn points.
