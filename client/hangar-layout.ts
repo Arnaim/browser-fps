@@ -30,7 +30,7 @@ function floorTexture(){
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=2;return tex;
 }
 export function buildHangarLayout(scene:THREE.Scene):Environment{
- const root=new THREE.Group();root.name='Hangar layout lab';scene.add(root);scene.background=new THREE.Color(0x69736f);scene.fog=new THREE.Fog(0x69736f,62,105);
+ const root=new THREE.Group();root.name='Hangar layout lab';scene.add(root);scene.background=new THREE.Color(0x69736f);scene.fog=new THREE.Fog(0x69736f,76,125);
  const blockers:THREE.Mesh[]=[];const cube=new THREE.BoxGeometry(1,1,1);const tex=floorTexture();
  const materials={
   wall:new THREE.MeshStandardMaterial({color:0xb4b1a3,roughness:.96}),
