@@ -8,7 +8,7 @@ Tactical upgrade V8: [grounded industrial facilities for both maps](docs/TACTICA
 
 ### Environment overhaul M1
 
-[Asset library preview](https://arnaim.github.io/browser-fps/asset-lab.html) — 42 new CC0 models, creator provenance, local GLB loading and a lazy orbit viewer. [Acquisition and map-expansion plan](docs/ENVIRONMENT_OVERHAUL.md). Current playable map geometry remains unchanged in M1.
+[Asset library preview](https://arnaim.github.io/browser-fps/asset-lab.html) — 142 curated CC0 models across ten collections, creator provenance, local GLB loading and a lazy orbit viewer. [Acquisition and map-expansion plan](docs/ENVIRONMENT_OVERHAUL.md). Current playable map geometry remains unchanged in M1.
 
 ### Slower combat balance (1.2.3)
 
