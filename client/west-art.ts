@@ -1,3 +1,4 @@
+import {mountHangarBay} from './hangar-model-bays.ts';
 import { fittedEnvironmentModel } from './environment-library.ts';
 import * as THREE from 'three';
 import {WEST_FIXTURES} from '../shared/west-art.ts';
@@ -72,6 +73,9 @@ export function buildWestArt(root:THREE.Group,blockers:THREE.Mesh[]){
   const {x,z,width:w,depth:d,height:h}=f;
   const mesh=new THREE.Mesh(cube,proxy);mesh.position.set(x,h/2,z);mesh.scale.set(w,h,d);mesh.visible=false;art.add(mesh);blockers.push(mesh);
   const accent:K=f.zone==='cargo'?'olive':f.zone==='store'?'blue':'orange';
+  if(mountHangarBay(root,art,vendor,f,()=>disposed,()=>{root.userData.westProps=++loaded;})){
+   sign(f.label,x,h*.085,z+d/2+.044,Math.min(w*.7,2.3),.24);continue;
+  }
   if(f.kind==='freight'){
    // Joined freight cases, one narrow seam creates a stacked silhouette.
    freight(x,0,z,w,h*.57,d,accent);freight(x,h*.57,z,w*.98,h*.43,d*.96,f.zone==='store'?'grey':'ochre');
