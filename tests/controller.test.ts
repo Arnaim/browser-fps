@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnController,stepController,canStandAt } from '../shared/controller.ts';
-import { WALK_SPEED } from '../shared/arena.ts';
+import { WALK_SPEED,PLAYER_RADIUS } from '../shared/arena.ts';
+import { MAPS } from '../shared/maps.ts';
 const input={forward:0,strafe:0,yaw:0,sprint:false,jump:false,aim:false};
 test('sprint is faster than walking; aiming is slower',()=>{
  const p=spawnController(),walk=stepController(p,{...input,forward:1},.05),sprint=stepController(p,{...input,forward:1,sprint:true},.05),aim=stepController(p,{...input,forward:1,aim:true,sprint:true},.05);
@@ -15,7 +16,15 @@ test('jump only starts on ground and returns safely to floor',()=>{
  assert.equal(p.y,0);assert.equal(p.vy,0);assert.equal(p.grounded,true);
 });
 test('controller respects boundaries and cover',()=>{
- assert.equal(canStandAt(30,0,0),false);assert.equal(canStandAt(0,0,3.4),false);assert.equal(canStandAt(0,1.7,3.4),true);
+ const map=MAPS.hangar;
+ assert.equal(map.half,36);
+ // Check both sides of the actual map boundary, including the new extension.
+ assert.equal(canStandAt(30,0,0,map),true);
+ assert.equal(canStandAt(map.half-PLAYER_RADIUS-.01,0,0,map),true);
+ assert.equal(canStandAt(map.half-PLAYER_RADIUS+.01,0,0,map),false);
+ assert.equal(canStandAt(-map.half+PLAYER_RADIUS-.01,0,0,map),false);
+ assert.equal(canStandAt(0,0,map.half-PLAYER_RADIUS+.01,map),false);
+ assert.equal(canStandAt(0,0,-map.half+PLAYER_RADIUS-.01,map),false);assert.equal(canStandAt(0,0,3.4),false);assert.equal(canStandAt(0,1.7,3.4),true);
  const p={x:0,y:0,z:4.65,vy:0,grounded:true};assert.equal(stepController(p,{...input,forward:1,sprint:true},.05).z,p.z);
 });
 test('diagonal movement normalized and invalid inputs ignored',()=>{
