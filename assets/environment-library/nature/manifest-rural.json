@@ -1,0 +1,56 @@
+{
+  "source": "kayquer/nature-countryside-low-poly-3d-models",
+  "ref": "b0a362a284ca48d5d4dd2e6036de2ac5468183c2",
+  "license": "CC0-1.0",
+  "creator": "Kayque Rotondo",
+  "files": [
+    {
+      "path": "small-farmhouse.glb",
+      "sourcePath": "models/small_farmhouse.glb",
+      "blobSha": "76cc35ccd7860028cde4b7e68d310429f5b71e96",
+      "bytes": 13616
+    },
+    {
+      "path": "barn.glb",
+      "sourcePath": "models/barn.glb",
+      "blobSha": "2e256a898e656eae47dd7d99bfb1cd1834d49181",
+      "bytes": 20896
+    },
+    {
+      "path": "water-tank-tower.glb",
+      "sourcePath": "models/water_tank_tower.glb",
+      "blobSha": "743fd8f45d45cf29e4cb85dcdf6b930d7bf0f2e4",
+      "bytes": 16292
+    },
+    {
+      "path": "farm-gate.glb",
+      "sourcePath": "models/farm_gate.glb",
+      "blobSha": "acf98445c9a0faaf804f18705a9745800dc769c1",
+      "bytes": 15892
+    },
+    {
+      "path": "wooden-utility-pole.glb",
+      "sourcePath": "models/wooden_utility_pole.glb",
+      "blobSha": "b2ca3d3136cd19b9a313f1264c22357b1821c034",
+      "bytes": 17132
+    },
+    {
+      "path": "stone-retaining-wall.glb",
+      "sourcePath": "models/stone_retaining_wall.glb",
+      "blobSha": "569f00bec85a62983233db1ad9f45324107cde5b",
+      "bytes": 51292
+    },
+    {
+      "path": "railway-track-wooden-sleepers.glb",
+      "sourcePath": "models/railway_track_wooden_sleepers.glb",
+      "blobSha": "e2ffb11275c81bee9c3b2be99f5dceec1521e95c",
+      "bytes": 29520
+    },
+    {
+      "path": "wire-fence.glb",
+      "sourcePath": "models/wire_fence.glb",
+      "blobSha": "e364a435402b18934805cd762482c4541dbbd676",
+      "bytes": 43152
+    }
+  ]
+}
