@@ -120,7 +120,8 @@ async function connect(kind:'quick'|'private'|'join'|'reconnect'){
   statusLabel.textContent='Server reachable and compatible.';message.textContent='Joining match…';phase='matchmaking';client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
-  const next=kind==='quick'?await client.joinOrCreate(options.mode==='control'?(options.map==='relay'?'public_control_relay':'public_control_hangar'):options.mode==='team'?(options.map==='relay'?'public_team_relay':'public_team_hangar'):(options.map==='relay'?'public_relay':'public_arena'),options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
+  const publicName=options.mode==='control'?'public_control_'+options.map:options.mode==='team'?'public_team_'+options.map:options.map==='hangar'?'public_arena':'public_'+options.map;
+  const next=kind==='quick'?await client.joinOrCreate(publicName,options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
   try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   attach(next);
  }catch(error){const detail=joinError(error,phase);message.textContent='Unable to join: '+detail;statusLabel.textContent=detail;}
@@ -130,7 +131,7 @@ async function refreshRooms(){
  const button=el<HTMLButtonElement>('refreshrooms'),list=el('roomlist');button.disabled=true;list.textContent='Checking public rooms…';
  try{const url=new URL(serverUrl());url.protocol=url.protocol==='wss:'?'https:':url.protocol==='ws:'?'http:':url.protocol;
   const response=await fetch(new URL('/rooms',url),{signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('Directory unavailable');const result=await response.json();if(!Array.isArray(result.rooms))throw new Error('Unexpected directory response');list.replaceChildren();
-  for(const r of result.rooms.slice(0,8)){if(!r||!['hangar','relay'].includes(r.map)||!['ffa','team','control'].includes(r.mode)||typeof r.id!=='string'||!/^[-_A-Za-z0-9]{1,32}$/.test(r.id)||!Number.isInteger(r.players)||r.players<1||r.players>8)continue;
+  for(const r of result.rooms.slice(0,8)){if(!r||!['hangar','relay','district'].includes(r.map)||!['ffa','team','control'].includes(r.mode)||typeof r.id!=='string'||!/^[-_A-Za-z0-9]{1,32}$/.test(r.id)||!Number.isInteger(r.players)||r.players<1||r.players>8)continue;
    const row=document.createElement('button');row.className='secondary room-row';row.type='button';row.textContent=arenaMap(r.map).name+' · '+(r.mode==='control'?'Control':r.mode==='team'?'Team':'FFA')+' · '+r.players+' human / '+(Number.isInteger(r.bots)?r.bots:0)+' CPU';row.disabled=r.players>=8;row.addEventListener('click',()=>{invite.value=r.id;void connect('join');});list.append(row);
   }if(!list.children.length)list.textContent='No public rooms yet. Start Quick play to create one.';
  }catch{list.textContent='Room directory unavailable. Quick play and invite codes still work.';}finally{button.disabled=false;}
