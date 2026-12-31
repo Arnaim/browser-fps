@@ -1,0 +1,113 @@
+{
+  "source": "KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+  "ref": "6dfbcac9927d06283752c4defd4882cfe0d29666",
+  "license": "CC0-1.0",
+  "creator": "Kay Lousberg",
+  "files": [
+    {
+      "path": "space-truck.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/spacetruck.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacetruck.gltf",
+          "sha": "4c542b0e46558c57e3031f39fae8291e8d93a5d5"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacetruck.bin",
+          "sha": "643e118b33c04656f83f64df8cb6302f87c83b1a"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "003b1acc3d3edaee74f8188b49575a4df8ea7c05",
+      "bytes": 80052,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    },
+    {
+      "path": "large-space-truck.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.gltf",
+          "sha": "a3ca7a556a6369051cfcb82201d0c9d6fb687c20"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacetruck_large.bin",
+          "sha": "f07e0c7337ae5932fe14226652404bba58a541ba"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "f27dd9811e1e1bc9ce29fc912c2ad12e0f270b1a",
+      "bytes": 98276,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    },
+    {
+      "path": "drilling-rig.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/drill_structure.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/drill_structure.gltf",
+          "sha": "2616d9bccca39f0c1efe6a3a75c41fc18dea4f65"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/drill_structure.bin",
+          "sha": "8cbd21c3cb057a1aeafe5d3aa222f9203c38568d"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "9da8bca2e1d18b4f29b832117b718d403fd232d0",
+      "bytes": 96208,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    },
+    {
+      "path": "lander.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/lander_A.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/lander_A.gltf",
+          "sha": "d4a7d3da42e2a5cf4d5a14c3d9dc78ae6f3889d9"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/lander_A.bin",
+          "sha": "084e7d532bcd18fd51ac41e6f9843eb1a2fc9a9d"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "22ef9fccf4d182ec8ccfe3a348fe5248ebd51194",
+      "bytes": 108420,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    },
+    {
+      "path": "tall-support-structure.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/structure_tall.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/structure_tall.gltf",
+          "sha": "48341f2101c1bbf4dc5e8ac8f5ca5ca108a2f2b8"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/structure_tall.bin",
+          "sha": "77d6b35611c723f23bea82246dd3be8f4847416e"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "6edd9c8d9cac17eddf1857ed77c14cf7632a92d6",
+      "bytes": 68676,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    }
+  ]
+}
