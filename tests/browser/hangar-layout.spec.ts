@@ -25,6 +25,8 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-vendor-props')),{timeout:15000}).toBeGreaterThanOrEqual(8);
  await expect.poll(()=>[...importedAssets].some(p=>p.endsWith('/conveyor/conveyor.glb'))).toBeTruthy();
  await expect.poll(()=>[...importedAssets].some(p=>p.endsWith('/warehouse/cable-reel.glb'))).toBeTruthy();
+ await expect(page.locator('#viewport')).toHaveAttribute('data-hangar-bay-count','6');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-hangar-bay-loaded','6',{timeout:30000});
  await expect(page.locator('#layout-hud')).toBeVisible();await expect(page.locator('#layout-zone')).toHaveText('Arrival hall');
  await page.locator('#quality').selectOption('0.75');await page.locator('#threats').uncheck();await page.getByRole('button',{name:'Enter training arena'}).click();
  await expect(page.locator('#position')).toContainText('Z 25.0');
