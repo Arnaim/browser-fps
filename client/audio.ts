@@ -89,7 +89,7 @@ export class GameAudio{
  }
  play(cue:Cue){this.emit(cue,.85,0);}
  playAt(cue:Cue,x:number,z:number,level=1){const mix=spatialMix(this.listener,{x,z});this.emit(cue,mix.gain*level,mix.pan);}
- footstep(surface:Surface,x?:number,z?:number){const cue=surface==='metal'?'step-metal':'step-concrete';if(x===undefined||z===undefined)this.emit(cue,.62,0);else this.playAt(cue,x,z,.60);}
+ footstep(surface:Surface,x?:number,z?:number,volume=1){const cue=surface==='metal'?'step-metal':'step-concrete',gain=Math.max(0,Math.min(1,volume));if(x===undefined||z===undefined)this.emit(cue,.62*gain,0);else this.playAt(cue,x,z,.60*gain);}
  setAmbience(map?:MapId){
   const ctx=this.context,bus=this.bus;if(map===this.map)return;
   if(this.ambient){const old=this.ambient,gain=this.ambientGain;this.ambient=undefined;this.ambientGain=undefined;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {operatorProfile} from '../shared/operators.ts';
+import {operatorProfile,classProfile} from '../shared/operators.ts';
 import type {OperatorId} from '../shared/operators.ts';
 import {COSMETICS} from '../shared/progression.ts';
 import type {CosmeticId} from '../shared/progression.ts';
@@ -25,7 +25,7 @@ export class ViewModel{
  private sleeveMat=new THREE.MeshStandardMaterial({color:0x505b4b,roughness:.96});
  private trimMat=new THREE.MeshStandardMaterial({color:0x9aa9b5,roughness:.87});
  private padMat=new THREE.MeshStandardMaterial({color:0x484e46,roughness:.91});
- private recoil=0;private kick=0;private flashTime=0;private phase=0;private switchTime=0;private aiming=0;private run=0;private motion=0;private shownRecoil=0;private shownKick=0;
+ private operator:OperatorId='vanguard';private recoil=0;private kick=0;private flashTime=0;private phase=0;private switchTime=0;private aiming=0;private run=0;private motion=0;private shownRecoil=0;private shownKick=0;
  constructor(){
   this.gun.add(this.held);this.scene.add(this.gun,new THREE.HemisphereLight(0xf0f0e6,0x777a70,1.95));
   const light=new THREE.DirectionalLight(0xffedda,1.65);light.position.set(-2,3,1);this.scene.add(light);
@@ -51,7 +51,7 @@ export class ViewModel{
   this.art=createDeviceArt('pulse');this.devices.set('pulse',this.art);this.held.add(this.art.group);
   this.gun.position.set(.26,-.24,-.64);this.refresh();this.update(0,false,false,false,0,true);
  }
- setOperator(id:OperatorId){const p=operatorProfile(id);this.sleeveMat.color.setHex(p.suit);this.gloveMat.color.setHex(p.armor).multiplyScalar(.60);if(typeof document!=='undefined')document.documentElement.dataset.operator=id;}
+ setOperator(id:OperatorId){this.operator=id;const p=operatorProfile(id);this.sleeveMat.color.setHex(p.suit);this.gloveMat.color.setHex(p.armor).multiplyScalar(.60);if(typeof document!=='undefined')document.documentElement.dataset.operator=id;}
  setCosmetic(id:CosmeticId){this.trimMat.color.setHex(COSMETICS[id].color);}
  private refresh(){
   this.flash.position.copy(this.art.tip);this.flash.geometry.dispose();this.flash.geometry=flashGeometry(this.weapon);
@@ -62,7 +62,7 @@ export class ViewModel{
  setWeapon(id:WeaponId){
   if(this.weapon===id)return;this.held.remove(this.art.group);
   let next=this.devices.get(id);if(!next){next=createDeviceArt(id);this.devices.set(id,next);}
-  this.art=next;this.weapon=id;this.held.add(this.art.group);this.art.cell.position.copy(this.art.cellHome);this.switchTime=.25;this.recoil=0;this.kick=0;this.shownRecoil=0;this.shownKick=0;this.flashTime=0;this.refresh();
+  this.art=next;this.weapon=id;this.held.add(this.art.group);this.art.cell.position.copy(this.art.cellHome);this.switchTime=this.operator==='specter'?.17:.25;this.recoil=0;this.kick=0;this.shownRecoil=0;this.shownKick=0;this.flashTime=0;this.refresh();
  }
  resize(aspect:number){this.camera.aspect=aspect;this.camera.updateProjectionMatrix();}
  fire(){const f=weaponFeedback(this.weapon);this.recoil=Math.min(.14,this.recoil+f.recoil);this.kick=Math.min(.15,this.kick+f.kick);this.flashTime=f.duration;this.flash.visible=true;}
@@ -77,14 +77,14 @@ export class ViewModel{
  update(dt:number,moving:boolean,sprint:boolean,aim:boolean,reload:number,alive:boolean,reduced=false){
   const t=THREE.MathUtils.clamp(dt,0,.12),p=weaponProfile(this.weapon);
   this.gun.visible=alive;
-  const fx=weaponFeedback(this.weapon);this.recoil*=Math.exp(-t*fx.recovery);this.kick*=Math.exp(-t*(fx.recovery-.8));this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=alive&&this.flashTime>0&&!reduced;const fade=this.flashTime/fx.duration;
+  const fx=weaponFeedback(this.weapon),cls=classProfile(this.operator);this.recoil*=Math.exp(-t*fx.recovery*cls.recoilRecovery);this.kick*=Math.exp(-t*(fx.recovery-.8)*cls.recoilRecovery);this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=alive&&this.flashTime>0&&!reduced;const fade=this.flashTime/fx.duration;
   (this.flash.material as THREE.MeshBasicMaterial).opacity=.88*fade;const size=.65+.6*fade;this.flash.scale.set(fx.flashX*size,fx.flashY*size,1);this.flash.rotation.z=this.weapon==='arc'?0:this.phase*.7;
   this.aiming=THREE.MathUtils.lerp(this.aiming,aim?1:0,Math.min(1,t*15));
   this.run=THREE.MathUtils.lerp(this.run,sprint?1:0,1-Math.exp(-t*10));
   this.motion=THREE.MathUtils.lerp(this.motion,moving&&!reduced?1:0,1-Math.exp(-t*12));this.phase+=t*(9+4*this.run);
   const motionScale=reduced?.25:1;this.shownRecoil=THREE.MathUtils.lerp(this.shownRecoil,this.recoil*motionScale,1-Math.exp(-t*38));this.shownKick=THREE.MathUtils.lerp(this.shownKick,this.kick*motionScale,1-Math.exp(-t*36));
   this.switchTime=Math.max(0,this.switchTime-t);
-  const change=this.switchTime/.25,progress=reload>0?THREE.MathUtils.clamp(1-reload/p.reload,0,1):0;
+  const change=this.switchTime/(this.operator==='specter'?.17:.25),progress=reload>0?THREE.MathUtils.clamp(1-reload/(p.reload*cls.reloadMultiplier),0,1):0;
   const pose=visualReload(progress),lower=reload>0?pose.lower:0,transfer=reload>0?pose.module:0;
   const bob=reduced?0:.0015+this.motion*(.004+.007*this.run),small=p.slot==='secondary';
   const x=THREE.MathUtils.lerp(small?.23:.27,0,this.aiming)+Math.sin(this.phase)*bob;

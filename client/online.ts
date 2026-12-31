@@ -10,7 +10,7 @@ import type { Snapshot,PlayerSnapshot,Input } from '../shared/net.ts';
 import { ViewModel } from './viewmodel.ts';
 import {bindRoster} from './roster.ts';
 import {resolveLoadout} from '../shared/loadouts.ts';
-import {operatorProfile} from '../shared/operators.ts';
+import {operatorProfile,classProfile} from '../shared/operators.ts';
 import {matchMode,matchOutcome} from '../shared/matches.ts';
 import {primaryWeaponId,secondaryWeaponId,weaponProfile} from '../shared/weapons.ts';
 import type {SlotId} from '../shared/weapons.ts';
@@ -86,11 +86,11 @@ function attach(next:Room){
   if(spawnChanged){yaw=p.yaw;pitch=p.pitch;desiredSlot=p.slot;lastJumpSent=false;}
   const canPredict=active&&p.health>0&&s.round.phase==='playing';
   if(spawnChanged||phaseChanged||!canPredict)pending=[];
-  sequence=Math.max(sequence,p.ack);const map=arenaMap(s.map),reconciled=reconcile(p,pending,p.ack,map);pending=reconciled.remaining;
+  sequence=Math.max(sequence,p.ack);const map=arenaMap(s.map),reconciled=reconcile(p,pending,p.ack,map,p.operator);pending=reconciled.remaining;
   let anchor=reconciled.position;
   // Include the fractional render time after the last unacknowledged input.
   // Jump is an edge on the server, never repeated during this fraction.
-  const lastPending=pending[pending.length-1];if(canPredict&&lastPending){const fraction=Math.max(0,Math.min(1/30,(performance.now()-lastSend)/1000));if(fraction>0)anchor=stepController(anchor,{...lastPending.input,jump:false},fraction,map);}
+  const lastPending=pending[pending.length-1];if(canPredict&&lastPending){const fraction=Math.max(0,Math.min(1/30,(performance.now()-lastSend)/1000));if(fraction>0)anchor=stepController(anchor,{...lastPending.input,jump:false},fraction,map,p.operator);}
   localMotion.correct(anchor,map,spawnChanged||phaseChanged||!canPredict);
   if(!self||p.weapon!==self.weapon){view?.setWeapon(p.weapon);if(self&&active)audio.play('switch');}if(!self||p.operator!==self.operator)view?.setOperator(p.operator);
   if(self&&p.shots>self.shots){audio.play(p.weapon==='pulse'?'shot':p.weapon);view?.fire();}
@@ -99,7 +99,7 @@ function attach(next:Room){
   if(self&&self.reload>0&&p.reload===0&&p.ammo>self.ammo)audio.play('ready');
   const outcome=matchOutcome(s.round,p);if(outcome&&(p.shots>0||s.round.mode==='control'&&p.ready))career?.match(next.roomId+':'+s.round.round,outcome,p.kills);
   if(!self||snapshot?.map!==s.map||snapshot?.round.round!==s.round.round||p.health<=0||self.health<=0)localSteps.reset();
-  if(active&&p.health>0&&s.round.phase==='playing'){audio.setListener(p.x,p.z,yaw);const cue=localSteps.sample(p);if(cue.step)audio.footstep(surfaceAt(s.map,p.x,p.z));if(cue.land)audio.play('land');if(cue.jump)audio.play('jump');}else localSteps.reset();
+  if(active&&p.health>0&&s.round.phase==='playing'){audio.setListener(p.x,p.z,yaw);const cue=localSteps.sample(p);if(cue.step)audio.footstep(surfaceAt(s.map,p.x,p.z),undefined,undefined,classProfile(p.operator).footstepGain);if(cue.land)audio.play('land');if(cue.jump)audio.play('jump');}else localSteps.reset();
   if(snapshot?.round.phase!==s.round.phase){if(s.round.phase==='playing')audio.play('roundstart');else if(s.round.phase==='intermission')audio.play('roundend');}
   const mapChanged=!snapshot||snapshot.map!==s.map;self=p;snapshot=s;if(mapChanged){mapSelect.value=mapId(s.map);refreshArenaPreview();updateMapLabel();}lastSnapshot=performance.now();updateHud(s,p);
  });
@@ -139,7 +139,7 @@ el('leave').addEventListener('click',()=>{const current=room;intentional=true;to
 el('copy').addEventListener('click',async()=>{if(!room)return;const url=new URL(location.href);url.search='';url.searchParams.set('room',room.roomId);url.searchParams.set('map',mapId(snapshot?.map??mapSelect.value));url.searchParams.set('server',serverUrl());try{await navigator.clipboard.writeText(url.href);message.textContent='Invite link copied.';}catch{message.textContent=url.href;}});
 
 function updateHud(s:Snapshot,p:PlayerSnapshot){
- setText(el('weaponname'),weaponProfile(p.weapon).name.toUpperCase());setText(el('stowed'),'['+(p.slot==='primary'?'2':'1')+'] '+weaponProfile(p.stowedWeapon).name+' · '+p.stowedAmmo);setText(el('health'),String(p.health));el('healthbar').style.width=p.health+'%';setText(el('ammo'),String(p.ammo));setText(el('reserve'),String(p.reserve));
+ setText(el('weaponname'),weaponProfile(p.weapon).name.toUpperCase());setText(el('stowed'),'['+(p.slot==='primary'?'2':'1')+'] '+weaponProfile(p.stowedWeapon).name+' · '+p.stowedAmmo);setText(el('health'),String(p.health));const cls=classProfile(p.operator);el('healthbar').style.width=Math.min(100,100*p.health/cls.health)+'%';setText(el('class-health-label'),p.operator.toUpperCase()+' · '+cls.health+' MAX');el('health').title=p.health+' / '+cls.health+' HP';setText(el('radar-caption'),'ALLIES · '+cls.radarRange+' M');setText(el('ammo'),String(p.ammo));setText(el('reserve'),String(p.reserve));
  setText(el('weaponstate'),p.health<=0?'OFFLINE':p.reload>0?'RECHARGING':p.ammo===0?'EMPTY':'READY');
  const seconds=Math.ceil(s.round.seconds);const time=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');setText(el('matchmode'),s.round.mode==='control'?'CONTROL':s.round.mode==='team'?'TEAM MATCH':'FREE FOR ALL');setText(el('roundinfo'),s.round.phase==='lobby'?'Ready '+s.round.readyCount+'/'+s.round.humanCount+' · waiting for players':s.round.phase==='warmup'?(s.round.mode==='control'?'Buy phase · ':'Starting in ')+seconds+'s':s.round.phase==='intermission'?s.round.winner+' · Next round '+time:'Round '+s.round.round+' · '+time+(s.round.mode!=='ffa'?' · '+s.round.cyan+' : '+s.round.amber+' · '+p.team.toUpperCase():''));setText(el('human-count'),s.round.humanCount+' HUMAN · '+(s.players.length-s.round.humanCount)+' CPU');const ready=el<HTMLButtonElement>('ready');ready.textContent=p.ready?'Ready ✓ (toggle)':'Ready for match';ready.disabled=s.round.phase==='playing'||s.round.phase==='intermission';const banner=el('match-banner');let headline='',detail='';if(s.round.phase==='lobby'){headline='Waiting for ready players';detail=s.round.readyCount+' / '+s.round.humanCount+' ready';}else if(s.round.phase==='warmup'){headline='Match starts in '+seconds;detail=s.round.mode==='control'?'Buy equipment in the menu · one life per round':s.round.mode==='team'?'Team arena':'Free for all';}else if(s.round.phase==='intermission'){const outcome=matchOutcome(s.round,p);headline=outcome==='win'?'VICTORY':outcome==='loss'?'ROUND COMPLETE':'DRAW';detail=s.round.winner+' · '+p.kills+' eliminations / '+p.deaths+' deaths · next lobby '+time;}banner.hidden=!headline;if(headline){setText(el('match-banner-title'),headline);setText(el('match-banner-detail'),detail);}setText(el('count'),s.players.length+' / 8');setText(el('position'),'X '+p.x.toFixed(1)+' / Z '+p.z.toFixed(1));
  el('death').hidden=p.health>0;setText(el('respawn'),s.round.mode==='control'?'Waiting for next round':'Respawn in '+Math.max(0,p.respawn).toFixed(1)+' s');updateControlUI(s,p);
@@ -191,7 +191,7 @@ function boot(){
   const playing=!!(active&&self&&self.health>0&&snapshot?.round.phase==='playing');
   const input:Input=playing?{forward:f,strafe:s,yaw,pitch,sprint,aim:aiming,jump:jumpPulse||keys.has('Space'),fire:fire||keys.has('KeyF'),reload:reloadPulse||keys.has('KeyR')}:neutral();
   const fresh=playing&&now-lastSnapshot<PREDICTION_STALE_MS;
-  if(fresh&&snapshot)localMotion.advance(input,dt,arenaMap(snapshot.map));
+  if(fresh&&snapshot&&self)localMotion.advance(input,dt,arenaMap(snapshot.map),self.operator);
   if(room&&self&&inputCadence.ready(now,playing)){send(input);jumpPulse=false;reloadPulse=false;}
   setData(viewport,'motionMode',fresh?'render-prediction':playing?'network-hold':'authoritative');
   if(room&&now-lastPing>=2000){lastPing=now;try{room.send('ping',performance.now());}catch{}}
@@ -208,7 +208,7 @@ function boot(){
    const pos=remotePos.set(p.x,p.y,p.z),dx=pos.x-g.position.x,dz=pos.z-g.position.z,distance=g.position.distanceTo(pos);
    if(distance>4)g.position.copy(pos);else g.position.lerp(pos,Math.min(1,dt*15));
    g.rotation.y=p.yaw;if(p.shots>a.shots){a.model.fire();if(active&&snapshot?.round.phase==='playing'&&p.health>0)audio.playAt(p.weapon==='pulse'?'shot':p.weapon,p.x,p.z,.72);}a.shots=p.shots;
-   if(active&&snapshot?.round.phase==='playing'&&p.health>0){const cue=a.steps.sample(p);if(cue.step)audio.footstep(surfaceAt(selected.id,p.x,p.z),p.x,p.z);if(cue.land)audio.playAt('land',p.x,p.z,.65);}else a.steps.reset();
+   if(active&&snapshot?.round.phase==='playing'&&p.health>0){const cue=a.steps.sample(p);if(cue.step)audio.footstep(surfaceAt(selected.id,p.x,p.z),p.x,p.z,classProfile(p.operator).footstepGain);if(cue.land)audio.playAt('land',p.x,p.z,.65*classProfile(p.operator).footstepGain);}else a.steps.reset();
    const c=Math.cos(p.yaw),s=Math.sin(p.yaw),speed=distance>4?0:Math.min(9,Math.hypot(dx,dz)*15);
    if(p.health>0){a.poseTime+=dt;const interval=remotePoseInterval(Math.hypot(p.x-camera.position.x,p.z-camera.position.z),renderer.getPixelRatio()<=.75);if(a.poseTime>=interval){a.model.animate(Math.min(.12,a.poseTime),speed,p.grounded,p.pitch,p.reload>0,dx*c-dz*s,dx*s+dz*c,reduced.checked);a.poseTime=0;}}else a.poseTime=1;
   }

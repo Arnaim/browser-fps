@@ -3,7 +3,7 @@ import type {WeaponId,SlotId} from './weapons.ts';
 import {classProfile,operatorId} from './operators.ts';
 import type {OperatorId} from './operators.ts';
 // Seconds are simulation time. Active and stowed magazines are unique state, never duplicated.
-export const MAGAZINE=24, START_RESERVE=96, MAX_HEALTH=110;
+export const MAGAZINE=24, START_RESERVE=96, MAX_HEALTH=120;
 export const SHOT_INTERVAL=.135, RELOAD_SECONDS=1.3, RESPAWN_SECONDS=2.2;
 export const TARGET_HEALTH=2, TARGET_RESPAWN=3;
 type Magazine={weapon:WeaponId;ammo:number;reserve:number};
