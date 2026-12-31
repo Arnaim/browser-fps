@@ -34,7 +34,7 @@ import './online.css';
 import './tactical-ui.css';
 import {bindArenaPreview,syncLobbyRows} from './interface.ts';
 import {bindControlShop,updateControlUI,createControlMarker} from './control-ui.ts';
-import {OFFICIAL_SERVER,normalizeServer,chooseEndpoint,waitForServer,joinError} from './connection.ts';
+import {OFFICIAL_SERVER,directServerGameUrl,normalizeServer,chooseEndpoint,waitForServer,joinError} from './connection.ts';
 
 function el<T extends HTMLElement=HTMLElement>(id:string):T{const e=document.getElementById(id);if(!e)throw new Error('Missing '+id);return e as T;}
 const viewport=el('viewport'),menu=el('menu'),message=el('message'),joined=el('joined'),joinform=el('joinform'),rejoinbox=el('rejoinbox');
@@ -61,13 +61,34 @@ let savedEndpoint:string|null=null;try{savedEndpoint=localStorage.getItem('fps-s
 endpoint.value=chooseEndpoint(params.get('server'),sameServerPage?null:savedEndpoint,sameServerPage?'':import.meta.env.VITE_GAME_SERVER_URL||'',defaultEndpoint,location.protocol);
 invite.value=params.get('room')||'';
 function serverUrl(){return normalizeServer(endpoint.value,location.protocol);}
-const statusLink=el<HTMLAnchorElement>('server-health-link'),statusLabel=el('server-check-result'),resetServer=el<HTMLButtonElement>('reset-server'),testServer=el<HTMLButtonElement>('test-server');
+const statusLink=el<HTMLAnchorElement>('server-health-link'),directServerLink=el<HTMLAnchorElement>('direct-server-link'),statusLabel=el('server-check-result'),resetServer=el<HTMLButtonElement>('reset-server'),testServer=el<HTMLButtonElement>('test-server');
+let manuallySelectedServer=false;
+const savedSelection=endpoint.value;
+function syncDirectLink(){directServerLink.href=directServerGameUrl(mapSelect.value);}
+syncDirectLink();mapSelect.addEventListener('change',syncDirectLink);
+function recoveryHint(phase:'address'|'health'|'matchmaking'){
+ return phase==='health'&&location.origin!==OFFICIAL_SERVER?' Try “Play multiplayer on the game server” below: it avoids cross-site browser requests.':'';
+}
+// Preserve intentional custom servers and invite-link URLs; only recover from a
+// stale automatically restored server address after its health check fails.
+async function checkServerWithRecovery(url:string,onRetry:(attempt:number,total:number)=>void){
+ try{await waitForServer(url,{onRetry});return {url,recovered:false};}
+ catch(error){
+  const staleSaved=!sameServerPage&&!params.get('server')&&!manuallySelectedServer&&!!savedEndpoint&&url===savedSelection&&url!==defaultEndpoint;
+  if(!staleSaved)throw error;
+  statusLabel.textContent='Saved server unreachable. Trying the official server instead…';
+  await waitForServer(defaultEndpoint,{onRetry});
+  endpoint.value=defaultEndpoint;savedEndpoint=null;
+  try{localStorage.removeItem('fps-server');}catch{}
+  syncStatusLink();return {url:defaultEndpoint,recovered:true};
+ }
+}
 function syncStatusLink(){try{statusLink.href=new URL('/health',serverUrl()).href;}catch{statusLink.href=OFFICIAL_SERVER+'/health';}}
-syncStatusLink();endpoint.addEventListener('input',()=>{syncStatusLink();statusLabel.textContent='';});
-resetServer.addEventListener('click',()=>{if(connecting||room)return;endpoint.value=defaultEndpoint;try{localStorage.removeItem('fps-server');}catch{}syncStatusLink();statusLabel.textContent='Default server restored.';});
+syncStatusLink();endpoint.addEventListener('input',()=>{manuallySelectedServer=true;syncStatusLink();statusLabel.textContent='';});
+resetServer.addEventListener('click',()=>{if(connecting||room)return;endpoint.value=defaultEndpoint;manuallySelectedServer=false;savedEndpoint=null;try{localStorage.removeItem('fps-server');}catch{}syncStatusLink();statusLabel.textContent='Default server restored.';});
 testServer.addEventListener('click',async()=>{if(connecting||room)return;setBusy(true);statusLabel.textContent='Checking server…';
- try{const url=serverUrl();await waitForServer(url,{onRetry:(a,n)=>statusLabel.textContent='Waking server… attempt '+a+'/'+n});statusLabel.textContent='Server reachable and compatible.';}
- catch(error){statusLabel.textContent=joinError(error,'health');}finally{setBusy(false);}
+ try{const result=await checkServerWithRecovery(serverUrl(),(a,n)=>statusLabel.textContent='Checking server… attempt '+a+'/'+n);statusLabel.textContent=result.recovered?'Saved address was unavailable; official server is reachable.':'Server reachable and compatible.';}
+ catch(error){statusLabel.textContent=joinError(error,'health')+recoveryHint('health');}finally{setBusy(false);}
 });
 function setLoadoutLocked(locked:boolean){for(const id of ['operatorselect','weaponselect','secondaryselect'])el<HTMLSelectElement>(id).disabled=locked;el('loadout-lock').hidden=!locked;}
 function setBusy(b:boolean){connecting=b;for(const button of buttons)button.disabled=b||!canRender;resetServer.disabled=b;testServer.disabled=b;endpoint.disabled=b;}
@@ -103,7 +124,7 @@ function attach(next:Room){
   if(!self||snapshot?.map!==s.map||snapshot?.round.round!==s.round.round||p.health<=0||self.health<=0)localSteps.reset();
   if(active&&p.health>0&&s.round.phase==='playing'){audio.setListener(p.x,p.z,yaw);const cue=localSteps.sample(p);if(cue.step)audio.footstep(surfaceAt(s.map,p.x,p.z),undefined,undefined,classProfile(p.operator).footstepGain);if(cue.land)audio.play('land');if(cue.jump)audio.play('jump');}else localSteps.reset();
   if(snapshot?.round.phase!==s.round.phase){if(s.round.phase==='playing')audio.play('roundstart');else if(s.round.phase==='intermission')audio.play('roundend');}
-  const mapChanged=!snapshot||snapshot.map!==s.map;self=p;snapshot=s;if(mapChanged){mapSelect.value=mapId(s.map);refreshArenaPreview();updateMapLabel();}lastSnapshot=performance.now();updateHud(s,p);
+  const mapChanged=!snapshot||snapshot.map!==s.map;self=p;snapshot=s;if(mapChanged){mapSelect.value=mapId(s.map);refreshArenaPreview();updateMapLabel();syncDirectLink();}lastSnapshot=performance.now();updateHud(s,p);
  });
  next.onMessage('hit',(event:{killed:boolean;x:number;y:number;z:number})=>{if(room!==next)return;hitTime=.2;el('hitmarker').style.color=event.killed?'#e5bd7b':'#eee8d7';audio.play(event.killed?'kill':'hit');const id=weaponProfile(self?.weapon).id;sparks?.burst(event.x,event.y,event.z,weaponProfile(id).color,id);audio.play(weaponImpactCue(id));});
  next.onMessage('purchase-result',(result:{ok:boolean})=>{if(room===next)el('shop-result').textContent=result.ok?'Equipment acquired.':'Purchase unavailable.';});
@@ -115,16 +136,16 @@ async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  if(connecting||room)return;setBusy(true);message.textContent='Connecting… a sleeping free server may need time to wake up.';
  let phase:'address'|'health'|'matchmaking'='address';
  try{
-  const url=serverUrl();phase='health';syncStatusLink();statusLabel.textContent='Checking server…';
-  await waitForServer(url,{onRetry:(a,n)=>{message.textContent='Waking server… attempt '+a+'/'+n;statusLabel.textContent=message.textContent;}});
-  statusLabel.textContent='Server reachable and compatible.';message.textContent='Joining match…';phase='matchmaking';client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
+  let url=serverUrl();phase='health';syncStatusLink();statusLabel.textContent='Checking server…';
+  const checked=await checkServerWithRecovery(url,(a,n)=>{message.textContent='Waking server… attempt '+a+'/'+n;statusLabel.textContent=message.textContent;});url=checked.url;
+  statusLabel.textContent=checked.recovered?'Recovered using the official server.':'Server reachable and compatible.';message.textContent='Joining match…';phase='matchmaking';client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
   const publicName=options.mode==='control'?'public_control_'+options.map:options.mode==='team'?'public_team_'+options.map:options.map==='hangar'?'public_arena':'public_'+options.map;
   const next=kind==='quick'?await client.joinOrCreate(publicName,options):kind==='private'?await client.create('invite',options):kind==='join'?await client.joinById(id,options):await client.reconnect(token);
   try{localStorage.setItem('fps-server',url);localStorage.setItem('fps-guest',nickname.value);}catch{}
   attach(next);
- }catch(error){const detail=joinError(error,phase);message.textContent='Unable to join: '+detail;statusLabel.textContent=detail;}
+ }catch(error){const detail=joinError(error,phase)+recoveryHint(phase);message.textContent='Unable to join: '+detail;statusLabel.textContent=detail;}
  finally{setBusy(false);}
 }
 async function refreshRooms(){
