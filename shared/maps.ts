@@ -4,7 +4,7 @@ import type { Obstacle,Point } from './arena.ts';
 export type MapId='hangar'|'relay';
 export type ArenaMap={id:MapId;name:string;description:string;half:number;obstacles:readonly Obstacle[];spawns:readonly (readonly [number,number,number])[];trainingSpawn:Point;drones:readonly (readonly [number,number])[]};
 export const MAPS:Readonly<Record<MapId,ArenaMap>>={
- hangar:{...HANGAR_LAYOUT,name:'Orbital Hangar',description:'60 × 60 m orbital freight dock, connected wings, spacecraft and shared cover.'},
+ hangar:{...HANGAR_LAYOUT,name:'Orbital Hangar',description:'72 × 72 m orbital freight dock, connected wings, spacecraft and shared cover.'},
  relay:RELAY_LAYOUT
 };
 export function mapId(v:unknown):MapId{return v==='relay'?'relay':'hangar';}
