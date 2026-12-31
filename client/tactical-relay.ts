@@ -38,13 +38,31 @@ function yardTexture(map:ArenaMap){
  c.putImageData(img,0,0);
  const fill=(x:number,z:number,w:number,d:number,color:string)=>{c.fillStyle=color;c.fillRect(p(x-w/2),p(z-d/2),w*s,d*s);};
  fill(0,0,12,map.half*2,'rgba(78,79,74,.32)');
- for(const side of [-1,1]){fill(side*20,0,7.6,map.half*2,'rgba(204,194,166,.19)');for(let z=-22;z<=22;z+=4)fill(side*5.3,z,.12,2,'rgba(237,224,180,.75)');}
+ for(const side of [-1,1]){
+  fill(side*20,0,7.6,map.half*2,'rgba(204,194,166,.19)');
+  fill(side*28,0,7.4,map.half*2,'rgba(206,168,113,.27)');
+  for(let z=-map.half+3;z<=map.half-3;z+=4)fill(side*5.3,z,.12,2,'rgba(237,224,180,.75)');
+  for(let z=-map.half+4;z<map.half-3;z+=5)fill(side*24,z,.10,1.8,'rgba(230,207,153,.56)');
+ }
  // Concrete expansion joints and patched pavement.
  c.strokeStyle='rgba(54,51,43,.23)';c.lineWidth=1.5;
  for(let v=-map.half+2;v<=map.half-2;v+=4){c.beginPath();c.moveTo(p(v),0);c.lineTo(p(v),n);c.stroke();c.beginPath();c.moveTo(0,p(v));c.lineTo(n,p(v));c.stroke();}
  for(let i=0;i<1100;i++){const x=r()*n,y=r()*n,w=1+r()*4;c.fillStyle=i%3?'rgba(78,72,59,.11)':'rgba(230,219,197,.23)';c.fillRect(x,y,w,1+r()*2);}
  for(let i=0;i<24;i++){const x=r()*n,y=r()*n,w=15+r()*50;c.fillStyle='rgba(83,78,66,.11)';c.fillRect(x,y,w,8+r()*16);}
- for(const b of RELAY_BUILDINGS){fill(b.x,b.z,b.width,b.depth,'rgba(95,101,104,.63)');c.strokeStyle='rgba(227,200,133,.65)';c.lineWidth=2.5;c.strokeRect(p(b.x-b.width/2+.4),p(b.z-b.depth/2+.4),(b.width-.8)*s,(b.depth-.8)*s);}
+ for(const b of RELAY_BUILDINGS){
+  fill(b.x,b.z,b.width,b.depth,b.side<0?'rgba(80,92,94,.77)':'rgba(112,102,86,.72)');
+  c.strokeStyle='rgba(227,200,133,.65)';c.lineWidth=2.5;
+  c.strokeRect(p(b.x-b.width/2+.4),p(b.z-b.depth/2+.4),(b.width-.8)*s,(b.depth-.8)*s);
+  for(let z=b.z-b.depth/2+1;z<b.z+b.depth/2-1;z+=2.4){
+   fill(b.x,z,3.8,.045,'rgba(36,44,48,.42)');
+  }
+  fill(b.x-2.2,b.z,.10,b.depth-1.4,'rgba(237,224,180,.75)');
+  fill(b.x+2.2,b.z,.10,b.depth-1.4,'rgba(237,224,180,.75)');
+  for(let q=-2;q<=2;q+=.5){
+   fill(b.sideDoor.x,b.sideDoor.z+q,.80,.18,'rgba(230,184,72,.81)');
+   fill(b.endDoor.x+q,b.endDoor.z,.18,.80,'rgba(230,184,72,.81)');
+  }
+ }
  // Yard paint is interrupted by fixtures, not a glowing outline.
  for(const o of RELAY_FIXTURES.filter(f=>f.kind==='cargo'||f.kind==='generator'||f.kind==='solar')){
   c.strokeStyle='rgba(236,208,121,.68)';c.lineWidth=2.8;c.strokeRect(p(o.x-o.width/2-.32),p(o.z-o.depth/2-.32),(o.width+.64)*s,(o.depth+.64)*s);
@@ -117,18 +135,30 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
  // Shared walls and props define the physical map. Roofs sit above the
  // player jump envelope; the building interiors remain fully traversable.
  const vendor=new THREE.Group();root.add(vendor);let disposed=false,loaded=0;root.userData.vendorProps=0;
- root.userData.relayModelProps=0;
+ root.userData.relayModelProps=0;root.userData.relayEquipmentBays=0;root.userData.relayDetailProps=0;root.userData.relayBackdropProps=0;
  for(const b of RELAY_BUILDINGS){
   solid(b.x,b.height+.14,b.z,b.width,.28,b.depth,'cladding',false);
   for(let z=b.z-b.depth/2+1;z<b.z+b.depth/2;z+=3){
    detail(b.x,b.height-.13,z,b.width-.45,.24,.18,'dark');
    detail(b.x,b.height-.30,z,4.2,.08,.32,'edge');
+   // Fixtures stay overhead, above player eye/jump envelope.
+   detail(b.x,b.height-.40,z,3.7,.07,.22,'yellow');
   }
   // Door heads, both signs and clear approaches match the shared openings.
   solid(b.sideDoor.x,4.23,b.sideDoor.z,.5,.74,6,'cladding',false);
   solid(b.endDoor.x,4.23,b.endDoor.z,4.5,.74,.5,'cladding',false);
   placard(b.name.toUpperCase(),b.sideDoor.x-b.side*.27,4.25,b.sideDoor.z,4.8,.42,-b.side*Math.PI/2);
   placard(b.name.toUpperCase(),b.endDoor.x,4.25,b.endDoor.z-b.end*.27,4.1,.38,b.end<0?0:Math.PI);
+  placard(b.side<0?'FREIGHT / VEHICLE SERVICE':'MAINTENANCE / MATERIAL HANDLING',b.x,3.4,b.end*27.72,6.5,.48,b.end<0?0:Math.PI,'#f0dfb9',b.side<0?'#354c52':'#79523c');
+  // Interior-facing corrugated back wall, skirting and service conduits.
+  detail(b.x,.48,b.end*27.72,b.width-.25,.20,.035,'yellow');
+  detail(b.x,3.1,b.end*27.72,b.width-.35,.11,.035,'steel');
+  for(let x=b.x-b.width/2+.40;x<b.x+b.width/2-.25;x+=.85)detail(x,1.90,b.end*27.72,.085,2.48,.025,'dark');
+  for(const s of [-1,1]){
+   const z=b.sideDoor.z+s*3.16;
+   detail(b.sideDoor.x,1.86,z,.54,3.70,.20,'yellow');
+   detail(b.endDoor.x+s*2.39,1.86,b.endDoor.z,.20,3.70,.54,'yellow');
+  }
  }
  const addFittedProp=(o:typeof RELAY_FIXTURES[number],id:string)=>{
   const {x,z,width:w,depth:d,height:h}=o;
@@ -144,9 +174,59 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
    model.scale.setScalar(fit);model.position.set(x,.20,z);vendor.add(model);fallback.visible=false;root.userData.relayModelProps++;
   }).catch(()=>{/* The original solid fallback stays visible. */});
  };
+ // Selected industrial equipment is placed in existing enclosed cover.
+ // The full shared AABB is retained; the visible shell and fascia delineate it.
+ const equipment:Readonly<Record<string,string>>={
+  '8,3':'space/drilling-rig.glb',
+  '-20,-18':'warehouse/cable-reel.glb',
+  '20,18':'space/solar-array.glb',
+  '27.5,24.5':'conveyor/conveyor.glb'
+ };
+ const equipmentBay=(o:typeof RELAY_FIXTURES[number],id:string)=>{
+  const {x,z,width:w,depth:d,height:h}=o;
+  const hit=solid(x,h/2,z,w,h,d,'concreteDark');hit.visible=false;
+  const base=h*.32,side=.16,back=.20;
+  detail(x,base/2,z,w,base,d,'dark');
+  detail(x,h/2,z-d/2+back/2,w,h,back,'cladding');
+  for(const s of [-1,1]){
+   detail(x+s*(w/2-side/2),h/2,z,side,h,d,'steel');
+   detail(x+s*(w/2-side/2),h-.07,z,side,.14,d,'yellow');
+  }
+  detail(x,h-.07,z+d/2-.07,w,.14,.14,'yellow');
+  detail(x,base+.04,z+d/2-.04,w,.08,.08,'steel');
+  const iw=w-2*side-.12,ih=h-base-.18,idepth=d-back-.16,center=z+back/2;
+  const fallback=solid(x,base+ih*.39,center,iw*.85,ih*.78,idepth*.82,'olive',false);
+  root.userData.relayEquipmentBays++;
+  void fittedEnvironmentModel(id,ih,'y').then(model=>{
+   if(disposed)return;
+   const extent=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+   if(![extent.x,extent.y,extent.z].every(v=>Number.isFinite(v)&&v>0))return;
+   model.scale.setScalar(Math.min(1,iw/extent.x,ih/extent.y,idepth/extent.z));
+   model.position.set(x,base,center);vendor.add(model);fallback.visible=false;root.userData.relayDetailProps++;
+  }).catch(()=>{/* Visible procedural fallback retains the enclosure. */});
+  placard(o.kind==='cargo'?'MATERIAL HANDLING':o.x===8?'SERVICE RIG':o.x<0?'CABLE / POWER':'SOLAR / AUX',x,base*.5,z+d/2+.03,w*.76,Math.min(.28,base*.7));
+ };
+ // Exterior set dressing is outside all possible player routes.
+ const backdrop=[
+  {id:'nature/sandstone-formation.glb',x:-50,z:-45,h:15,w:17,d:15},
+  {id:'nature/sandstone-formation.glb',x:50,z:45,h:17,w:19,d:17},
+  {id:'nature/water-tank-tower.glb',x:44,z:25,h:14,w:8,d:8},
+  {id:'city/utility-pole.glb',x:-44,z:33,h:10,w:5,d:5}
+ ] as const;
+ for(const b of backdrop){
+  void fittedEnvironmentModel(b.id,b.h,'y').then(model=>{
+   if(disposed)return;
+   const ext=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+   if(![ext.x,ext.y,ext.z].every(v=>Number.isFinite(v)&&v>0))return;
+   model.scale.setScalar(Math.min(1,b.w/ext.x,b.h/ext.y,b.d/ext.z));
+   model.position.set(b.x,-.025,b.z);vendor.add(model);root.userData.relayBackdropProps++;root.userData.relayDetailProps++;
+  }).catch(()=>{/* The existing skyline remains visible. */});
+ }
  // Detailed architecture is retained in the original central sectors.
  for(const o of RELAY_FIXTURES){
   const {x,z,width:w,depth:d,height:h,kind}=o;
+  const equipmentId=equipment[x+','+z];
+  if(equipmentId){equipmentBay(o,equipmentId);continue;}
   if(kind==='vehicle'||kind==='rock'){
    addFittedProp(o,kind==='vehicle'?'city/cargo-truck.glb':'nature/rock-large.glb');continue;
   }
