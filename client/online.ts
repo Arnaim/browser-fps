@@ -1,5 +1,5 @@
 import {graphicsProfile} from './graphics.ts';
-import {applyEnvironmentFiltering} from './graphics-textures.ts';
+import {EnvironmentFilterGate} from './graphics-textures.ts';
 import * as THREE from 'three';
 import { Client,Room } from 'colyseus.js';
 import { EYE_HEIGHT } from '../shared/arena.ts';
@@ -170,8 +170,8 @@ function boot(){
   const model=new Avatar(p.operator);model.setTeam(p.team);model.setEquipment(p.weapon);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots,steps:new Footsteps(),poseTime:1};avatars.set(p.id,a);return a;
  }
  const adaptive=new AdaptiveResolution(),gate=new FrameGate(),frameTiming=new FrameTiming();let autoScale=adaptive.scale,perfSample=0,measuringActive=false;
- const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
- function updateGraphics(){const profile=graphicsProfile(quality.value,autoScale,textureFilter.value,effectDetail.value);const filtering=applyEnvironmentFiltering(environment.root,profile.anisotropy,maxAnisotropy);sparks?.setDetail(profile.particles);setData(viewport,'textureFiltering',String(filtering));setData(viewport,'particleDetail',String(profile.particles));return profile;}
+ const maxAnisotropy=renderer.capabilities.getMaxAnisotropy(),filterGate=new EnvironmentFilterGate();
+ function updateGraphics(){const profile=graphicsProfile(quality.value,autoScale,textureFilter.value,effectDetail.value);const filtering=filterGate.sync(environment.root,profile.anisotropy,maxAnisotropy);setData(viewport,'textureScanCount',String(filterGate.scans));sparks?.setDetail(profile.particles);setData(viewport,'textureFiltering',String(filtering));setData(viewport,'particleDetail',String(profile.particles));return profile;}
  function resize(){renderer.setPixelRatio(updateGraphics().scale);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gun.resize(camera.aspect);}
  resize();window.addEventListener('resize',resize);quality.addEventListener('change',()=>{adaptive.resetTrend();resize();});textureFilter.addEventListener('change',()=>{updateGraphics();});effectDetail.addEventListener('change',()=>{updateGraphics();});volume.addEventListener('input',()=>audio.setVolume(Number(volume.value)));
  el('ready').addEventListener('click',()=>{if(!room||!self)return;try{room.send('ready',!self.ready);}catch{}});

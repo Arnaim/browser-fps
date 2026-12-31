@@ -56,8 +56,18 @@ export class ArenaNavigation{
   }
  }
  private nearest(p:Destination,requireClear=true):number{
+  // Most bot destinations are already on the reachable ground graph.
+  // Find the nearest node in one linear pass; only allocate and sort the
+  // full candidate array when an obstacle/ceiling blocks that connection.
+  let nearest=-1,best=Infinity;
+  for(let i=0;i<this.nodes.length;i++){
+   const d=distanceSquared(p,this.nodes[i]);
+   if(d<best){best=d;nearest=i;}
+  }
+  if(nearest<0)return -1;
+  if(!requireClear||segmentWalkable(this.map,p,this.nodes[nearest]))return nearest;
   const candidates=this.nodes.map((n,i)=>({i,d:distanceSquared(p,n)})).sort((a,b)=>a.d-b.d);
-  for(const {i} of candidates)if(!requireClear||segmentWalkable(this.map,p,this.nodes[i]))return i;
+  for(const {i} of candidates)if(segmentWalkable(this.map,p,this.nodes[i]))return i;
   return -1;
  }
  route(from:Destination,to:Destination):NavigationPoint[]{

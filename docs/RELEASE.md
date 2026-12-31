@@ -1,7 +1,7 @@
-# Release checklist — Browser FPS 1.3.0
+# Release checklist — Browser FPS 1.4.1
 - Static client: https://arnaim.github.io/browser-fps/
 - Free Singapore backend: https://arnaim-browser-fps-server.onrender.com/health
-- Expected version 1.3.0, protocol 16, release milestone 13 (environment milestone M4). Cached clients using protocols 13–15 must refresh for the new traversal geometry and shared movement. Client and server upgrades must match.
+- Expected version 1.4.1, protocol 17, release milestone 14 (M5/M6 release). Version 1.4.1 is a client-side performance and verification update over 1.4.0: map geometry, movement, weapons and multiplayer protocol stay unchanged. Cached clients using protocols 16 and earlier must refresh to join; client/server versions should still be verified together.
 - Temporary Browser FPS name, original portraits, original map/art and CC0 model bundle with license notices; no paid services or accounts.
 - A1–A6: four operators, eight fictional energy devices, separate primary/secondary magazines, ready/warmup/round/intermission, public FFA/team quick play, invite rooms, human-triggered CPU fill, bounded in-game CPU navigation, ally-only minimap, local cosmetic career and device-local statistics.
 - Before deploying, run `npm ci`, `npm test`, `npm run build` and `npm run test:browser`. The capacity test exercises four local rooms of eight independent clients and rejects an additional room; it is not a hosted SLA. Browser tests exercise independent sessions, assets, touch emulation and renderer statistics.
@@ -30,3 +30,11 @@ Verify server-owned per-hit health and elimination count, all 32 class/device co
 Verify actual Relay ramp and stair ascent/descent, the underpasses, overhead collision, jump/fall/landing, elevated shot occlusion and both bot patrol routes. Check compact network snapshots and prediction on slopes, including grounded height after rounding. The dedicated two-client test uses normal inputs to ascend, verifies replicated support and falling, and rejects forged coordinates. Rendering tests compare visible solid intersections with shared hit geometry; the browser traversal captures the ramp approach, upper deck and underpass. The two existing map layouts, eight spawn positions, weapon balance, server tick rate and graphics-preset visibility remain consistent.
 
 After deployment, inspect the matching public version/protocol and run the small hosted smoke. Physical UHD 630/mobile FPS, comfortable stair motion and live-player balance of the elevated routes still require device playtesting.
+
+### M6A optimization and three-map acceptance
+- The client now applies environment texture filtering only when the graphics setting, map root or asynchronous asset-load revision changes. A constant setting on a settled map does not re-traverse every object twice a second. This is a CPU/texture-upload optimization, not an automatic increase in frames per second.
+- Navigation now checks the nearest candidate in linear time and uses the original full sorted fallback when that candidate is blocked. All collision, bot waypoint and route-continuity constraints remain authoritative.
+- Training adds rolling frame-time p95, maximum and slow-frame count (visible as viewport data attributes), matching multiplayer diagnostics. These are only meaningful when recorded on real target hardware.
+- CI now explicitly includes both graphics regression tests and the M6 spawn-to-objective/bot traversal matrix for Hangar, Relay and District 07. Headless Eco draw-call reports include all three maps; the CI software renderer is **not** an actual UHD 630, discrete GPU or mobile benchmark.
+- Before reporting final performance quality, manually test each arena in training and an invite match on integrated and discrete GPUs where available. Record resolution/preset, median FPS, p95 frame time, major stutters, draw calls and peak memory, and check that high/low graphics presets retain identical cover and sightlines.
+- Public multiplayer remains limited to eight participants per room and four rooms in the single free backend process; this is configured behavior, not measured simultaneous-user capacity. Small hosted smoke tests must leave any temporary QA room and must not disrupt player rooms.
