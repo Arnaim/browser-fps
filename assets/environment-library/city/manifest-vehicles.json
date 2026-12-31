@@ -1,0 +1,56 @@
+{
+  "source": "kayquer/kit-cidade-lowpoly",
+  "ref": "7936e2e069c0dee5804eff67b023a3f982af415d",
+  "license": "CC0-1.0",
+  "creator": "Kayque Rotondo",
+  "files": [
+    {
+      "path": "cargo-truck.glb",
+      "sourcePath": "models/veiculos/caminhao.glb",
+      "blobSha": "1318f69d78aa5216a07d5a898b464842d5ba6175",
+      "bytes": 41708
+    },
+    {
+      "path": "car.glb",
+      "sourcePath": "models/veiculos/carro.glb",
+      "blobSha": "a522707776526fe96b3284ff7c66471c93bf439c",
+      "bytes": 28332
+    },
+    {
+      "path": "bus.glb",
+      "sourcePath": "models/veiculos/onibus.glb",
+      "blobSha": "b0f28cb897d7e833ef5208e473bdd8de5fe4d55d",
+      "bytes": 39956
+    },
+    {
+      "path": "taxi.glb",
+      "sourcePath": "models/veiculos/taxi.glb",
+      "blobSha": "c12274a057cf5d55005185c684384b2cdf44947f",
+      "bytes": 33604
+    },
+    {
+      "path": "ambulance.glb",
+      "sourcePath": "models/veiculos/ambulancia.glb",
+      "blobSha": "451fa8d8377c00e2bdee759ee7d08a909a967176",
+      "bytes": 40876
+    },
+    {
+      "path": "refuse-truck.glb",
+      "sourcePath": "models/veiculos/caminhao_lixo.glb",
+      "blobSha": "e87145204517333819c18c42678b9b4307bed4bb",
+      "bytes": 39520
+    },
+    {
+      "path": "park-bench.glb",
+      "sourcePath": "models/mobiliario/banco_praca.glb",
+      "blobSha": "de60fadc853615e4338a283df7d1162cf988edf6",
+      "bytes": 26272
+    },
+    {
+      "path": "street-lamp.glb",
+      "sourcePath": "models/mobiliario/poste_luz.glb",
+      "blobSha": "55e3be885297db7c70ff29b690bd7db1efb55326",
+      "bytes": 16072
+    }
+  ]
+}

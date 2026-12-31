@@ -1,0 +1,56 @@
+{
+  "source": "kayquer/nature-countryside-low-poly-3d-models",
+  "ref": "b0a362a284ca48d5d4dd2e6036de2ac5468183c2",
+  "license": "CC0-1.0",
+  "creator": "Kayque Rotondo",
+  "files": [
+    {
+      "path": "pine-tree.glb",
+      "sourcePath": "models/pine_tree.glb",
+      "blobSha": "4afaabc6ecc6d4c2e09d555baf57c2fdbbc92bb3",
+      "bytes": 10264
+    },
+    {
+      "path": "broadleaf-tree.glb",
+      "sourcePath": "models/broadleaf_tree.glb",
+      "blobSha": "9f6a8dbf19b51b486830f5c97ec3c5e713f47149",
+      "bytes": 15276
+    },
+    {
+      "path": "palm-tree.glb",
+      "sourcePath": "models/palm_tree.glb",
+      "blobSha": "3df6516e5aa988871582b23bdef4e3feef78cb55",
+      "bytes": 42148
+    },
+    {
+      "path": "cactus.glb",
+      "sourcePath": "models/cactus.glb",
+      "blobSha": "1874950b4bc9318d8d1d7155519df17c407a310d",
+      "bytes": 28944
+    },
+    {
+      "path": "dead-tree.glb",
+      "sourcePath": "models/dead_tree.glb",
+      "blobSha": "5a8d07d7ee4e64009a98868c4f3f78ad62502ca1",
+      "bytes": 7360
+    },
+    {
+      "path": "bush-dry.glb",
+      "sourcePath": "models/bush_dry.glb",
+      "blobSha": "677b682516bd4883cac0b6e1314bb3fd0585dc2d",
+      "bytes": 6864
+    },
+    {
+      "path": "rock-large.glb",
+      "sourcePath": "models/rock_large.glb",
+      "blobSha": "c7e1c9134a8e4d3d8b9f6f307927a411c1418380",
+      "bytes": 6868
+    },
+    {
+      "path": "sandstone-formation.glb",
+      "sourcePath": "models/sandstone_formation.glb",
+      "blobSha": "89dc9f3cf4472358329806dd51c8fbe1e4215c52",
+      "bytes": 76036
+    }
+  ]
+}

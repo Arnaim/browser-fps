@@ -1,0 +1,113 @@
+{
+  "source": "KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0",
+  "ref": "6dfbcac9927d06283752c4defd4882cfe0d29666",
+  "license": "CC0-1.0",
+  "creator": "Kay Lousberg",
+  "files": [
+    {
+      "path": "garage-module.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/basemodule_garage.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/basemodule_garage.gltf",
+          "sha": "ee134e16d4fd6ea4aa482ab29b956b630d73908a"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/basemodule_garage.bin",
+          "sha": "542739292667aec9465e535392061b0100e9ec1e"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "3ce3be6a064f617cd3cc894ffc7b557963e94c75",
+      "bytes": 77420,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    },
+    {
+      "path": "cargo-depot.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/cargodepot_A.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/cargodepot_A.gltf",
+          "sha": "9c36d491b44b02a1554fae2ea152c22c3e677540"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/cargodepot_A.bin",
+          "sha": "73d014b47dd42c828bb23dc6aa5d8610e34e3cba"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "61d0e55d34397b37d7a00ab700ce0e309abde6f2",
+      "bytes": 81384,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    },
+    {
+      "path": "roof-solar-module.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/roofmodule_solarpanels.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/roofmodule_solarpanels.gltf",
+          "sha": "3ca20744c7448ccc833215e85a93e02e3dd888ed"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/roofmodule_solarpanels.bin",
+          "sha": "f2e91b586b5fef6e771184130f6d5a94f0903da2"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "ab5bee28677d2c53d1a10e0f41593ccd213a32e8",
+      "bytes": 43624,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    },
+    {
+      "path": "solar-array.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/solarpanel.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/solarpanel.gltf",
+          "sha": "210f352790e595b010473d8794777faf047db423"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/solarpanel.bin",
+          "sha": "3e3730ecba4f218c27e886a45619235c7bd8acbe"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "c2cd532cca37bf45011050718bc1a51a6bdd0b16",
+      "bytes": 33820,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    },
+    {
+      "path": "landing-pad.glb",
+      "sourcePath": "addons/kaykit_space_base_bits/Assets/gltf/landingpad_small.gltf",
+      "sourceBlobs": [
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/landingpad_small.gltf",
+          "sha": "2c9ee3b00f8ae3b8b2f20be1cb7d980db9ed74bd"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/landingpad_small.bin",
+          "sha": "31904d21c971d15ea91687dc1bf1d949c2b04514"
+        },
+        {
+          "path": "addons/kaykit_space_base_bits/Assets/gltf/spacebits_texture.png",
+          "sha": "284370539ec8a98326a9deacc81079d0222c68a3"
+        }
+      ],
+      "blobSha": "34816e67fd4bb9cc6800195c8bd41bacb8f5863b",
+      "bytes": 53640,
+      "conversion": "Original geometry, materials and texture retained; packed into self-contained glTF 2 GLB."
+    }
+  ]
+}
