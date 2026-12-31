@@ -8,7 +8,7 @@ export function paintEastFloor(c:CanvasRenderingContext2D,extent:number){
  const rect=(x:number,z:number,w:number,d:number,color:string)=>{c.fillStyle=color;c.fillRect(px(x-w/2),px(z-d/2),w*s,d*s);};
  const outline=(x:number,z:number,w:number,d:number,color:string)=>{c.strokeStyle=color;c.lineWidth=.08*s;c.strokeRect(px(x-w/2),px(z-d/2),w*s,d*s);};
  const x=(HANGAR_HALF+HANGAR_WING_EDGE)/2,w=HANGAR_HALF-HANGAR_WING_EDGE;
- const areas=[{z:-19.375,d:21.25,bg:'#747c7c',lane:'#b9c6c6',label:'FLIGHT / 41'},{z:0,d:17.5,bg:'#6b7570',lane:'#c5b275',label:'POWER / 51'},{z:19.375,d:21.25,bg:'#837b74',lane:'#c3b2a1',label:'CREW / 61'}];
+ const areas=[{z:-(HANGAR_HALF+8.75)/2,d:HANGAR_HALF-8.75,bg:'#747c7c',lane:'#b9c6c6',label:'FLIGHT / 41'},{z:0,d:17.5,bg:'#6b7570',lane:'#c5b275',label:'POWER / 51'},{z:(HANGAR_HALF+8.75)/2,d:HANGAR_HALF-8.75,bg:'#837b74',lane:'#c3b2a1',label:'CREW / 61'}];
  for(const a of areas){
   rect(x,a.z,w,a.d,a.bg);const low=a.z-a.d/2,high=a.z+a.d/2;
   for(let xx=HANGAR_WING_EDGE+.15;xx<HANGAR_HALF;xx+=2.2)for(let zz=low+.1;zz<high;zz+=2.2){
@@ -169,22 +169,22 @@ export function buildEastArt(root:THREE.Group,blockers:THREE.Mesh[]){
    box(x+.026,3.12,z,.045,.075,d/n*.72,led);
   }
  }
- for(const [i,z] of [-19.375,0,19.375].entries()){
-  const d=i===1?17.5:21.25,base:K=i===0?'navy':i===1?'dark':'cream',led:K=i===0?'cyan':i===1?'gold':'soft';
-  box(29.94,2.60,z,.04,4.64,d-.6,base);box(29.89,.28,z,.06,.48,d-.6,'dark');box(29.88,3.43,z,.04,.18,d-.8,led);
-  for(let zz=z-d/2+1.6;zz<z+d/2-1;zz+=3.0){box(29.85,2.14,zz,.08,4.15,.22,'steel');}
+ for(const [i,z] of [-(HANGAR_HALF+8.75)/2,0,(HANGAR_HALF+8.75)/2].entries()){
+  const d=i===1?17.5:HANGAR_HALF-8.75,base:K=i===0?'navy':i===1?'dark':'cream',led:K=i===0?'cyan':i===1?'gold':'soft';
+  box((HANGAR_HALF-0.06),2.60,z,.04,4.64,d-.6,base);box((HANGAR_HALF-0.11),.28,z,.06,.48,d-.6,'dark');box((HANGAR_HALF-0.12),3.43,z,.04,.18,d-.8,led);
+  for(let zz=z-d/2+1.6;zz<z+d/2-1;zz+=3.0){box((HANGAR_HALF-0.15),2.14,zz,.08,4.15,.22,'steel');}
   for(const x of [16.4,25.3])for(const zz of [z-4.1,z+4.1]){box(x,4.60,zz,3.85,.20,1.10,'dark');box(x,4.46,zz,3.60,.07,.72,led);}
-  sign(['41 / FLIGHT CONTROL','51 / POWER SYSTEMS','61 / CREW QUARTERS'][i],29.78,3.96,z,6.3,.66,-Math.PI/2,i===1?'#f8ce7b':i===2?'#e0c3b4':'#91dfe6');
+  sign(['41 / FLIGHT CONTROL','51 / POWER SYSTEMS','61 / CREW QUARTERS'][i],(HANGAR_HALF-0.22),3.96,z,6.3,.66,-Math.PI/2,i===1?'#f8ce7b':i===2?'#e0c3b4':'#91dfe6');
  }
  // Decorative observation display (not an opening or dynamic sky).
  panel(c=>{
   c.fillStyle='#152d42';c.fillRect(0,0,512,256);const g=c.createRadialGradient(382,219,8,382,219,155);g.addColorStop(0,'#b4d6dd');g.addColorStop(.70,'#426982');g.addColorStop(.98,'#28435b');g.addColorStop(1,'#152d42');c.fillStyle=g;c.fillRect(0,0,512,256);
   c.fillStyle='#e2f2f3';for(let i=0;i<46;i++){const a=(i*137+19)%500+6,b=(i*i*67+37)%244+6;c.fillRect(a,b,i%7===0?2:1,i%7===0?2:1);}
   c.strokeStyle='#83b7c5';c.lineWidth=3;c.strokeRect(10,10,492,236);c.font='bold 17px monospace';c.fillText('ORBITAL TRACKING / LIVE',24,33);
- },29.77,2.45,-20,6.5,2.15,-Math.PI/2);
+ },(HANGAR_HALF-0.23),2.45,-20,6.5,2.15,-Math.PI/2);
  // Wall-mounted displays do not consume traversable floor space.
- screen('REACTOR TELEMETRY',29.77,2.30,0,5.0,1.65,-Math.PI/2,0,true);
- sign('CREW / REST AREA',29.77,2.30,19.375,4.65,1.10,-Math.PI/2,'#ead2bf');
+ screen('REACTOR TELEMETRY',(HANGAR_HALF-0.23),2.30,0,5.0,1.65,-Math.PI/2,0,true);
+ sign('CREW / REST AREA',(HANGAR_HALF-0.23),2.30,19.375,4.65,1.10,-Math.PI/2,'#ead2bf');
  const matrix=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),e=new THREE.Euler();
  for(const {key,shape,parts} of batches.values()){
   const mesh=new THREE.InstancedMesh(shape==='box'?cube:cylinder,mat[key],parts.length);

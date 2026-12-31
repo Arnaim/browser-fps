@@ -7,7 +7,7 @@ export function paintWestFloor(c:CanvasRenderingContext2D,extent:number){
  const scale=1024/extent,px=(v:number)=>(v+extent/2)*scale;
  const rect=(x:number,z:number,w:number,d:number,color:string)=>{c.fillStyle=color;c.fillRect(px(x-w/2),px(z-d/2),w*scale,d*scale);};
  const outline=(x:number,z:number,w:number,d:number,color:string)=>{c.strokeStyle=color;c.lineWidth=.07*scale;c.strokeRect(px(x-w/2),px(z-d/2),w*scale,d*scale);};
- const labels=[{z:-19.375,d:21.25,bg:'#79796a',trim:'#cba356',name:'CARGO  /  11'},{z:0,d:17.5,bg:'#72736e',trim:'#b8a064',name:'SERVICE  /  21'},{z:19.375,d:21.25,bg:'#787572',trim:'#b8c0bd',name:'STORES  /  31'}];
+ const labels=[{z:-(HANGAR_HALF+8.75)/2,d:HANGAR_HALF-8.75,bg:'#79796a',trim:'#cba356',name:'CARGO  /  11'},{z:0,d:17.5,bg:'#72736e',trim:'#b8a064',name:'SERVICE  /  21'},{z:(HANGAR_HALF+8.75)/2,d:HANGAR_HALF-8.75,bg:'#787572',trim:'#b8c0bd',name:'STORES  /  31'}];
  const x=(-HANGAR_HALF-HANGAR_WING_EDGE)/2,w=HANGAR_HALF-HANGAR_WING_EDGE;
  for(const a of labels){
   rect(x,a.z,w,a.d,a.bg);
@@ -119,12 +119,12 @@ export function buildWestArt(root:THREE.Group,blockers:THREE.Mesh[]){
   const x=o.x-o.width/2-.018,d=o.depth;box(x,.20,o.z,.03,.39,d,'dark');box(x,3.68,o.z,.03,.54,d,'grey');
   const n=Math.max(1,Math.ceil(d/2.9));for(let i=0;i<n;i++){const z=o.z-d/2+(i+.5)*d/n;box(x,1.96,z,.034,2.82,d/n*.91,'steel');box(x-.01,1.96,z,.04,2.56,d/n*.84,'grey');box(x-.025,3.12,z,.045,.075,d/n*.73,'amber');}
  }
- for(const [i,z] of [-19.375,0,19.375].entries()){
-  const d=i===1?17.5:21.25;const color:K=i===0?'olive':i===1?'orange':'blue';
-  box(-29.94,2.6,z,.04,4.6,d-.6,'grey');box(-29.91,3.38,z,.035,.38,d-.8,color);
-  for(let a=z-d/2+1.7;a<z+d/2-1;a+=3.1){box(-29.88,2.1,a,.08,4.1,.24,'steel');box(-29.86,3.53,a,.075,.09,1.75,'light');}
+ for(const [i,z] of [-(HANGAR_HALF+8.75)/2,0,(HANGAR_HALF+8.75)/2].entries()){
+  const d=i===1?17.5:HANGAR_HALF-8.75;const color:K=i===0?'olive':i===1?'orange':'blue';
+  box((-HANGAR_HALF+0.06),2.6,z,.04,4.6,d-.6,'grey');box((-HANGAR_HALF+0.09),3.38,z,.035,.38,d-.8,color);
+  for(let a=z-d/2+1.7;a<z+d/2-1;a+=3.1){box((-HANGAR_HALF+0.12),2.1,a,.08,4.1,.24,'steel');box((-HANGAR_HALF+0.14),3.53,a,.075,.09,1.75,'light');}
   for(const x of [-26.3,-17.3])for(const zz of [z-4.1,z+4.1]){box(x,4.58,zz,3.8,.20,1.10,'dark');box(x,4.45,zz,3.55,.07,.76,'light');}
-  sign(['11 / CARGO','21 / SERVICE','31 / STORAGE'][i],-29.82,3.90,z,5.7,.66,Math.PI/2);
+  sign(['11 / CARGO','21 / SERVICE','31 / STORAGE'][i],(-HANGAR_HALF+0.18),3.90,z,5.7,.66,Math.PI/2);
  }
  // One low-cost instanced draw for every repeated material and primitive.
  const matrix=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),s=new THREE.Vector3(),e=new THREE.Euler();

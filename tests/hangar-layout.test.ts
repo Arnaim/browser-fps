@@ -6,7 +6,7 @@ import {targetHit} from '../shared/net.ts';
 test('all candidate spawns, door centers and training targets have clear floor',()=>{
  for(const [x,z] of [...HANGAR_LAYOUT.spawns,...HANGAR_LAYOUT.drones,...HANGAR_DOORS.map(d=>[d.x,d.z])])assert.ok(canStandAt(x,0,z,HANGAR_LAYOUT),'blocked '+x+','+z);
  assert.equal(HANGAR_DOORS.length,10);
- assert.equal(HANGAR_HALF*2,60);assert.equal(HANGAR_DOORS.filter(d=>d.width===6).length,6);
+ assert.equal(HANGAR_HALF*2,72);assert.equal(HANGAR_DOORS.filter(d=>d.width===6).length,6);
 });
 test('flood-fill verifies every floor region is connected without jumping',()=>{
  // 0.5m sampling is finer than every designed passage. Player radius is accounted for.
@@ -29,7 +29,7 @@ test('walls block movement and rays while open doorways allow traversal',()=>{
 
 import {DOCK_FIXTURES} from '../shared/dock-art.ts';
 test('dock artwork has solid matching cover, preserves clear routes and interrupts long sightlines',()=>{
- assert.equal(DOCK_FIXTURES.length,10);
+ assert.equal(DOCK_FIXTURES.length,12);
  for(const f of DOCK_FIXTURES){
   assert.ok(HANGAR_LAYOUT.obstacles.includes(f));assert.equal(canStandAt(f.x,0,f.z,HANGAR_LAYOUT),false);
  }
@@ -50,7 +50,7 @@ test('continuous player input reaches crew doorway and traverses its complete pa
 
 import {WEST_FIXTURES} from '../shared/west-art.ts';
 test('west-wing fixtures preserve doors, main aisle and complete east-west crossings',()=>{
- assert.equal(WEST_FIXTURES.length,12);assert.equal(new Set(WEST_FIXTURES.map(f=>f.zone)).size,3);
+ assert.equal(WEST_FIXTURES.length,15);assert.equal(new Set(WEST_FIXTURES.map(f=>f.zone)).size,3);
  const map=HANGAR_LAYOUT;
  for(const f of WEST_FIXTURES){assert.ok(map.obstacles.includes(f));assert.equal(canStandAt(f.x,0,f.z,map),false);}
  for(let z=-29;z<=29;z+=.5)assert.ok(canStandAt(-21.875,0,z,map),'west aisle '+z);
@@ -62,7 +62,7 @@ test('west-wing fixtures preserve doors, main aisle and complete east-west cross
 
 import {EAST_FIXTURES} from '../shared/east-art.ts';
 test('all east rooms have solid fixtures, with doors and full connecting aisle clear',()=>{
- assert.equal(EAST_FIXTURES.length,12);assert.equal(new Set(EAST_FIXTURES.map(f=>f.zone)).size,3);
+ assert.equal(EAST_FIXTURES.length,15);assert.equal(new Set(EAST_FIXTURES.map(f=>f.zone)).size,3);
  const map=HANGAR_LAYOUT;for(const f of EAST_FIXTURES){assert.ok(map.obstacles.includes(f));assert.equal(canStandAt(f.x,0,f.z,map),false);}
  for(let z=-29;z<=29;z+=.5)assert.ok(canStandAt(21.875,0,z,map),'east aisle '+z);
  for(const z of [-18.75,0,18.75])for(let x=10.625;x<=21.875;x+=.25)assert.ok(canStandAt(x,0,z,map),'east entry '+x+','+z);
@@ -70,6 +70,17 @@ test('all east rooms have solid fixtures, with doors and full connecting aisle c
  for(let n=0;n<170;n++)p=stepController(p,i,.05,map);
  assert.ok(p.z< -23,JSON.stringify(p));assert.equal(layoutZone(p.x,p.z).name,'Flight control');
 });
-test('completed artwork contains 34 intentional fixtures and no legacy placeholder cover',()=>{
- assert.equal(HANGAR_LAYOUT.obstacles.length,HANGAR_PARTITIONS.length+34);
+test('completed artwork contains 42 intentional fixtures and no legacy placeholder cover',()=>{
+ assert.equal(HANGAR_LAYOUT.obstacles.length,HANGAR_PARTITIONS.length+42);
+});
+
+test('expanded perimeter is accessible, bounded and furnished in all six side rooms',()=>{
+ const map=HANGAR_LAYOUT;
+ for(const side of [-1,1]){
+  assert.ok(canStandAt(side*34.8,0,0,map));
+  assert.ok(canStandAt(0,0,side*34.8,map));
+  assert.equal(canStandAt(side*36,0,0,map),false);
+  assert.equal(canStandAt(0,0,side*36,map),false);
+  for(const z of [-18.75,0,18.75])assert.equal(canStandAt(side*32.5,0,z,map),false);
+ }
 });

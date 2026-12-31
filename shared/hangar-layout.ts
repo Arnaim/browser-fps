@@ -6,7 +6,7 @@ import { WEST_FIXTURES } from './west-art.ts';
 import { EAST_FIXTURES } from './east-art.ts';
 export const HANGAR_PREVIEW_KEY='hangar-layout';
 export const HANGAR_SCALE=1.25;
-export const HANGAR_HALF=24*HANGAR_SCALE;
+export const HANGAR_HALF=36;
 export const HANGAR_WING_EDGE=8.5*HANGAR_SCALE;
 export const HANGAR_CROSS_WALL=7*HANGAR_SCALE;
 export type LayoutZone={name:string;short:string;x:number;z:number;w:number;d:number;color:string};
@@ -20,7 +20,10 @@ const BASE_ZONES:readonly LayoutZone[]=[
  {name:'Docking hall',short:'DOCK',x:0,z:-12,w:17,d:24,color:'#4f6479'},
  {name:'Arrival hall',short:'ARRIVAL',x:0,z:12,w:17,d:24,color:'#596e7d'}
 ];
-export const HANGAR_ZONES:readonly LayoutZone[]=BASE_ZONES.map(a=>({...a,x:a.x*HANGAR_SCALE,z:a.z*HANGAR_SCALE,w:a.w*HANGAR_SCALE,d:a.d*HANGAR_SCALE}));
+export const HANGAR_ZONES:readonly LayoutZone[]=BASE_ZONES.map(a=>{
+ const wing=a.x!==0,outer=a.z!==0,extra=HANGAR_HALF-24*HANGAR_SCALE;
+ return {...a,x:a.x*HANGAR_SCALE+(wing?Math.sign(a.x)*extra/2:0),z:a.z*HANGAR_SCALE+(outer?Math.sign(a.z)*extra/2:0),w:a.w*HANGAR_SCALE+(wing?extra:0),d:a.d*HANGAR_SCALE+(outer?extra:0)};
+});
 export type LayoutDoor={x:number;z:number;width:number;axis:'x'|'z';name:string};
 export const HANGAR_DOORS:readonly LayoutDoor[]=[
  ...[-1,1].flatMap(s=>[-15,0,15].map((z,i)=>({x:s*HANGAR_WING_EDGE,z:z*HANGAR_SCALE,width:6,axis:'x' as const,name:HANGAR_ZONES[(s<0?0:3)+i].short}))),
@@ -49,7 +52,7 @@ for(const side of [-1,1]){
 export const HANGAR_PARTITIONS=partitions as readonly Obstacle[];
 export const HANGAR_COVER:readonly Obstacle[]=[...DOCK_FIXTURES,...WEST_FIXTURES,...EAST_FIXTURES];
 export const HANGAR_LAYOUT:ArenaMap={
- id:'hangar',name:'Orbital Hangar — Layout Lab',description:'60 × 60 m offline art preview: docking hall, cargo receiving, maintenance, storage, flight control, power systems and crew quarters.',
+ id:'hangar',name:'Orbital Hangar — Layout Lab',description:'72 × 72 m offline art preview: docking hall, cargo receiving, maintenance, storage, flight control, power systems and crew quarters.',
  half:HANGAR_HALF,obstacles:[...HANGAR_PARTITIONS,...HANGAR_COVER],
  spawns:[[0,25,0],[0,-25,Math.PI],[-21.25,23.75,0],[21.25,23.75,0],[-21.25,-23.75,Math.PI],[21.25,-23.75,Math.PI],[-21.25,0,0],[21.25,0,0]],
  trainingSpawn:{x:0,z:25},drones:[[0,16.25],[-21.25,17.5],[21.25,17.5],[-21.25,0],[21.25,0],[0,-22.5]]

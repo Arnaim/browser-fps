@@ -251,7 +251,7 @@ export function addHangarArchitecture(root:THREE.Group){
  // High bridge crane spans the hall. Parallel rails and braced beams have
  // believable support without adding a new platform or walkable elevation.
  for(const side of [-1,1]){
-  k.box('metal',side*9.10,6.08,0,.20,.32,58.8);
+  k.box('metal',side*9.10,6.08,0,.20,.32,h*2-1.2);
   for(const z of [-26,-18,-10,-2,6,14,22]){
    k.beam('dark',[side*10.37,5.63,z],[side*9.05,5.99,z],.14,.13);
    k.box('dark',side*10.40,5.66,z,.20,.38,.22);
