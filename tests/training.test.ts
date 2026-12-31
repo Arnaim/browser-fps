@@ -118,3 +118,21 @@ test('Scout extends ally-only radar range; FFA and enemy markers remain excluded
  assert.deepEqual(friendlyMarkers({...self,operator:'scout'},others).map(p=>p.id),['near','far']);
  assert.deepEqual(friendlyMarkers({...self,operator:'scout',team:'none'},others),[]);
 });
+
+import {WEAPONS} from '../shared/weapons.ts';
+test('full-health virtual operators survive at least three standard hits from every fictional device',()=>{
+ for(const [id,profile] of Object.entries(CLASSES)){
+  for(const weapon of Object.values(WEAPONS)){
+   let s=freshCombat('pulse','glint',id);
+   const required=Math.ceil(profile.health/weapon.damage);
+   assert.ok(required>=4,JSON.stringify({id,weapon:weapon.id,required}));
+   for(let i=1;i<=required;i++){
+    s=damage(s,weapon.damage);
+    if(i<required)assert.ok(s.health>0,JSON.stringify({id,weapon:weapon.id,i}));
+   }
+   assert.equal(s.health,0);
+  }
+ }
+ assert.equal(WEAPONS.pulse.damage,17);
+ assert.ok(WEAPONS.ion.damage>WEAPONS.pulse.damage&&WEAPONS.pulse.damage>WEAPONS.spark.damage);
+});

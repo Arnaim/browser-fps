@@ -7,6 +7,8 @@ import { Client } from 'colyseus.js';
 import type { Room } from 'colyseus.js';
 import { NET_PROTOCOL,idleInput } from '../shared/net.ts';
 import type { Snapshot } from '../shared/net.ts';
+import {weaponProfile} from '../shared/weapons.ts';
+import {classProfile} from '../shared/operators.ts';
 const sleep=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
 async function until(fn:()=>boolean,timeout=7000){const deadline=Date.now()+timeout;while(!fn()){if(Date.now()>deadline)throw new Error('Timed out waiting for multiplayer state');await sleep(30);}}
 test('two independent network clients share a private room, move and fight authoritatively',{timeout:60000},async()=>{
@@ -33,8 +35,20 @@ test('two independent network clients share a private room, move and fight autho
   for(const name of ['Charlie','Delta','Echo']){const r=await new Client(url).joinById(a.roomId,{name,protocol:NET_PROTOCOL});r.onMessage('snapshot',()=>{});r.onMessage('hit',()=>{});extra.push(r);}
   await until(()=>sa?.players.length===5);for(const r of [a,b,...extra])r.send('ready',true);await until(()=>sa?.round.phase==='playing');assert.equal(sa!.map,'hangar');
   const shooter=extra[0],target=extra[2].sessionId;
-  for(let n=0;n<20;n++){shooter.send('input',{...idleInput(),fire:true,yaw:0,pitch:0});await sleep(55);}
-  shooter.send('input',idleInput());await until(()=>sa?.players.find(p=>p.id===shooter.sessionId)?.kills===1);
+  const fullHealth=classProfile(sa!.players.find(p=>p.id===target)!.operator).health,perHit=weaponProfile('pulse').damage;
+  const required=Math.ceil(fullHealth/perHit);
+  // Trigger individual virtual shots to verify actual server-owned health rather than only catalog values.
+  for(let n=1;n<=required;n++){
+   const beforeShots=sa!.players.find(p=>p.id===shooter.sessionId)!.shots;
+   shooter.send('input',{...idleInput(),fire:true,yaw:0,pitch:0});
+   await until(()=>sa!.players.find(p=>p.id===shooter.sessionId)!.shots>beforeShots);
+   shooter.send('input',idleInput());
+   await until(()=>sa!.players.find(p=>p.id===target)!.health<=Math.max(0,fullHealth-n*perHit));
+   assert.equal(sa!.players.find(p=>p.id===target)!.health,Math.max(0,fullHealth-n*perHit));
+   if(n<required)assert.equal(sa!.players.find(p=>p.id===target)!.deaths,0);
+   await sleep(180);
+  }
+  await until(()=>sa?.players.find(p=>p.id===shooter.sessionId)?.kills===1);
   assert.equal(sa!.players.find(p=>p.id===target)!.deaths,1);assert.ok(sa!.players.find(p=>p.id===shooter.sessionId)!.ammo<24);
   publicRoom=await ca.joinOrCreate('public_arena',{name:'Public',protocol:NET_PROTOCOL});publicRoom.onMessage('snapshot',()=>{});assert.notEqual(publicRoom.roomId,a.roomId);const directory=await (await fetch(url+'/rooms')).json();assert.ok(directory.rooms.some((r:{id:string})=>r.id===publicRoom!.roomId));assert.ok(!directory.rooms.some((r:{id:string})=>r.id===a!.roomId));
   await publicRoom.leave();publicRoom=await ca.joinOrCreate('public_relay',{name:'Relay',protocol:NET_PROTOCOL,map:'hangar'});let relay:Snapshot|undefined;publicRoom.onMessage('snapshot',(s:Snapshot)=>relay=s);
