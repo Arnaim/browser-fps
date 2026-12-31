@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Environment } from './environment.ts';
 import type { ArenaMap } from '../shared/maps.ts';
-import { RELAY_FIXTURES } from '../shared/relay-layout.ts';
+import { RELAY_FIXTURES, RELAY_BUILDINGS } from '../shared/relay-layout.ts';
 import { fittedModel } from './vendor.ts';
+import { fittedEnvironmentModel } from './environment-library.ts';
 import { addRelayArchitecture } from './tactical-architecture.ts';
 
 // Original, reproducible surface artwork. No third-party texture download.
@@ -40,9 +41,10 @@ function yardTexture(map:ArenaMap){
  for(const side of [-1,1]){fill(side*20,0,7.6,map.half*2,'rgba(204,194,166,.19)');for(let z=-22;z<=22;z+=4)fill(side*5.3,z,.12,2,'rgba(237,224,180,.75)');}
  // Concrete expansion joints and patched pavement.
  c.strokeStyle='rgba(54,51,43,.23)';c.lineWidth=1.5;
- for(let v=-22;v<=22;v+=4){c.beginPath();c.moveTo(p(v),0);c.lineTo(p(v),n);c.stroke();c.beginPath();c.moveTo(0,p(v));c.lineTo(n,p(v));c.stroke();}
+ for(let v=-map.half+2;v<=map.half-2;v+=4){c.beginPath();c.moveTo(p(v),0);c.lineTo(p(v),n);c.stroke();c.beginPath();c.moveTo(0,p(v));c.lineTo(n,p(v));c.stroke();}
  for(let i=0;i<1100;i++){const x=r()*n,y=r()*n,w=1+r()*4;c.fillStyle=i%3?'rgba(78,72,59,.11)':'rgba(230,219,197,.23)';c.fillRect(x,y,w,1+r()*2);}
  for(let i=0;i<24;i++){const x=r()*n,y=r()*n,w=15+r()*50;c.fillStyle='rgba(83,78,66,.11)';c.fillRect(x,y,w,8+r()*16);}
+ for(const b of RELAY_BUILDINGS){fill(b.x,b.z,b.width,b.depth,'rgba(95,101,104,.63)');c.strokeStyle='rgba(227,200,133,.65)';c.lineWidth=2.5;c.strokeRect(p(b.x-b.width/2+.4),p(b.z-b.depth/2+.4),(b.width-.8)*s,(b.depth-.8)*s);}
  // Yard paint is interrupted by fixtures, not a glowing outline.
  for(const o of RELAY_FIXTURES.filter(f=>f.kind==='cargo'||f.kind==='generator'||f.kind==='solar')){
   c.strokeStyle='rgba(236,208,121,.68)';c.lineWidth=2.8;c.strokeRect(p(o.x-o.width/2-.32),p(o.z-o.depth/2-.32),(o.width+.64)*s,(o.depth+.64)*s);
@@ -107,16 +109,50 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
   solid(0,2.8,side*(map.half+.28),size+1,5.6,.56,'cement');
   detail(side*(map.half-.008),.33,0,.018,.66,size,'concreteDark');detail(0,.33,side*(map.half-.008),size,.66,.018,'concreteDark');
   detail(side*(map.half+.28),5.57,0,.76,.16,size+1,'edge');detail(0,5.57,side*(map.half+.28),size+1,.16,.76,'edge');
-  for(let n=-20;n<=20;n+=5){
+  for(let n=-map.half+4;n<=map.half-4;n+=5){
    detail(side*(map.half-.01),2.85,n,.022,4.55,.08,'concreteDark');
    detail(n,2.85,side*(map.half-.01),.08,4.55,.022,'concreteDark');
   }
  }
- // Detailed V2 architecture replaces the simple warehouse blocks below.
- // Every one of the twenty-one authoritative fixtures receives a distinct
- // recognizable surface/silhouette while retaining its exact solid volume.
+ // Shared walls and props define the physical map. Roofs sit above the
+ // player jump envelope; the building interiors remain fully traversable.
+ const vendor=new THREE.Group();root.add(vendor);let disposed=false,loaded=0;root.userData.vendorProps=0;
+ root.userData.relayModelProps=0;
+ for(const b of RELAY_BUILDINGS){
+  solid(b.x,b.height+.14,b.z,b.width,.28,b.depth,'cladding',false);
+  for(let z=b.z-b.depth/2+1;z<b.z+b.depth/2;z+=3){
+   detail(b.x,b.height-.13,z,b.width-.45,.24,.18,'dark');
+   detail(b.x,b.height-.30,z,4.2,.08,.32,'edge');
+  }
+  // Door heads, both signs and clear approaches match the shared openings.
+  solid(b.sideDoor.x,4.23,b.sideDoor.z,.5,.74,6,'cladding',false);
+  solid(b.endDoor.x,4.23,b.endDoor.z,4.5,.74,.5,'cladding',false);
+  placard(b.name.toUpperCase(),b.sideDoor.x-b.side*.27,4.25,b.sideDoor.z,4.8,.42,-b.side*Math.PI/2);
+  placard(b.name.toUpperCase(),b.endDoor.x,4.25,b.endDoor.z-b.end*.27,4.1,.38,b.end<0?0:Math.PI);
+ }
+ const addFittedProp=(o:typeof RELAY_FIXTURES[number],id:string)=>{
+  const {x,z,width:w,depth:d,height:h}=o;
+  // A visible plinth and conservative shared AABB remain at every preset.
+  const hit=solid(x,h/2,z,w,h,d,'concreteDark');hit.visible=false;
+  solid(x,.10,z,w,.20,d,'cement',false);
+  const fallback=solid(x,(h+.20)/2,z,w*.98,h-.20,d*.98,o.kind==='vehicle'?'olive':'crate',false);
+  void fittedEnvironmentModel(id,h-.20,'y').then(model=>{
+   if(disposed)return;
+   const ext=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+   if(![ext.x,ext.y,ext.z].every(v=>Number.isFinite(v)&&v>0))return;
+   const fit=Math.min(w*.98/ext.x,(h-.20)/ext.y,d*.98/ext.z,1);
+   model.scale.setScalar(fit);model.position.set(x,.20,z);vendor.add(model);fallback.visible=false;root.userData.relayModelProps++;
+  }).catch(()=>{/* The original solid fallback stays visible. */});
+ };
+ // Detailed architecture is retained in the original central sectors.
  for(const o of RELAY_FIXTURES){
   const {x,z,width:w,depth:d,height:h,kind}=o;
+  if(kind==='vehicle'||kind==='rock'){
+   addFittedProp(o,kind==='vehicle'?'city/cargo-truck.glb':'nature/rock-large.glb');continue;
+  }
+  if(kind==='building-wall'){
+   solid(x,h/2,z,w,h,d,'cladding');detail(x,.22,z,w+.018,.44,d+.018,'concreteDark');detail(x,h-.075,z,w+.035,.15,d+.035,'edge');continue;
+  }
   if(kind==='bulkhead'){
    solid(x,h/2,z,w,h,d,'plaster');
    detail(x,.31,z,w,.62,d+.018,'concreteDark');detail(x,h-.06,z,w,.12,d+.04,'edge');
@@ -167,7 +203,6 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
  const disposeArchitecture=addRelayArchitecture(root,map);
  const mx=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3();
  for(const [k,parts] of batches){const mesh=new THREE.InstancedMesh(cube,mat[k],parts.length);for(const [i,b] of parts.entries()){mx.compose(p.set(b.x,b.y,b.z),q,s.set(b.w,b.h,b.d));mesh.setMatrixAt(i,mx);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);}
- const vendor=new THREE.Group();root.add(vendor);let disposed=false,loaded=0;root.userData.vendorProps=0;
  const prop=async(path:Parameters<typeof fittedModel>[0],height:number,x:number,y:number,z:number,axis:'x'|'y'|'z'='y',yaw=0)=>{
   try{const m=await fittedModel(path,height,axis,yaw);if(disposed)return;m.position.set(x,y,z);vendor.add(m);root.userData.vendorProps=++loaded;}catch{/* Original art stays visible. */}
  };
@@ -176,6 +211,6 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
  void prop('quaternius/solar-panel.glb',2.5,18,2.46,0,'x',Math.PI);
  void prop('kenney/generator.glb',.65,9,2.34,-16);
  void prop('kenney/barrel.glb',.55,-11,2.24,16);
- root.userData.visualStyle='tactical-relay';root.userData.relayFixtures=RELAY_FIXTURES.length;root.userData.materialTiles=4;root.updateMatrixWorld(true);
+ root.userData.visualStyle='tactical-relay';root.userData.relayFixtures=RELAY_FIXTURES.length;root.userData.relayBuildings=RELAY_BUILDINGS.length;root.userData.materialTiles=4;root.updateMatrixWorld(true);
  return {root,blockers,dispose(){disposeArchitecture();disposed=true;root.remove(vendor);scene.remove(root);const geos=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();root.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geos)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}};
 }
