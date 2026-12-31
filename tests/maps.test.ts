@@ -23,7 +23,7 @@ test('relay cover changes server movement and hit testing',()=>{
 });
 
 test('expanded Relay sectors are connected and all shared obstacles are traversable around',()=>{
- const map=MAPS.relay;assert.equal(map.half,24);assert.equal(map.obstacles.length,21);
+ const map=MAPS.relay;assert.equal(map.half,32);assert.equal(map.obstacles.length,35);
  const lim=map.half*2-1,seen=new Set<string>(),q:Array<[number,number]>=[];
  const add=(x:number,z:number)=>{const k=x+','+z;if(Math.abs(x)>lim||Math.abs(z)>lim||seen.has(k)||!canStandAt(x/2,0,z/2,map))return;seen.add(k);q.push([x,z]);};
  add(0,map.trainingSpawn.z*2);for(let i=0;i<q.length;i++){const [x,z]=q[i];add(x+1,z);add(x-1,z);add(x,z+1);add(x,z-1);}
@@ -49,5 +49,21 @@ test('architectural portals align with every actual collision opening and retain
   const walls=MAPS.relay.obstacles.filter(o=>o.z===p.z&&o.depth===.6);
   assert.ok(walls.some(w=>w.x+w.width/2===p.x-p.width/2));
   assert.ok(walls.some(w=>w.x-w.width/2===p.x+p.width/2));
+ }
+});
+
+import {RELAY_BUILDINGS} from '../shared/relay-layout.ts';
+test('both new Relay buildings have two independently traversable entrances and reachable interiors',()=>{
+ const map=MAPS.relay,nav=navigationFor(map);
+ for(const b of RELAY_BUILDINGS){
+  const interior={x:b.x,z:b.z};
+  assert.ok(canStandAt(interior.x,0,interior.z,map));
+  for(const [door,axis] of [[b.sideDoor,'x'],[b.endDoor,'z']] as const){
+   for(let d=-1.5;d<=1.5;d+=.25)assert.ok(canStandAt(door.x+(axis==='x'?d:0),0,door.z+(axis==='z'?d:0),map),b.name);
+  }
+  const route=nav.route(map.trainingSpawn,interior);assert.ok(route.length>0,b.name);
+  let p=map.trainingSpawn;for(const next of route){assert.ok(segmentWalkable(map,p,next));p=next;}
+  assert.ok(Math.hypot(p.x-interior.x,p.z-interior.z)<1.5);
+  assert.equal(canStandAt(b.sideDoor.x,0,b.z+5.25,map),false);
  }
 });
