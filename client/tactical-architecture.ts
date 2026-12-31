@@ -160,8 +160,8 @@ export function addRelayArchitecture(root:THREE.Group,map:ArenaMap){
   // The visible near side of the perimeter now reads as the ground-floor
   // warehouse facade rather than a blank bounding wall.
   const face=k.facade('x',side*h,-side,0);
-  face.b('cement',0,.40,.032,47.4,.72,.042);
-  face.b('trim',0,5.05,.075,47.4,.22,.12);
+  face.b('cement',0,.40,.032,h*2-.6,.72,.042);
+  face.b('trim',0,5.05,.075,h*2-.6,.22,.12);
   for(const z of [-18,18]){
    k.shutter(face,z,5.6,3.30,.05,z<0?'D-08':'D-12');
    k.personnel(face,z+(z<0?4.1:-4.1),.04,'STAFF ONLY');
@@ -172,8 +172,8 @@ export function addRelayArchitecture(root:THREE.Group,map:ArenaMap){
    k.vent(face,z,.92,1.25,.58);
   }
   // Shallow wall-mounted service conduit and upright rainwater pipes.
-  face.b('metal',0,4.90,.16,46.2,.07,.10);
-  for(const z of [-22.8,22.8])face.b('dark',z,2.7,.15,.105,5.2,.12);
+  face.b('metal',0,4.90,.16,h*2-1.8,.07,.10);
+  for(const z of [-h+1.2,h-1.2])face.b('dark',z,2.7,.15,.105,5.2,.12);
  }
  for(const side of [-1,1]){
   const z=side*(h+7.8);k.box('cream',0,4.4,z,20,8.8,9);
@@ -188,7 +188,7 @@ export function addRelayArchitecture(root:THREE.Group,map:ArenaMap){
   }
   k.personnel(near,-16.4,.04,'CREW');k.personnel(near,16.4,.04,'OFFICE');
   // Center signs from the existing map remain visible.
-  near.b('trim',0,5.08,.10,46.4,.19,.14);
+  near.b('trim',0,5.08,.10,h*2-1.6,.19,.14);
  }
  // Route-defining lintels are above the player jump envelope, and the
  // uprights are inside existing bulkhead footprints.
