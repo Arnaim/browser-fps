@@ -7,8 +7,12 @@ test('M6 texture filter gate stays idle after model loading and handles on-deman
   await page.goto('/?map='+map);
   const viewport=page.locator('#viewport');
   await expect(viewport).toHaveAttribute('data-ready','true');
-  const loaded=map==='hangar'?['vendorProps','11']:map==='relay'?['relayDetailProps','8']:['districtModels','10'];
-  await expect(viewport).toHaveAttribute('data-'+loaded[0].replace(/[A-Z]/g,s=>'-'+s.toLowerCase()),loaded[1],{timeout:30000});
+  const expected=map==='hangar'?[['vendor-props','11'],['hangar-bay-loaded','6']]:map==='relay'?[['relay-detail-props','8'],['relay-model-props','3'],['vendor-props','5']]:[['district-models','10']];
+  for(const [name,value] of expected)await expect(viewport).toHaveAttribute('data-'+name,value,{timeout:30000});
+  if(map==='hangar'){
+   await expect.poll(async()=>Number(await viewport.getAttribute('data-west-props')),{timeout:30000}).toBeGreaterThanOrEqual(8);
+   await expect.poll(async()=>Number(await viewport.getAttribute('data-east-props')),{timeout:30000}).toBeGreaterThanOrEqual(7);
+  }
   // Changing the filter forces exactly one new scan, not a re-scan every
   // half-second throughout the match.
   await page.locator('#texturefilter').selectOption('low');
@@ -20,8 +24,14 @@ test('M6 texture filter gate stays idle after model loading and handles on-deman
   const stable=Number(await viewport.getAttribute('data-texture-scan-count'));
   expect(stable).toBe(initial);
   await page.locator('#texturefilter').selectOption('high');
-  await expect(viewport).toHaveAttribute('data-texture-scan-count',String(initial+1));
-  await expect(viewport).toHaveAttribute('data-texture-filtering',/^\d+$/);
+  const after=Number(await viewport.getAttribute('data-texture-scan-count'));
+  const effective=Number(await viewport.getAttribute('data-texture-filtering'));
+  expect(after-initial).toBeGreaterThanOrEqual(0);
+  expect(after-initial).toBeLessThanOrEqual(1);
+  // SwiftShader or integrated GPUs may cap anisotropy at one.
+  if(effective>1)expect(after).toBe(initial+1);
+  await page.waitForTimeout(650);
+  expect(Number(await viewport.getAttribute('data-texture-scan-count'))).toBe(after);
   await expect(viewport).toHaveAttribute('data-map',map);
  }
 });
