@@ -3,10 +3,12 @@ import { fittedModel } from './vendor.ts';
 import type { ArenaMap } from '../shared/maps.ts';
 import { RELAY_FIXTURES } from '../shared/relay-layout.ts';
 import { buildTacticalRelay } from './tactical-relay.ts';
+import { buildDistrict07 } from './district07.ts';
 type ColorTheme={sky:number;fog:number;floor:number;wall:number;cover:number;dark:number;panel:number;trim:number;warm:number;sun:number};
 const THEMES:Record<ArenaMap['id'],ColorTheme>={
  hangar:{sky:0x0c1629,fog:0x192d44,floor:0x344758,wall:0x233b52,cover:0x4a6275,dark:0x122338,panel:0x748c9c,trim:0x66e4ed,warm:0xffb14d,sun:0xa9c9f8},
- relay:{sky:0xb6735a,fog:0xb3755c,floor:0x85664c,wall:0x6b4540,cover:0x78524b,dark:0x372b33,panel:0xb58a67,trim:0xffae54,warm:0x66dad9,sun:0xffd2a0}
+ relay:{sky:0xb6735a,fog:0xb3755c,floor:0x85664c,wall:0x6b4540,cover:0x78524b,dark:0x372b33,panel:0xb58a67,trim:0xffae54,warm:0x66dad9,sun:0xffd2a0},
+ district:{sky:0x84939e,fog:0x667b8c,floor:0x515760,wall:0x976f65,cover:0x637380,dark:0x303d46,panel:0x91a7ab,trim:0xffc17b,warm:0xffd09a,sun:0xffd6a5}
 };
 type Block={x:number;y:number;z:number;w:number;h:number;d:number};
 export type Environment={root:THREE.Group;blockers:THREE.Mesh[];dispose:()=>void};
@@ -20,7 +22,7 @@ function floorTexture(theme:ColorTheme,id:ArenaMap['id']){
  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,10);t.anisotropy=2;return t;
 }
 export function buildEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
- return map.id==='relay'?buildTacticalRelay(scene,map):buildLegacyEnvironment(scene,map);
+ return map.id==='relay'?buildTacticalRelay(scene,map):map.id==='district'?buildDistrict07(scene,map):buildLegacyEnvironment(scene,map);
 }
 function buildLegacyEnvironment(scene:THREE.Scene,map:ArenaMap):Environment {
  const theme=THEMES[map.id],root=new THREE.Group();root.name=map.name;scene.add(root);scene.background=new THREE.Color(theme.sky);scene.fog=new THREE.Fog(theme.fog,30,100);
