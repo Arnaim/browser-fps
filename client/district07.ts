@@ -141,11 +141,18 @@ export function buildDistrict07(scene:THREE.Scene,map:ArenaMap):Environment{
   const m:Material=f.kind==='vehicle'?'steel':f.kind==='planter'?'green':f.kind==='market'?'red':f.kind==='barricade'?'gold':'clay';
   const rail=.11,base=.14;
   box(x,base/2,z,w,base,d,'dark');
+  // Open equipment frames outline the EXACT server-owned AABB. A solid wall
+  // across all four sides (and a solid lid) previously hid every imported
+  // truck and piece of furniture even after its model had loaded.
   for(const side of [-1,1]){
-   box(x+side*(w/2-rail/2),h/2,z,rail,h,d,m);
-   box(x,h/2,z+side*(d/2-rail/2),w,h,rail,m);
+   // Keep the visual frame in the collision footprint without hiding the GLB.
+   box(x+side*(w/2-rail/2),h-.075,z,rail,.15,d,'cream');
+   box(x,h-.075,z+side*(d/2-rail/2),w,.15,rail,'cream');
+   box(x+side*(w/2-rail/2),base+.065,z,rail,.13,d,m);
+   box(x,base+.065,z+side*(d/2-rail/2),w,.13,rail,m);
+   for(const front of [-1,1])
+    box(x+side*(w/2-rail/2),h/2,z+front*(d/2-rail/2),rail,h,rail,m);
   }
-  box(x,h-.075,z,w,.15,d,'cream');
   const fallback=new THREE.Group();root.add(fallback);
   const innerW=w-2*rail-.1,innerD=d-2*rail-.1,innerH=h-base-.18;
   // Original shape remains readable if the optional asset fails to load.
