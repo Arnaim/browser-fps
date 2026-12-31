@@ -1,3 +1,4 @@
+import {mountHangarBay} from './hangar-model-bays.ts';
 import * as THREE from 'three';
 import { EAST_FIXTURES } from '../shared/east-art.ts';
 import { HANGAR_PARTITIONS,HANGAR_WING_EDGE,HANGAR_HALF } from '../shared/hangar-layout.ts';
@@ -77,6 +78,9 @@ export function buildEastArt(root:THREE.Group,blockers:THREE.Mesh[]){
  }
  for(const f of EAST_FIXTURES){
   const {x,z,width:w,depth:d,height:h}=f;const hit=new THREE.Mesh(cube,proxy);hit.position.set(x,h/2,z);hit.scale.set(w,h,d);hit.visible=false;art.add(hit);blockers.push(hit);
+  if(mountHangarBay(root,art,vendor,f,()=>disposed,()=>{root.userData.eastProps=++loaded;})){
+   sign(f.label,x,h*.085,z+d/2+.046,Math.min(w*.7,2.3),.24,0,'#d9b8ac');continue;
+  }
   if(f.kind==='console'){
    box(x,.49,z,w,.98,d,'navy');box(x,.10,z,w,.20,d,'dark');
    box(x,.99,z,w,.14,d,'steel');box(x,h-.085,z-d*.17,w,.17,d*.66,'pale');
