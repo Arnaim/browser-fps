@@ -6,6 +6,10 @@ Tactical upgrade V8: [grounded industrial facilities for both maps](docs/TACTICA
 
 [Play Browser FPS](https://arnaim.github.io/browser-fps/)
 
+### Environment overhaul M1
+
+[Asset library preview](https://arnaim.github.io/browser-fps/asset-lab.html) — 42 new CC0 models, creator provenance, local GLB loading and a lazy orbit viewer. [Acquisition and map-expansion plan](docs/ENVIRONMENT_OVERHAUL.md). Current playable map geometry remains unchanged in M1.
+
 ### Slower combat balance (1.2.3)
 
 Reduced standard multiplayer damage across all eight fictional devices: Pulse 17, Spark 11, Ion 28, Arc 23, Flare 24, Prism 13, Glint 15, Echo 9. Even the lightest full-health operator survives three individual hits from every device. Heavy, slow devices retain larger per-hit effects; class health, speed, ammo, shot cadence, hitboxes and collision stay unchanged. The server applies the same catalog to human and CPU participants. Training drones retain their existing separate practice damage. No hit-zone multipliers or protocol changes. Values are initial playtest tuning; combined attacks or pre-existing damage can still produce faster eliminations.

@@ -20,3 +20,5 @@ for(const file of manifest.files){
 }
 for(const [name,b] of entries){const destination=resolve(root,name);await mkdir(dirname(destination),{recursive:true});await writeFile(destination,b);}
 console.log('Verified and extracted 15 CC0 GLB models and original license notices.');
+
+await import('./prepare-environment-library.mjs');
