@@ -2,9 +2,13 @@
 
 Tactical upgrade V8: [grounded industrial facilities for both maps](docs/TACTICAL_VISUALS.md). V1 textured materials and baked lighting; V2 distinctive warehouse silhouettes, closed freight shutters, framed passages, radio tower, service details and bridge crane. V3 replaces the astronaut and robotic avatars with four original articulated human operators, matching portraits and grounded uniforms. V4 adds eight original matte-finished fictional device silhouettes, matching held and first-person artwork, articulated gloves and visual power-module reload/switching. V5 adds layered original synthesized audio, spatial remote cues, surface-based footsteps, bounded impact particles and temporary marks. V6 introduces a shared responsive tactical menu, grouped deploy/loadout/settings panels, compact match HUD and hold-Tab scoreboard. V7 introduces a separate Control mode, server-owned round capture, first-to-five series and match-only equipment credits. V8 reduces idle rendering and network updates, removes redundant animation/particle work, improves adaptive resolution and alternates Control starting sides. FFA/team deathmatch and existing map geometry remain unchanged.
 
-**Version 1.2.2 — playable operator classes:** [design and implementation](docs/GAME_ARCHITECTURE.md). Four selectable operators, eight fictional energy devices with separate primary/sidearm slots, three fire modes, server-owned match lifecycle and a public PvP-first experience. CPU participants fill matches to four only when a connected human exists, yield to incoming humans and stop when the last human disconnects. Private CPU practice is optional. Original operator portraits and animated models, ally-only minimap, adaptive rendering, local career statistics and cosmetic unlocks complete the candidate. Protocol 13 requires matching client and server; see the [release checklist](docs/RELEASE.md).
+**Version 1.2.3 — longer combat encounters and playable classes:** [design and implementation](docs/GAME_ARCHITECTURE.md). Four selectable operators, eight fictional energy devices with separate primary/sidearm slots, three fire modes, server-owned match lifecycle and a public PvP-first experience. CPU participants fill matches to four only when a connected human exists, yield to incoming humans and stop when the last human disconnects. Private CPU practice is optional. Original operator portraits and animated models, ally-only minimap, adaptive rendering, local career statistics and cosmetic unlocks complete the candidate. Protocol 13 requires matching client and server; see the [release checklist](docs/RELEASE.md).
 
 [Play Browser FPS](https://arnaim.github.io/browser-fps/)
+
+### Slower combat balance (1.2.3)
+
+Reduced standard multiplayer damage across all eight fictional devices: Pulse 17, Spark 11, Ion 28, Arc 23, Flare 24, Prism 13, Glint 15, Echo 9. Even the lightest full-health operator survives three individual hits from every device. Heavy, slow devices retain larger per-hit effects; class health, speed, ammo, shot cadence, hitboxes and collision stay unchanged. The server applies the same catalog to human and CPU participants. Training drones retain their existing separate practice damage. No hit-zone multipliers or protocol changes. Values are initial playtest tuning; combined attacks or pre-existing damage can still produce faster eliminations.
 
 ### Playable operator classes — initial balance
 
@@ -15,7 +19,7 @@ Tactical upgrade V8: [grounded industrial facilities for both maps](docs/TACTICA
 | Engineer | 120 | 90% | +25% reserve ammunition, 20% shorter reload |
 | Specter | 95 | 105% | 55% quieter footsteps, 0.12 s swap cooldown vs 0.18 s |
 
-Server validates only the operator ID; class parameters are selected from the shared immutable catalog. Humans, CPU participants, offline training, respawn, Control round resets, purchases and local movement prediction use the same class rules. HUD health uses class maximum. All hitboxes, weapon damage and fire cadence stay identical. Scout's radar does not reveal enemies, Vanguard's recovery is cosmetic only, and bots are not sound-aware. These are initial playtest values, not measured competitive balance.
+Server validates only the operator ID; class parameters are selected from the shared immutable catalog. Humans, CPU participants, offline training, respawn, Control round resets, purchases and local movement prediction use the same class rules. HUD health uses class maximum. Class selection does not alter hitboxes, weapon damage or fire cadence. Scout's radar does not reveal enemies, Vanguard's recovery is cosmetic only, and bots are not sound-aware. These are initial playtest values, not measured competitive balance.
 
 ### Multiplayer motion and frame pacing
 
