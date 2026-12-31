@@ -1,3 +1,4 @@
+import {mountHangarBay} from './hangar-model-bays.ts';
 import { fittedEnvironmentModel } from './environment-library.ts';
 import * as THREE from 'three';
 import { DOCK_FIXTURES } from '../shared/dock-art.ts';
@@ -62,6 +63,9 @@ export function buildDockArt(root:THREE.Group,blockers:THREE.Mesh[]){
  for(const f of DOCK_FIXTURES){
   const {x,z,width:w,depth:d,height:h}=f;const color:Key=f.accent==='amber'?'amber':'teal';const led:Key=f.accent==='amber'?'light':'cyan';
   collider(f);
+  if(mountHangarBay(root,art,vendor,f,()=>disposed,()=>{root.userData.vendorProps=++loaded;})){
+   sign(f.label,x,h*.09,z+d/2+.015,w*.65,.24,0);continue;
+  }
   if(f.kind==='berth'){
    // Thin service cradle, visible clamps and actual imported craft. No tall
    // placeholder cube remains; the fallback is a shaped original shuttle.
