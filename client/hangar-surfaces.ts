@@ -96,10 +96,10 @@ export function addTacticalHangarSurfaces(root:THREE.Group,wall:THREE.MeshStanda
  function put(k:keyof typeof parts,x:number,y:number,z:number,w:number,h:number,d:number){parts[k].push([x,y,z,w,h,d]);}
  for(const side of [-1,1]){
   // Continuous upper-hall air trunk with flange joints, high above cover.
-  put('steel',side*9.2,6.66,0,1.05,.62,59.2);
-  for(let z=-27.5;z<=27.5;z+=5){put('casing',side*9.2,6.66,z,1.15,.73,.13);put('casing',side*9.2,6.90,z,1.22,.20,.36);}
+  put('steel',side*9.2,6.66,0,1.05,.62,HANGAR_HALF*2-.8);
+  for(let z=-HANGAR_HALF+2.5;z<=HANGAR_HALF-2.5;z+=5){put('casing',side*9.2,6.66,z,1.15,.73,.13);put('casing',side*9.2,6.90,z,1.22,.20,.36);}
   // Side-wing ceiling utility trunks above the normal jump envelope.
-  put('casing',side*24.6,4.72,0,.54,.13,59.3);
+  put('casing',side*24.6,4.72,0,.54,.13,HANGAR_HALF*2-.7);
   for(const a of HANGAR_ZONES.filter(z=>Math.sign(z.x)===side&&Math.abs(z.x)>HANGAR_WING_EDGE)){
    for(const z of [a.z-a.d*.29,a.z+a.d*.29]){
     put('steel',a.x,4.66,z,a.w-.7,.17,.24);
@@ -108,7 +108,7 @@ export function addTacticalHangarSurfaces(root:THREE.Group,wall:THREE.MeshStanda
    }
   }
  }
- for(let z=-27.5;z<=27.5;z+=5){
+ for(let z=-HANGAR_HALF+2.5;z<=HANGAR_HALF-2.5;z+=5){
   put('steel',0,6.94,z,HANGAR_WING_EDGE*2,.20,.18);
   put('casing',0,6.81,z,4.8,.13,.55);
   put('diffuser',0,6.72,z,4.5,.035,.36);
