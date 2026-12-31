@@ -13,7 +13,7 @@ export function operatorProfile(value:unknown):Readonly<OperatorProfile>{return 
 // A fixed catalog keyed only by a validated operator ID. Client-supplied
 // health, mobility, timing and reserve values are never accepted.
 export type ClassProfile=Readonly<{health:number;speed:number;reserveMultiplier:number;reloadMultiplier:number;swapSeconds:number;recoilRecovery:number;footstepGain:number;radarRange:number;passive:string;tradeoff:string}>;
-export const CLASSES:Readonly<Record<OperatorId,ClassProfile>>>=Object.freeze({
+export const CLASSES:Readonly<Record<OperatorId,ClassProfile>> = Object.freeze({
  vanguard:Object.freeze({health:110,speed:1,reserveMultiplier:1,reloadMultiplier:1,swapSeconds:.18,recoilRecovery:1.25,footstepGain:1,radarRange:18,passive:'25% faster visual recoil recovery',tradeoff:'No mobility or logistics bonus'}),
  scout:Object.freeze({health:85,speed:1.15,reserveMultiplier:1,reloadMultiplier:1,swapSeconds:.18,recoilRecovery:1,footstepGain:1,radarRange:32,passive:'32 m ally radar instead of 18 m',tradeoff:'Lower maximum health'}),
  engineer:Object.freeze({health:120,speed:.9,reserveMultiplier:1.25,reloadMultiplier:.8,swapSeconds:.18,recoilRecovery:1,footstepGain:1,radarRange:18,passive:'25% extra reserve cells; 20% shorter recharge',tradeoff:'10% slower movement'}),
