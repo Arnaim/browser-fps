@@ -1,0 +1,56 @@
+{
+  "source": "kayquer/kit-cidade-lowpoly",
+  "ref": "7936e2e069c0dee5804eff67b023a3f982af415d",
+  "license": "CC0-1.0",
+  "creator": "Kayque Rotondo",
+  "files": [
+    {
+      "path": "hydrant.glb",
+      "sourcePath": "models/mobiliario/hidrante.glb",
+      "blobSha": "2e5a43a130c74eea3d7c4662e2569b81dcbb4ba4",
+      "bytes": 23600
+    },
+    {
+      "path": "trash-bin.glb",
+      "sourcePath": "models/mobiliario/lixeira.glb",
+      "blobSha": "ec8a9eba265ce94b5164d8a801aebd866202dad8",
+      "bytes": 17484
+    },
+    {
+      "path": "public-phone.glb",
+      "sourcePath": "models/mobiliario/orelhao.glb",
+      "blobSha": "ba3a1a39039308dbe2e68c1a86948febf868ccad",
+      "bytes": 22076
+    },
+    {
+      "path": "bus-shelter.glb",
+      "sourcePath": "models/mobiliario/ponto_onibus.glb",
+      "blobSha": "3a9bb3ec23b34ba50e17756b0ac0cd330104fec0",
+      "bytes": 39164
+    },
+    {
+      "path": "planter.glb",
+      "sourcePath": "models/mobiliario/vaso_planta.glb",
+      "blobSha": "2db2611e89cf834df569573bcab9d1b42ca2ecab",
+      "bytes": 26736
+    },
+    {
+      "path": "traffic-light.glb",
+      "sourcePath": "models/mobiliario/semaforo.glb",
+      "blobSha": "da65ec2d63c8458005a2d43f244d1be561955a19",
+      "bytes": 29620
+    },
+    {
+      "path": "bike-rack.glb",
+      "sourcePath": "models/mobiliario/bicicletario.glb",
+      "blobSha": "7a212a34bd1d69b370c2056f08d697be1f71265b",
+      "bytes": 27956
+    },
+    {
+      "path": "utility-pole.glb",
+      "sourcePath": "models/mobiliario/poste_energia.glb",
+      "blobSha": "04a96ae604a5f22dbd1140c66ad477bf0a4abfeb",
+      "bytes": 26220
+    }
+  ]
+}
