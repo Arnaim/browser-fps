@@ -1,3 +1,5 @@
+import {graphicsProfile} from './graphics.ts';
+import {applyEnvironmentFiltering} from './graphics-textures.ts';
 import * as THREE from 'three';
 import { Client,Room } from 'colyseus.js';
 import { EYE_HEIGHT } from '../shared/arena.ts';
@@ -37,7 +39,7 @@ import {OFFICIAL_SERVER,normalizeServer,chooseEndpoint,waitForServer,joinError} 
 function el<T extends HTMLElement=HTMLElement>(id:string):T{const e=document.getElementById(id);if(!e)throw new Error('Missing '+id);return e as T;}
 const viewport=el('viewport'),menu=el('menu'),message=el('message'),joined=el('joined'),joinform=el('joinform'),rejoinbox=el('rejoinbox');
 const endpoint=el<HTMLInputElement>('endpoint'),nickname=el<HTMLInputElement>('nickname'),invite=el<HTMLInputElement>('invite');
-const quality=el<HTMLSelectElement>('quality'),sensitivity=el<HTMLInputElement>('sensitivity'),volume=el<HTMLInputElement>('volume');
+const quality=el<HTMLSelectElement>('quality'),textureFilter=el<HTMLSelectElement>('texturefilter'),effectDetail=el<HTMLSelectElement>('effectdetail'),sensitivity=el<HTMLInputElement>('sensitivity'),volume=el<HTMLInputElement>('volume');
 const buttons=['quick','private','join','reconnect'].map(id=>el<HTMLButtonElement>(id));
 const keys=new Set<string>(),allowed=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space','KeyF','KeyQ','KeyR','Digit1','Digit2']);
 let room:Room|undefined,client:Client|undefined,token='',snapshot:Snapshot|undefined,self:PlayerSnapshot|undefined;
@@ -49,7 +51,7 @@ const params=new URLSearchParams(location.search);
 let view:ViewModel|undefined,sparks:HitSparks|undefined,career:CareerPanel|undefined;
 const operatorSelection=bindRoster(el<HTMLSelectElement>('operatorselect'),el('operatorcard'),id=>view?.setOperator(id));
 const weaponSelect=el<HTMLSelectElement>('weaponselect'),secondarySelect=el<HTMLSelectElement>('secondaryselect'),reduced=el<HTMLInputElement>('reducedmotion'),touchMode=el<HTMLInputElement>('touchmode');touchMode.checked=matchMedia('(pointer:coarse)').matches;
- populateArmory(weaponSelect,secondarySelect);reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('online',[quality,sensitivity,volume,weaponSelect,secondarySelect,reduced,touchMode]);describeEquipment(weaponSelect,secondarySelect,el('armorydetail'));
+ populateArmory(weaponSelect,secondarySelect);reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches;bindPreferences('online',[quality,textureFilter,effectDetail,sensitivity,volume,weaponSelect,secondarySelect,reduced,touchMode]);describeEquipment(weaponSelect,secondarySelect,el('armorydetail'));
 const mapSelect=el<HTMLSelectElement>('mapselect');mapSelect.value=mapId(params.get('map'));const refreshArenaPreview=bindArenaPreview(mapSelect,'Live matches');
 const updateMapLabel=()=>{const map=arenaMap(snapshot?.map??mapSelect.value);el('mapdescription').textContent=map.description;el('mapname').textContent=map.name;};updateMapLabel();mapSelect.addEventListener('change',updateMapLabel);
 const defaultEndpoint=['localhost','127.0.0.1'].includes(location.hostname)?(location.port==='2567'?location.origin:'http://localhost:2567'):OFFICIAL_SERVER;
@@ -167,8 +169,10 @@ function boot(){
   const model=new Avatar(p.operator);model.setTeam(p.team);model.setEquipment(p.weapon);model.group.position.set(p.x,p.y,p.z);scene.add(model.group);a={model,shots:p.shots,steps:new Footsteps(),poseTime:1};avatars.set(p.id,a);return a;
  }
  const adaptive=new AdaptiveResolution(),gate=new FrameGate(),frameTiming=new FrameTiming();let autoScale=adaptive.scale,perfSample=0,measuringActive=false;
- function resize(){renderer.setPixelRatio(quality.value==='auto'?autoScale:Number(quality.value));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gun.resize(camera.aspect);}
- resize();window.addEventListener('resize',resize);quality.addEventListener('change',resize);volume.addEventListener('input',()=>audio.setVolume(Number(volume.value)));
+ const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
+ function updateGraphics(){const profile=graphicsProfile(quality.value,autoScale,textureFilter.value,effectDetail.value);const filtering=applyEnvironmentFiltering(environment.root,profile.anisotropy,maxAnisotropy);sparks?.setDetail(profile.particles);setData(viewport,'textureFiltering',String(filtering));setData(viewport,'particleDetail',String(profile.particles));return profile;}
+ function resize(){renderer.setPixelRatio(updateGraphics().scale);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gun.resize(camera.aspect);}
+ resize();window.addEventListener('resize',resize);quality.addEventListener('change',()=>{adaptive.resetTrend();resize();});textureFilter.addEventListener('change',()=>{updateGraphics();});effectDetail.addEventListener('change',()=>{updateGraphics();});volume.addEventListener('input',()=>audio.setVolume(Number(volume.value)));
  el('ready').addEventListener('click',()=>{if(!room||!self)return;try{room.send('ready',!self.ready);}catch{}});
  el('enter').addEventListener('click',()=>{if(!room||!self){message.textContent='Waiting for the first server update.';return;}try{room.send('ready',true);}catch{}active=true;menu.hidden=true;touch?.show(touchMode.checked);audio.setVolume(Number(volume.value));audio.enable();try{if(!touchMode.checked&&renderer.domElement.requestPointerLock)void Promise.resolve(renderer.domElement.requestPointerLock()).catch(()=>{});}catch{}});
  document.addEventListener('pointerlockchange',()=>{if(active&&!document.pointerLockElement)pause();});
@@ -182,7 +186,7 @@ function boot(){
   if(!gate.accept(now,active,document.hidden))return;
   if(measuringActive!==active){measuringActive=active;elapsed=0;frames=0;perfSample=0;adaptive.resetTrend();frameTiming.reset();last=now;}
   setData(viewport,'renderMode',active?'active':'menu');setData(viewport,'renderedFrames',String(gate.rendered));setData(viewport,'skippedFrames',String(gate.skipped));
-  const frameMs=Math.max(0,now-last),dt=Math.min(.12,frameMs/1000);elapsed+=frameMs/1000;last=now;frames++;if(active)frameTiming.add(frameMs);if(elapsed>=.5){fps=Math.round(frames/elapsed);if(quality.value==='auto'&&active){perfSample+=elapsed;if(perfSample>=3){perfSample=0;const next=adaptive.sample(fps);if(next!==autoScale){autoScale=next;resize();}}}setData(viewport,'renderScale',String(renderer.getPixelRatio()));const timing=frameTiming.summary();setData(viewport,'frameP95',timing.p95.toFixed(1));setData(viewport,'frameMax',timing.max.toFixed(1));const detail='Frame time p95: '+timing.p95.toFixed(1)+' ms · longest: '+timing.max.toFixed(1)+' ms · slow frames (>33.5 ms): '+timing.slow;if(el('connection').title!==detail)el('connection').title=detail;elapsed=0;frames=0;}
+  const frameMs=Math.max(0,now-last),dt=Math.min(.12,frameMs/1000);elapsed+=frameMs/1000;last=now;frames++;if(active)frameTiming.add(frameMs);if(elapsed>=.5){fps=Math.round(frames/elapsed);if(quality.value==='auto'&&active){perfSample+=elapsed;if(perfSample>=3){perfSample=0;const next=adaptive.sample(fps);if(next!==autoScale){autoScale=next;resize();}}}updateGraphics();setData(viewport,'renderScale',String(renderer.getPixelRatio()));const timing=frameTiming.summary();setData(viewport,'frameP95',timing.p95.toFixed(1));setData(viewport,'frameMax',timing.max.toFixed(1));const detail='Frame time p95: '+timing.p95.toFixed(1)+' ms · longest: '+timing.max.toFixed(1)+' ms · slow frames (>33.5 ms): '+timing.slow;if(el('connection').title!==detail)el('connection').title=detail;elapsed=0;frames=0;}
   let f=0,s=0,aiming=false,sprint=false;
   if(active&&self&&self.health>0&&snapshot?.round.phase==='playing'){
    f=Number(keys.has('KeyW'))-Number(keys.has('KeyS'));s=Number(keys.has('KeyD'))-Number(keys.has('KeyA'));aiming=aim||keys.has('KeyQ');sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&f>0&&!aiming;
