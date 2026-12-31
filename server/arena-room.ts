@@ -28,7 +28,7 @@ export class ArenaRoom extends Room {
  private members=new Map<string,Member>();private brains=new Map<string,BotBrain>();
  private counted=false;private tick=0;private map:ArenaMap=MAPS.hangar;private round:RoundState=freshRound('ffa');private control:ControlState=freshControl('hangar');private botCount=0;private rotate=false;private publicRoom=false;
  async onCreate(options:{map?:unknown;mode?:unknown;bots?:unknown;rotate?:unknown}={}){
-  this.map=arenaMap(this.roomName.endsWith('relay')?'relay':this.roomName==='public_arena'||this.roomName.endsWith('hangar')?'hangar':options.map);
+  this.map=arenaMap(this.roomName.endsWith('district')?'district':this.roomName.endsWith('relay')?'relay':this.roomName==='public_arena'||this.roomName.endsWith('hangar')?'hangar':options.map);
   this.publicRoom=this.roomName!=='invite';
   this.round=freshRound(this.roomName.startsWith('public_control')?'control':this.roomName.startsWith('public_team')?'team':this.roomName==='invite'?matchMode(options.mode):'ffa');
   this.control=freshControl(this.map.id);
@@ -91,7 +91,7 @@ export class ArenaRoom extends Room {
  }
  private resetRound(rotate=false,newSeries=false){
   for(const bot of this.members.values())if(bot.bot)this.brains.set(bot.id,newBotBrain(bot.slot));
-  if(rotate&&this.rotate&&(this.round.mode!=='control'||newSeries))this.map=this.map.id==='hangar'?MAPS.relay:MAPS.hangar;
+  if(rotate&&this.rotate&&(this.round.mode!=='control'||newSeries))this.map=this.map.id==='hangar'?MAPS.relay:this.map.id==='relay'?MAPS.district:MAPS.hangar;
   if(this.round.mode==='control'&&rotate){this.control=freshControl(this.map.id);}
   for(const p of this.members.values()){if(this.round.mode==='control'&&rotate){p.loadout=baseRoundLoadout(p.loadout);if(newSeries)p.credits=START_CREDITS;}const spawn=this.spawn(p.slot);p.position=spawn.position;p.yaw=spawn.yaw;p.pitch=0;p.combat=freshCombat(p.loadout.primary,p.loadout.secondary,p.loadout.operator);p.input={...idleInput(),yaw:p.yaw};p.lastInput=0;p.kills=0;p.deaths=0;p.hits=0;p.jumpQueued=false;if(rotate)p.ready=p.bot||this.publicRoom;}
  }
