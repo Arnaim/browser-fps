@@ -17,7 +17,7 @@ test('stale saved address fails over to official address without overriding an e
  test.setTimeout(40000);
  await page.addInitScript(()=>localStorage.setItem('fps-server','https://old-fps-server.example'));
  await page.route('https://old-fps-server.example/health',r=>r.abort('failed'));
- await page.route('http://localhost:2567/health',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'ok',multiplayer:true,protocol:17})}));
+ await page.route('http://localhost:2567/health',r=>r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({status:'ok',multiplayer:true,protocol:17})}));
  await page.goto('/online.html?map=relay');
  await expect(page.locator('#endpoint')).toHaveValue('https://old-fps-server.example');
  await page.getByRole('button',{name:'Check server'}).click();
