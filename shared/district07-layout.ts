@@ -40,7 +40,7 @@ const buildingWalls:DistrictFixture[]=DISTRICT07_BUILDINGS.flatMap(b=>{
  ];
 });
 export const DISTRICT07_PROPS:readonly DistrictFixture[]=[
- {kind:'vehicle',label:'Service van',building:'garage',asset:'city/cargo-truck.glb',x:-20,z:-20,width:3.3,depth:4.4,height:2.25},
+ {kind:'vehicle',label:'Service van',building:'garage',asset:'city/cargo-truck.glb',x:-20.4,z:-21,width:3.3,depth:4.4,height:2.25},
  {kind:'equipment',label:'Workshop tools',building:'garage',asset:'warehouse/cable-reel.glb',x:-13.8,z:-22,width:2.3,depth:2.4,height:1.8},
  {kind:'furniture',label:'Cafe lounge',building:'cafe',asset:'household/2-seat-sofa-01.glb',x:20,z:-20.7,width:3.6,depth:2.3,height:1.45},
  {kind:'furniture',label:'Cafe counter',building:'cafe',asset:'essentials/prop-chair.glb',x:22,z:-14,width:2.5,depth:2.2,height:1.4},
