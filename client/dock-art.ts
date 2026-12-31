@@ -1,3 +1,4 @@
+import { fittedEnvironmentModel } from './environment-library.ts';
 import * as THREE from 'three';
 import { DOCK_FIXTURES } from '../shared/dock-art.ts';
 import type { DockFixture } from '../shared/dock-art.ts';
@@ -52,8 +53,8 @@ export function buildDockArt(root:THREE.Group,blockers:THREE.Mesh[]){
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));mesh.position.set(x,y,z);mesh.rotation.y=angle;art.add(mesh);
  }
  let disposed=false,loaded=0;root.userData.dockShip='loading';root.userData.dockFixtures=DOCK_FIXTURES.length;root.userData.vendorProps=0;
- async function prop(path:Model,size:number,x:number,y:number,z:number,axis:'x'|'y'|'z'='y',yaw=0,fit?:{w:number;h:number;d:number}){
-  try{const model=await fittedModel(path,size,axis,yaw);if(disposed)return false;
+ async function prop(path:Model,size:number,x:number,y:number,z:number,axis:'x'|'y'|'z'='y',yaw=0,fit?:{w:number;h:number;d:number},environmentId?:string){
+  try{const model=await (environmentId?fittedEnvironmentModel(environmentId,size,axis,yaw).catch(()=>fittedModel(path,size,axis,yaw)):fittedModel(path,size,axis,yaw));if(disposed)return false;
    if(fit){const ext=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());model.scale.setScalar(Math.min(1,fit.w/ext.x,fit.h/ext.y,fit.d/ext.z));}
    model.position.set(x,y,z);vendor.add(model);root.userData.vendorProps=++loaded;return true;
   }catch{return false;}
@@ -89,7 +90,7 @@ export function buildDockArt(root:THREE.Group,blockers:THREE.Mesh[]){
    for(const s of [-1,1]){box(x+s*(w/2-.12),h/2,z,.24,h,d,'dark');box(x,h/2,z+s*(d/2-.10),w,.15,.20,color);}
    box(x,h*.55,z,w*.88,.12,d*.87,'dark');
    // The solid enclosure outlines the collision volume, with a visible machine.
-   void prop('kenney/generator.glb',h*.42,x,lower,z,'y',Math.PI/2,{w:w*.69,h:h*.37,d:d*.7});
+   void prop('kenney/generator.glb',h*.42,x,lower,z,'y',Math.PI/2,{w:w*.69,h:h*.37,d:d*.7},f.label==='M-02'?'conveyor/conveyor.glb':undefined);
    for(const s of [-1,1]){box(x+s*w*.36,h*.77,z+d/2+.004,.13,.26,.018,led);box(x+s*w*.31,h*.23,z-d/2-.006,.18,.28,.018,'pale');}
    sign(f.label,x,h*.28,z+d/2+.015,w*.55,.33,0);
   }else{
