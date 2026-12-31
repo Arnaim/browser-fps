@@ -87,7 +87,7 @@ function syncStatusLink(){try{statusLink.href=new URL('/health',serverUrl()).hre
 syncStatusLink();endpoint.addEventListener('input',()=>{manuallySelectedServer=true;syncStatusLink();statusLabel.textContent='';});
 resetServer.addEventListener('click',()=>{if(connecting||room)return;endpoint.value=defaultEndpoint;manuallySelectedServer=false;savedEndpoint=null;try{localStorage.removeItem('fps-server');}catch{}syncStatusLink();statusLabel.textContent='Default server restored.';});
 testServer.addEventListener('click',async()=>{if(connecting||room)return;setBusy(true);statusLabel.textContent='Checking server…';
- try{const result=await checkServerWithRecovery(serverUrl(),(a,n)=>statusLabel.textContent='Checking server… attempt '+a+'/'+n);statusLabel.textContent=result.recovered?'Saved address was unavailable; official server is reachable.':'Server reachable and compatible.';}
+ try{const result=await checkServerWithRecovery(serverUrl(),(a,n)=>statusLabel.textContent='Checking server… attempt '+a+'/'+n);statusLabel.textContent=result.recovered?'Saved address was unavailable; default server is reachable.':'Server reachable and compatible.';}
  catch(error){statusLabel.textContent=joinError(error,'health')+recoveryHint('health');}finally{setBusy(false);}
 });
 function setLoadoutLocked(locked:boolean){for(const id of ['operatorselect','weaponselect','secondaryselect'])el<HTMLSelectElement>(id).disabled=locked;el('loadout-lock').hidden=!locked;}
@@ -138,7 +138,7 @@ async function connect(kind:'quick'|'private'|'join'|'reconnect'){
  try{
   let url=serverUrl();phase='health';syncStatusLink();statusLabel.textContent='Checking server…';
   const checked=await checkServerWithRecovery(url,(a,n)=>{message.textContent='Waking server… attempt '+a+'/'+n;statusLabel.textContent=message.textContent;});url=checked.url;
-  statusLabel.textContent=checked.recovered?'Recovered using the official server.':'Server reachable and compatible.';message.textContent='Joining match…';phase='matchmaking';client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
+  statusLabel.textContent=checked.recovered?'Recovered using the default server.':'Server reachable and compatible.';message.textContent='Joining match…';phase='matchmaking';client=new Client(url);const options={name:nickname.value,protocol:NET_PROTOCOL,map:mapId(mapSelect.value),loadout:resolveLoadout({operator:operatorSelection(),primary:primaryWeaponId(weaponSelect.value),secondary:secondaryWeaponId(secondarySelect.value)}),mode:matchMode(el<HTMLSelectElement>('mode').value),bots:Number(el<HTMLSelectElement>('bots').value),rotate:el<HTMLInputElement>('rotate').checked};
   const id=invite.value.trim();
   if(kind==='join'&&!/^[A-Za-z0-9_-]{1,32}$/.test(id))throw new Error('Enter a valid invite code.');
   const publicName=options.mode==='control'?'public_control_'+options.map:options.mode==='team'?'public_team_'+options.map:options.map==='hangar'?'public_arena':'public_'+options.map;
