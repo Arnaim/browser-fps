@@ -12,5 +12,8 @@ export const EAST_FIXTURES:readonly EastFixture[]=[
  {kind:'bunks',label:'BERTH 61',zone:'crew',x:26.5,z:13.25,width:4.6,depth:4.6,height:2.55},
  {kind:'lockers',label:'GEAR 62',zone:'crew',x:15.5,z:13.25,width:4.5,depth:4.5,height:2.4},
  {kind:'bunks',label:'BERTH 63',zone:'crew',x:26.5,z:25,width:4.6,depth:4.4,height:2.55},
- {kind:'mess',label:'MESS 64',zone:'crew',x:15.5,z:25,width:4.5,depth:4.4,height:1.55}
+ {kind:'mess',label:'MESS 64',zone:'crew',x:15.5,z:25,width:4.5,depth:4.4,height:1.55},
+ {kind:'server',label:'NAV 45',zone:'control',x:32.5,z:-18.75,width:3.2,depth:4.2,height:2.5},
+ {kind:'reactor',label:'AUX 55',zone:'power',x:32.5,z:0,width:3.2,depth:4.0,height:2.5},
+ {kind:'mess',label:'LOUNGE 65',zone:'crew',x:32.5,z:18.75,width:3.2,depth:4.2,height:1.55}
 ];
