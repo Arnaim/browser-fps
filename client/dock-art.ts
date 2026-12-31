@@ -12,7 +12,7 @@ export function paintDockFloor(c:CanvasRenderingContext2D,extent:number){
  const label=(text:string,x:number,z:number,size:number,color:string)=>{c.font='bold '+Math.round(size*scale)+'px sans-serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(text,px(x),px(z));};
  // A dark, plated central hall, with distinct dock/arrival surfaces.
  rect(0,0,HANGAR_WING_EDGE*2,extent,'#777a74');
- rect(0,-15,HANGAR_WING_EDGE*2,30,'#6c706a');
+ rect(0,-HANGAR_HALF/2,HANGAR_WING_EDGE*2,HANGAR_HALF,'#6c706a');
  rect(0,0,12.8,extent,'#636964');
  for(let z=-28;z<=28;z+=2){for(let x=-10;x<10;x+=2){stroke(x+1,z+1,1.98,1.98,'#50544f',.045);rect(x+.18,z+.18,.12,.12,'#79858a');}}
  // Mark transport lanes, docking footprint and cargo load zones.
@@ -139,9 +139,9 @@ export function buildDockArt(root:THREE.Group,blockers:THREE.Mesh[]){
   box(0,6.06,z,20.7,.25,.68,'steel');box(0,5.91,z,15.2,.06,.10,'cyan');
  }
  for(const s of [-1,1]){
-  box(s*8.7,6.11,0,.65,.43,59.2,'dark');box(s*8.7,5.86,0,.12,.07,58.8,'cyan');
+  box(s*8.7,6.11,0,.65,.43,HANGAR_HALF*2-.8,'dark');box(s*8.7,5.86,0,.12,.07,HANGAR_HALF*2-1.2,'cyan');
   // Back bulkhead frames and distinct arrival/dock portals.
-  for(const t of [-1,1]){box(s*8.9,2.5,t*29.97,1.6,4.8,.035,'body');box(s*8.9,2.5,t*29.95,.11,3.9,.035,'cyan');}
+  for(const t of [-1,1]){box(s*8.9,2.5,t*(HANGAR_HALF-.03),1.6,4.8,.035,'body');box(s*8.9,2.5,t*(HANGAR_HALF-.05),.11,3.9,.035,'cyan');}
  }
  // V2 closed freight shutters are built by the architectural module.
  // Merge repeated box details into one instanced draw per material.
