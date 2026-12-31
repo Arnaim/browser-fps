@@ -4,6 +4,7 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  await page.setViewportSize({width:640,height:360});
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',msg=>{if(msg.type()==='error'&&/THREE.WebGLProgram|shader error|VALIDATE_STATUS/i.test(msg.text()))errors.push(msg.text());});
  await page.addInitScript(()=>Object.defineProperty(HTMLElement.prototype,'requestPointerLock',{value:undefined,configurable:true}));
+ const importedAssets=new Set<string>();page.on('response',r=>{if(r.ok()&&r.url().includes('/assets/environment/'))importedAssets.add(new URL(r.url()).pathname);});
  await page.goto('/?map=hangar-layout');await expect(page.locator('#viewport')).toHaveAttribute('data-map','hangar-layout');
  await expect(page.locator('#viewport')).toHaveAttribute('data-visual-style','tactical-hangar');
  await expect(page.locator('#viewport')).toHaveAttribute('data-material-tiles','3');
@@ -22,6 +23,8 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-east-props')),{timeout:20000}).toBeGreaterThanOrEqual(7);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-west-props')),{timeout:20000}).toBeGreaterThanOrEqual(8);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-vendor-props')),{timeout:15000}).toBeGreaterThanOrEqual(8);
+ await expect.poll(()=>[...importedAssets].some(p=>p.endsWith('/conveyor/conveyor.glb'))).toBeTruthy();
+ await expect.poll(()=>[...importedAssets].some(p=>p.endsWith('/warehouse/cable-reel.glb'))).toBeTruthy();
  await expect(page.locator('#layout-hud')).toBeVisible();await expect(page.locator('#layout-zone')).toHaveText('Arrival hall');
  await page.locator('#quality').selectOption('0.75');await page.locator('#threats').uncheck();await page.getByRole('button',{name:'Enter training arena'}).click();
  await expect(page.locator('#position')).toContainText('Z 25.0');
