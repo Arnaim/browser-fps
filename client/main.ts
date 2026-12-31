@@ -1,5 +1,5 @@
 import {graphicsProfile} from './graphics.ts';
-import {applyEnvironmentFiltering} from './graphics-textures.ts';
+import {EnvironmentFilterGate} from './graphics-textures.ts';
 import * as THREE from 'three';
 import { EYE_HEIGHT } from '../shared/arena.ts';
 import { arenaMap } from '../shared/maps.ts';
@@ -128,8 +128,8 @@ function boot(){
   }
  }
  const adaptive=new AdaptiveResolution(),gate=new FrameGate();let autoScale=adaptive.scale,perfSample=0,measuringActive=false;
- const maxAnisotropy=renderer.capabilities.getMaxAnisotropy();
- function updateGraphics(){const profile=graphicsProfile(quality.value,autoScale,textureFilter.value,effectDetail.value);const filtering=applyEnvironmentFiltering(environment.root,profile.anisotropy,maxAnisotropy);sparks.setDetail(profile.particles);setData(viewport,'textureFiltering',String(filtering));setData(viewport,'particleDetail',String(profile.particles));return profile;}
+ const maxAnisotropy=renderer.capabilities.getMaxAnisotropy(),filterGate=new EnvironmentFilterGate();
+ function updateGraphics(){const profile=graphicsProfile(quality.value,autoScale,textureFilter.value,effectDetail.value);const filtering=filterGate.sync(environment.root,profile.anisotropy,maxAnisotropy);setData(viewport,'textureScanCount',String(filterGate.scans));sparks.setDetail(profile.particles);setData(viewport,'textureFiltering',String(filtering));setData(viewport,'particleDetail',String(profile.particles));return profile;}
  function resize(){renderer.setPixelRatio(updateGraphics().scale);renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();view.resize(camera.aspect);}
  function pause(){active=false;audio.setAmbience();footsteps.reset();combat={...combat,triggerHeld:false,burstRemaining:0};keys.clear();fireHeld=false;aimHeld=false;jumpQueued=false;menu.hidden=false;touch.show(false);start.textContent='Resume training';if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();}
  start.addEventListener('click',()=>{
