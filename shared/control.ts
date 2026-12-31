@@ -12,7 +12,8 @@ export type ControlZone=Point & {radius:number;label:string};
 export type ControlState={zone:ControlZone;cyan:number;amber:number;occupant:Team;contested:boolean;reason:string;seriesWinner:Team};
 export const CONTROL_ZONES:Readonly<Record<MapId,ControlZone>>={
  hangar:{x:0,z:-3.6,radius:2.15,label:'Dock checkpoint'},
- relay:{x:0,z:-6.8,radius:1.8,label:'Relay checkpoint'}
+ relay:{x:0,z:-6.8,radius:1.8,label:'Relay checkpoint'},
+ district:{x:0,z:0,radius:2.35,label:'City crossroads'}
 };
 export function freshControl(map:MapId):ControlState{return {zone:{...CONTROL_ZONES[map]},cyan:0,amber:0,occupant:'none',contested:false,reason:'',seriesWinner:'none'};}
 export type Presence={team:Team;health:number;x:number;y:number;z:number;grounded:boolean;connected:boolean};
@@ -66,6 +67,7 @@ export function controlSpawn(slot:number,map:ArenaMap,round=1){
  // movement, damage or ordinary deathmatch spawn change.
  const south=(slot%2===0)===(round%2===1),index=Math.floor(slot/2)%4;
  const coords=map.id==='hangar'?(south?[[0,25],[-21.25,23.75],[21.25,23.75],[0,21]]:[[0,-25],[-21.25,-23.75],[21.25,-23.75],[0,-20]])
+ :map.id==='district'?(south?[[0,27],[-27,0],[27,0],[0,22]]:[[0,-27],[-28,-28],[28,-28],[0,-22]])
  :(south?[[0,16],[-18,20],[17,20],[0,20]]:[[0,-20],[18,-20],[-17,-20],[0,-16]]);
  const [x,z]=coords[index];return {position:{...spawnController(map),x,z},yaw:south?0:Math.PI};
 }

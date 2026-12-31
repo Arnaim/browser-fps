@@ -8,7 +8,7 @@ import type { ArenaMap,MapId } from './maps.ts';
 import { spawnController } from './controller.ts';
 import { rayObstacle } from './geometry.ts';
 import type { Controller,MoveInput } from './controller.ts';
-export const NET_PROTOCOL=16, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
+export const NET_PROTOCOL=17, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
 export function snapshotStride(phase:MatchPhase){return phase==='playing'?2:phase==='warmup'?3:6;}
 export type Input=MoveInput & {pitch:number;fire:boolean;reload:boolean;sequence?:number;slot?:SlotId};
 export type PlayerSnapshot=Controller & {id:string;name:string;operator:OperatorId;weapon:WeaponId;slot:SlotId;stowedWeapon:WeaponId;stowedAmmo:number;team:Team;bot:boolean;ready:boolean;ack:number;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean;credits?:number};
