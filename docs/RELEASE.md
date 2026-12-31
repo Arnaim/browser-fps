@@ -1,7 +1,7 @@
-# Release checklist — Browser FPS 1.2.3
+# Release checklist — Browser FPS 1.3.0
 - Static client: https://arnaim.github.io/browser-fps/
 - Free Singapore backend: https://arnaim-browser-fps-server.onrender.com/health
-- Expected version 1.2.3, protocol 13. Refresh older 1.2.2 clients for matching balance display. Cached 1.2.1 clients use protocol 12 and must refresh. The previous 1.0 release uses protocol 7; cached tabs must refresh after the upgrade.
+- Expected version 1.3.0, protocol 16, release milestone 13 (environment milestone M4). Cached clients using protocols 13–15 must refresh for the new traversal geometry and shared movement. Client and server upgrades must match.
 - Temporary Browser FPS name, original portraits, original map/art and CC0 model bundle with license notices; no paid services or accounts.
 - A1–A6: four operators, eight fictional energy devices, separate primary/secondary magazines, ready/warmup/round/intermission, public FFA/team quick play, invite rooms, human-triggered CPU fill, bounded in-game CPU navigation, ally-only minimap, local cosmetic career and device-local statistics.
 - Before deploying, run `npm ci`, `npm test`, `npm run build` and `npm run test:browser`. The capacity test exercises four local rooms of eight independent clients and rejects an additional room; it is not a hosted SLA. Browser tests exercise independent sessions, assets, touch emulation and renderer statistics.
@@ -25,3 +25,8 @@ Verify each class's maximum health, movement speed, reserve and reload rules in 
 
 ### Combat balance 1.2.3
 Verify server-owned per-hit health and elimination count, all 32 class/device combinations survive three individual hits from full health, and both human and bot participants use the same damage catalog. Timing and physical play feel still need manual testing. Training drone damage is separate and unchanged.
+
+### Vertical gameplay 1.3.0 / environment M4
+Verify actual Relay ramp and stair ascent/descent, the underpasses, overhead collision, jump/fall/landing, elevated shot occlusion and both bot patrol routes. Check compact network snapshots and prediction on slopes, including grounded height after rounding. The dedicated two-client test uses normal inputs to ascend, verifies replicated support and falling, and rejects forged coordinates. Rendering tests compare visible solid intersections with shared hit geometry; the browser traversal captures the ramp approach, upper deck and underpass. The two existing map layouts, eight spawn positions, weapon balance, server tick rate and graphics-preset visibility remain consistent.
+
+After deployment, inspect the matching public version/protocol and run the small hosted smoke. Physical UHD 630/mobile FPS, comfortable stair motion and live-player balance of the elevated routes still require device playtesting.

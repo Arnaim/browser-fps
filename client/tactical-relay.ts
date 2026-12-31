@@ -5,6 +5,8 @@ import { RELAY_FIXTURES, RELAY_BUILDINGS } from '../shared/relay-layout.ts';
 import { fittedModel } from './vendor.ts';
 import { fittedEnvironmentModel } from './environment-library.ts';
 import { addRelayArchitecture } from './tactical-architecture.ts';
+import { addRelayTraversal } from './relay-traversal.ts';
+import { RELAY_DECKS } from '../shared/relay-vertical.ts';
 
 // Original, reproducible surface artwork. No third-party texture download.
 function random(seed:number){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
@@ -70,7 +72,8 @@ function yardTexture(map:ArenaMap){
  c.font='bold 24px sans-serif';c.textAlign='center';c.fillStyle='rgba(244,236,210,.74)';
  for(const [x,z,t] of [[0,21,'SOUTH / LOADING'],[0,-21,'NORTH / OPERATIONS'],[-18,7,'WEST'],[18,-7,'EAST']] as const)c.fillText(t,p(x),p(z));
  for(const o of [...map.obstacles,{x:-map.half,z:0,width:.4,depth:2*map.half,height:5.6},{x:0,z:-map.half,width:2*map.half,depth:.4,height:5.6}]){
-  const left=o.x-o.width/2,right=o.x+o.width/2,front=o.z-o.depth/2,back=o.z+o.depth/2,dx=o.height*.52,dz=o.height*.30;
+  const top=(('baseY' in o?o.baseY:0)??0)+o.height;
+  const left=o.x-o.width/2,right=o.x+o.width/2,front=o.z-o.depth/2,back=o.z+o.depth/2,dx=top*.52,dz=top*.30;
   c.fillStyle='rgba(40,49,53,.19)';c.beginPath();c.moveTo(p(left),p(front));c.lineTo(p(right),p(front));c.lineTo(p(right+dx),p(front+dz));c.lineTo(p(right+dx),p(back+dz));c.lineTo(p(left+dx),p(back+dz));c.lineTo(p(left),p(back));c.closePath();c.fill();
   for(let i=6;i>=1;i--){c.strokeStyle='rgba(36,40,40,.045)';c.lineWidth=i*3;c.strokeRect(p(left),p(front),o.width*s,o.depth*s);}
  }
@@ -281,6 +284,8 @@ export function buildTacticalRelay(scene:THREE.Scene,map:ArenaMap):Environment{
  placard('WEST  /  SOLAR',-map.half+.035,3.25,0,5.5,.57,Math.PI/2);
  placard('EAST  /  SERVICE',map.half-.035,3.25,0,5.5,.57,-Math.PI/2);
  const disposeArchitecture=addRelayArchitecture(root,map);
+ addRelayTraversal(root,blockers);
+ for(const deck of RELAY_DECKS)placard(deck.name.toUpperCase(),0,2.28,deck.z-deck.end*2.016,4,.18,deck.end<0?0:Math.PI);
  const mx=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3();
  for(const [k,parts] of batches){const mesh=new THREE.InstancedMesh(cube,mat[k],parts.length);for(const [i,b] of parts.entries()){mx.compose(p.set(b.x,b.y,b.z),q,s.set(b.w,b.h,b.d));mesh.setMatrixAt(i,mx);}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);}
  const prop=async(path:Parameters<typeof fittedModel>[0],height:number,x:number,y:number,z:number,axis:'x'|'y'|'z'='y',yaw=0)=>{

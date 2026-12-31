@@ -6,8 +6,9 @@ import type {OperatorId} from './operators.ts';
 import type {WeaponId,SlotId} from './weapons.ts';
 import type { ArenaMap,MapId } from './maps.ts';
 import { spawnController } from './controller.ts';
+import { rayObstacle } from './geometry.ts';
 import type { Controller,MoveInput } from './controller.ts';
-export const NET_PROTOCOL=15, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
+export const NET_PROTOCOL=16, TICK_RATE=30, MAX_PLAYERS=8, MAX_ROOMS=4;
 export function snapshotStride(phase:MatchPhase){return phase==='playing'?2:phase==='warmup'?3:6;}
 export type Input=MoveInput & {pitch:number;fire:boolean;reload:boolean;sequence?:number;slot?:SlotId};
 export type PlayerSnapshot=Controller & {id:string;name:string;operator:OperatorId;weapon:WeaponId;slot:SlotId;stowedWeapon:WeaponId;stowedAmmo:number;team:Team;bot:boolean;ready:boolean;ack:number;yaw:number;pitch:number;health:number;ammo:number;reserve:number;reload:number;respawn:number;kills:number;deaths:number;shots:number;hits:number;connected:boolean;credits?:number};
@@ -43,7 +44,7 @@ export function targetHit(shooter:Controller,yaw:number,pitch:number,targets:{id
  const dir={x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};
  let distance=Math.max(1,Math.min(60,reach)),result:string|null=null;
  for(const o of map.obstacles){
-  const t=rayBox(origin,dir,{min:{x:o.x-o.width/2,y:0,z:o.z-o.depth/2},max:{x:o.x+o.width/2,y:o.height,z:o.z+o.depth/2}});
+  const t=rayObstacle(origin,dir,o,distance);
   if(t!==null)distance=Math.min(distance,t);
  }
  for(const p of targets){
