@@ -1,7 +1,7 @@
-# Release checklist — Browser FPS 1.2.1
+# Release checklist — Browser FPS 1.2.2
 - Static client: https://arnaim.github.io/browser-fps/
 - Free Singapore backend: https://arnaim-browser-fps-server.onrender.com/health
-- Expected version 1.2.1, protocol 12. The previous 1.0 release uses protocol 7; cached tabs must refresh after the upgrade.
+- Expected version 1.2.2, protocol 13. Cached 1.2.1 clients use protocol 12 and must refresh. The previous 1.0 release uses protocol 7; cached tabs must refresh after the upgrade.
 - Temporary Browser FPS name, original portraits, original map/art and CC0 model bundle with license notices; no paid services or accounts.
 - A1–A6: four operators, eight fictional energy devices, separate primary/secondary magazines, ready/warmup/round/intermission, public FFA/team quick play, invite rooms, human-triggered CPU fill, bounded in-game CPU navigation, ally-only minimap, local cosmetic career and device-local statistics.
 - Before deploying, run `npm ci`, `npm test`, `npm run build` and `npm run test:browser`. The capacity test exercises four local rooms of eight independent clients and rejects an additional room; it is not a hosted SLA. Browser tests exercise independent sessions, assets, touch emulation and renderer statistics.
@@ -19,3 +19,6 @@ Verify V8 CI including active four-room test and frame-budget checks. Compare bo
 
 ### Hosted connection recovery
 The connection panel provides a reset, a direct /health link, and a check-only action. The client retries transient health failures or startup responses up to three attempts, with a 35-second request timeout, and distinguishes health and matchmaking failures. It never silently retries a room creation or join. Save a custom server address only after a successful join. A hosted browser smoke is required before claiming public multiplayer readiness.
+
+### Class update
+Verify each class's maximum health, movement speed, reserve and reload rules in training and private matches, including bots and respawns. Confirm ally-only radar, Scout range, Specter audio and swap timing, and unchanged damage/hitboxes. Confirm class-aware prediction and Control round resets. Manual playtesting remains required.

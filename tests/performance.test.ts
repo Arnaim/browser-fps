@@ -52,3 +52,10 @@ test('visual correction respects collision and held jump does not repeatedly lau
 test('frame timing distinguishes occasional long frames from healthy average FPS',()=>{
  const timing=new FrameTiming();for(let i=0;i<59;i++)timing.add(16.6);timing.add(58);const s=timing.summary();assert.equal(s.p95,16.6);assert.equal(s.max,58);assert.equal(s.slow,1);timing.reset();assert.deepEqual(timing.summary(),{p95:0,max:0,slow:0});
 });
+
+test('render prediction uses the same movement modifier as authoritative controller and replay',()=>{
+ const map={...openMap},input={...idleInput(),forward:1,sprint:true};
+ for(const [id,speed] of [['scout',1.15],['engineer',.9],['specter',1.05],['vanguard',1]] as const){
+  const motion=new LocalMotion();motion.reset(start);for(let i=0;i<60;i++)motion.advance(input,1/60,map,id);assert.ok(Math.abs(motion.position!.z+9*speed)<1e-8);
+ }
+});

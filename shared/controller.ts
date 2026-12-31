@@ -2,6 +2,7 @@ import { PLAYER_RADIUS, WALK_SPEED } from './arena.ts';
 import { MAPS } from './maps.ts';
 import type { ArenaMap } from './maps.ts';
 import type { Obstacle } from './arena.ts';
+import {classProfile} from './operators.ts';
 export const SPRINT_SPEED = 9;
 export const JUMP_SPEED = 6.8;
 export const GRAVITY = 20;
@@ -19,7 +20,7 @@ export function canStandAt(x:number,y:number,z:number,map:ArenaMap=MAPS.hangar):
 function support(x:number,z:number,feet:number,map:ArenaMap):number {
  return map.obstacles.reduce((h,o)=>overlaps(x,z,o)&&o.height<=feet+0.0001?Math.max(h,o.height):h,0);
 }
-export function stepController(p:Controller,i:MoveInput,dt:number,map:ArenaMap=MAPS.hangar):Controller {
+export function stepController(p:Controller,i:MoveInput,dt:number,map:ArenaMap=MAPS.hangar,operator:unknown='vanguard'):Controller {
  if(![p.x,p.y,p.z,p.vy,i.forward,i.strafe,i.yaw,dt].every(Number.isFinite)||dt<=0) return {...p};
  dt=Math.min(dt,.05);
  let {x,y,z,vy,grounded}=p;
@@ -27,7 +28,7 @@ export function stepController(p:Controller,i:MoveInput,dt:number,map:ArenaMap=M
  if(!grounded){vy-=GRAVITY*dt; const floor=support(x,z,y,map); y+=vy*dt;if(vy<=0&&y<=floor){y=floor;vy=0;grounded=true;}}
  const f=Math.max(-1,Math.min(1,i.forward)),s=Math.max(-1,Math.min(1,i.strafe));
  const speed=i.aim?WALK_SPEED*.55:i.sprint&&f>0?SPRINT_SPEED:WALK_SPEED;
- const d=dt*speed/Math.max(1,Math.hypot(f,s));
+ const d=dt*speed*classProfile(operator).speed/Math.max(1,Math.hypot(f,s));
  const dx=(s*Math.cos(i.yaw)-f*Math.sin(i.yaw))*d,dz=(-s*Math.sin(i.yaw)-f*Math.cos(i.yaw))*d;
  if(canStandAt(x+dx,y,z,map))x+=dx;
  if(canStandAt(x,y,z+dz,map))z+=dz;
