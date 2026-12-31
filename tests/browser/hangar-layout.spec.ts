@@ -13,11 +13,11 @@ test('offline layout lab renders, exposes zone map and allows training combat',a
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-architecture-batches'))).toBeLessThanOrEqual(16);
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-art','ready');
  await expect(page.locator('#viewport')).toHaveAttribute('data-dock-ship','ready',{timeout:15000});
- await expect(page.locator('#viewport')).toHaveAttribute('data-dock-fixtures','10');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-dock-fixtures','12');
  await expect(page.locator('#viewport')).toHaveAttribute('data-west-art','ready');
- await expect(page.locator('#viewport')).toHaveAttribute('data-west-fixtures','12');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-west-fixtures','15');
  await expect(page.locator('#viewport')).toHaveAttribute('data-east-art','ready');
- await expect(page.locator('#viewport')).toHaveAttribute('data-east-fixtures','12');
+ await expect(page.locator('#viewport')).toHaveAttribute('data-east-fixtures','15');
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-polish-parts'))).toBeGreaterThan(100);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-polish-batches'))).toBeLessThanOrEqual(6);
  await expect.poll(async()=>Number(await page.locator('#viewport').getAttribute('data-east-props')),{timeout:20000}).toBeGreaterThanOrEqual(7);
