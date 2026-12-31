@@ -6,6 +6,10 @@ Tactical upgrade V8: [grounded industrial facilities for both maps](docs/TACTICA
 
 [Play Browser FPS](https://arnaim.github.io/browser-fps/)
 
+### Multiplayer motion and frame pacing
+
+The local camera advances on render time using the shared collision controller; 15 Hz authoritative snapshots reconcile pending inputs with a bounded, decaying visual correction. Spawn/round changes reset immediately, and prediction holds if snapshots go stale. The input deadline preserves 30 Hz cadence without burst catch-up. Camera orientation remains locally responsive; all hits, scores and movement validation stay server-owned. The first-person weapon uses smoother movement blending and cosmetic recoil; reduced motion also attenuates recoil and sprint sway. The connection HUD tooltip includes rolling p95 and maximum frame time, and slow-frame count, rather than relying solely on average FPS. The existing server tick, snapshot rate, gameplay balance and protocol are unchanged.
+
 ### Distinct fictional device feedback
 
 Eight cosmetic profiles differentiate muzzle silhouette/color, flash timing, presentation recoil, synthetic firing/reload/impact audio, and hit particle patterns in both modes. Offline training adds reusable colored solid, dashed, dual and halo beam strips using actual ray endpoints. Remote avatars use matching short flashes; online confirmed-hit effects remain server-event driven. Reduced motion suppresses flashes and uses a single short thin training trace. No weapon statistics, gameplay recoil, hit logic, protocol, or server capacity changes. The existing particle pools and audio voice limits remain intact.

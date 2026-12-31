@@ -25,7 +25,7 @@ export class ViewModel{
  private sleeveMat=new THREE.MeshStandardMaterial({color:0x505b4b,roughness:.96});
  private trimMat=new THREE.MeshStandardMaterial({color:0x9aa9b5,roughness:.87});
  private padMat=new THREE.MeshStandardMaterial({color:0x484e46,roughness:.91});
- private recoil=0;private kick=0;private flashTime=0;private phase=0;private switchTime=0;private aiming=0;private run=0;
+ private recoil=0;private kick=0;private flashTime=0;private phase=0;private switchTime=0;private aiming=0;private run=0;private motion=0;private shownRecoil=0;private shownKick=0;
  constructor(){
   this.gun.add(this.held);this.scene.add(this.gun,new THREE.HemisphereLight(0xf0f0e6,0x777a70,1.95));
   const light=new THREE.DirectionalLight(0xffedda,1.65);light.position.set(-2,3,1);this.scene.add(light);
@@ -62,7 +62,7 @@ export class ViewModel{
  setWeapon(id:WeaponId){
   if(this.weapon===id)return;this.held.remove(this.art.group);
   let next=this.devices.get(id);if(!next){next=createDeviceArt(id);this.devices.set(id,next);}
-  this.art=next;this.weapon=id;this.held.add(this.art.group);this.art.cell.position.copy(this.art.cellHome);this.switchTime=.25;this.recoil=0;this.kick=0;this.flashTime=0;this.refresh();
+  this.art=next;this.weapon=id;this.held.add(this.art.group);this.art.cell.position.copy(this.art.cellHome);this.switchTime=.25;this.recoil=0;this.kick=0;this.shownRecoil=0;this.shownKick=0;this.flashTime=0;this.refresh();
  }
  resize(aspect:number){this.camera.aspect=aspect;this.camera.updateProjectionMatrix();}
  fire(){const f=weaponFeedback(this.weapon);this.recoil=Math.min(.14,this.recoil+f.recoil);this.kick=Math.min(.15,this.kick+f.kick);this.flashTime=f.duration;this.flash.visible=true;}
@@ -76,19 +76,21 @@ export class ViewModel{
  }
  update(dt:number,moving:boolean,sprint:boolean,aim:boolean,reload:number,alive:boolean,reduced=false){
   const t=THREE.MathUtils.clamp(dt,0,.12),p=weaponProfile(this.weapon);
-  this.gun.visible=alive;this.phase+=t*(sprint?13:9);
+  this.gun.visible=alive;
   const fx=weaponFeedback(this.weapon);this.recoil*=Math.exp(-t*fx.recovery);this.kick*=Math.exp(-t*(fx.recovery-.8));this.flashTime=Math.max(0,this.flashTime-t);this.flash.visible=alive&&this.flashTime>0&&!reduced;const fade=this.flashTime/fx.duration;
   (this.flash.material as THREE.MeshBasicMaterial).opacity=.88*fade;const size=.65+.6*fade;this.flash.scale.set(fx.flashX*size,fx.flashY*size,1);this.flash.rotation.z=this.weapon==='arc'?0:this.phase*.7;
   this.aiming=THREE.MathUtils.lerp(this.aiming,aim?1:0,Math.min(1,t*15));
-  this.run=THREE.MathUtils.lerp(this.run,sprint?1:0,Math.min(1,t*10));
+  this.run=THREE.MathUtils.lerp(this.run,sprint?1:0,1-Math.exp(-t*10));
+  this.motion=THREE.MathUtils.lerp(this.motion,moving&&!reduced?1:0,1-Math.exp(-t*12));this.phase+=t*(9+4*this.run);
+  const motionScale=reduced?.25:1;this.shownRecoil=THREE.MathUtils.lerp(this.shownRecoil,this.recoil*motionScale,1-Math.exp(-t*38));this.shownKick=THREE.MathUtils.lerp(this.shownKick,this.kick*motionScale,1-Math.exp(-t*36));
   this.switchTime=Math.max(0,this.switchTime-t);
   const change=this.switchTime/.25,progress=reload>0?THREE.MathUtils.clamp(1-reload/p.reload,0,1):0;
   const pose=visualReload(progress),lower=reload>0?pose.lower:0,transfer=reload>0?pose.module:0;
-  const bob=moving?(sprint?.019:.009):.002,small=p.slot==='secondary';
+  const bob=reduced?0:.0015+this.motion*(.004+.007*this.run),small=p.slot==='secondary';
   const x=THREE.MathUtils.lerp(small?.23:.27,0,this.aiming)+Math.sin(this.phase)*bob;
-  const y=THREE.MathUtils.lerp(small?-.22:-.24,-.145,this.aiming)+Math.abs(Math.cos(this.phase))*bob-.11*this.run-.21*change-.095*lower;
-  const z=(small?-.65:-.68)+this.recoil;
-  this.gun.position.set(x,y,z);this.gun.rotation.set(-this.kick-.16*this.run-.22*change,-.10*this.run,.025*Math.sin(this.phase)*Number(moving)-.11*this.run);
+  const y=THREE.MathUtils.lerp(small?-.22:-.24,-.145,this.aiming)+(.5-.5*Math.cos(this.phase*2))*bob-.085*this.run*(reduced?.4:1)-.21*change-.095*lower;
+  const z=(small?-.65:-.68)+this.shownRecoil;
+  this.gun.position.set(x,y,z);this.gun.rotation.set(-this.shownKick-.12*this.run*motionScale-.22*change,-.075*this.run*motionScale,.013*Math.sin(this.phase)*this.motion-.08*this.run*motionScale);
   // Separate device and hands: visible fictional module transfer, tilt and
   // return to idle. Timing follows the existing authoritative reload value.
   this.held.rotation.set(-lower*.21,lower*.16,-lower*.24);
