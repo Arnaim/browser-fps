@@ -17,13 +17,20 @@ test('stale saved address fails over to official address without overriding an e
  test.setTimeout(40000);
  await page.addInitScript(()=>localStorage.setItem('fps-server','https://old-fps-server.example'));
  await page.route('https://old-fps-server.example/health',r=>r.abort('failed'));
- await page.route(OFFICIAL_SERVER+'/health',r=>r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({status:'ok',multiplayer:true,protocol:17})}));
+ await page.route('http://localhost:2567/health',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({status:'ok',multiplayer:true,protocol:17})}));
  await page.goto('/online.html?map=relay');
  await expect(page.locator('#endpoint')).toHaveValue('https://old-fps-server.example');
  await page.getByRole('button',{name:'Check server'}).click();
- await expect(page.locator('#server-check-result')).toContainText('official server is reachable',{timeout:16000});
- await expect(page.locator('#endpoint')).toHaveValue(OFFICIAL_SERVER);
+ await expect(page.locator('#server-check-result')).toContainText('default server is reachable',{timeout:16000});
+ await expect(page.locator('#endpoint')).toHaveValue('http://localhost:2567');
  expect(await page.evaluate(()=>localStorage.getItem('fps-server'))).toBeNull();
+ // A URL explicitly chosen by a friend or developer must never be replaced.
+ await page.route('https://explicit-game.example/health',route=>route.abort('failed'));
+ await page.goto('/online.html?map=relay&server=https://explicit-game.example');
+ await expect(page.locator('#endpoint')).toHaveValue('https://explicit-game.example');
+ await page.getByRole('button',{name:'Check server'}).click();
+ await expect(page.locator('#server-check-result')).toContainText('Could not reach the game server',{timeout:16000});
+ await expect(page.locator('#endpoint')).toHaveValue('https://explicit-game.example');
 });
 test('server-hosted same-origin multiplayer works without cross-site health or matchmaking',async({page})=>{
  test.setTimeout(90000);
