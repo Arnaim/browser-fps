@@ -28,3 +28,11 @@ Original Kenney GLBs are unmodified. Selected Quaternius self-contained glTF mod
 
 ## Environment overhaul M1 — CC0 library
 42 additional models: 16 from [Low Poly City Kit](https://github.com/kayquer/kit-cidade-lowpoly), 16 from [Nature & Countryside](https://github.com/kayquer/nature-countryside-low-poly-3d-models), both by Kayque Rotondo, and 10 from [KayKit Space Base Bits](https://github.com/KayKit-Game-Assets/KayKit-Space-Base-Bits-1.0) by Kay Lousberg. See assets/environment-library for original notices, exact pinned source paths/commits and original and packed blob hashes. KayKit geometry and texture are repacked as self-contained GLB; city/nature are unmodified. These models are currently for the asset lab and future map placements; the existing playable arenas are unchanged.
+
+### User-supplied expansion (100 additional CC0 models)
+- Quaternius: [Modular Sci-Fi MegaKit](https://quaternius.itch.io/modular-sci-fi-megakit) (18), [Downtown City MegaKit](https://quaternius.itch.io/downtown-city-megakit) (18), [Sci-Fi Essentials Kit](https://quaternius.itch.io/sci-fi-essentials-kit) (8), free Standard editions.
+- Akash Jikadra: [Warehouse Essentials](https://akashjikadra.itch.io/warehouse-essentials-40-stylized-3d-props) (20).
+- samusaa: [Low Poly Household Goods](https://mastjie.itch.io/low-poly-household-goods) (12).
+- Kenney: [Conveyor Kit](https://kenney-assets.itch.io/conveyor-kit) (12).
+- BigFatCaracal: [PSX Industrial Props Vol. 1](https://bigfatcaracal.itch.io/psx-industrial-props-vol-1) (12).
+The pinned browser-fps-environment-expansion.zip includes original license notices and a detailed source/packed hash manifest. Geometry is retained; glTF dependencies are embedded and oversized textures reduced to 256 px. No paid tier content. Combined environment library: 142 models, separate from the legacy bundle.

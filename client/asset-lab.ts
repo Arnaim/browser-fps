@@ -19,8 +19,8 @@ async function boot(){
  const observer=new ResizeObserver(resize);observer.observe(viewport);
  let selected:THREE.Group|undefined,request=0;
  async function show(asset:EnvironmentAsset){
-  const token=++request;viewport.dataset.status='loading';status.textContent='Loading '+asset.name+'...';name.textContent=asset.name;stats.textContent=asset.triangles.toLocaleString()+' mesh triangles / '+Math.round(asset.bytes/1024)+' KB';creator.textContent=asset.creator+' / '+asset.license;license.href=new URL('assets/environment/'+asset.pack+'/LICENSE.txt',document.baseURI).href;license.hidden=false;source.href=asset.source;source.hidden=false;
-  try{const model=await fittedEnvironmentModel(asset.id,4,'y');if(token!==request)return;
+  const token=++request;viewport.dataset.status='loading';status.textContent='Loading '+asset.name+'...';name.textContent=asset.name;stats.textContent=asset.triangles.toLocaleString()+' mesh triangles / '+Math.round(asset.bytes/1024)+' KB';creator.textContent=asset.creator+' / '+asset.license;license.href=new URL('assets/environment/'+asset.pack+'/LICENSE.txt',document.baseURI).href;license.hidden=false;source.href=asset.source;source.textContent=asset.sourcePath?'Original asset pack':'Original model';source.hidden=false;
+  try{const model=await fittedEnvironmentModel(asset.id,4,'max');if(token!==request)return;
    if(selected)scene.remove(selected);selected=model;scene.add(model);
    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());const dimension=Math.max(size.x,size.y,size.z),distance=Math.max(6,dimension*1.9/Math.min(1,camera.aspect));camera.position.set(center.x+distance*.7,center.y+distance*.42,center.z+distance*.78);controls.target.copy(center);controls.minDistance=Math.max(.5,dimension*.23);controls.maxDistance=Math.max(30,dimension*4);controls.update();viewport.dataset.asset=asset.id;viewport.dataset.status='ready';status.textContent='Ready';render();
   }catch(e){if(token===request){viewport.dataset.status='error';status.textContent=e instanceof Error?e.message:'Model failed to load';}}
