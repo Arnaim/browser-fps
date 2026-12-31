@@ -19,11 +19,11 @@ export class LocalMotion{
   if(hard||!shown||Math.hypot(shown.x-p.x,shown.y-p.y,shown.z-p.z)>MAX_CORRECTION||!canStandAt(shown.x,shown.y,shown.z,map)){this.reset(p);return;}
   this.simulated={...p};this.ox=shown.x-p.x;this.oy=shown.y-p.y;this.oz=shown.z-p.z;
  }
- advance(input:MoveInput,dt:number,map:ArenaMap){
+ advance(input:MoveInput,dt:number,map:ArenaMap,operator:unknown='vanguard'){
   if(!this.simulated||!this.shown||!Number.isFinite(dt)||dt<=0)return this.shown;
   const t=Math.min(.12,dt);let remaining=t,jump=input.jump&&!this.jumpHeld;this.jumpHeld=input.jump;
   // Small collision-safe substeps, including when a browser drops a frame.
-  while(remaining>1e-6){const step=Math.min(1/30,remaining);this.simulated=stepController(this.simulated,{...input,jump},step,map);jump=false;remaining-=step;}
+  while(remaining>1e-6){const step=Math.min(1/30,remaining);this.simulated=stepController(this.simulated,{...input,jump},step,map,operator);jump=false;remaining-=step;}
   const magnitude=this.correction,amount=Math.min(magnitude*(1-Math.exp(-CORRECTION_RATE*t)),MAX_CORRECTION_SPEED*t);
   const scale=magnitude<.0005?0:1-amount/magnitude;this.ox*=scale;this.oy*=scale;this.oz*=scale;
   const p=this.simulated,shown={...p,x:p.x+this.ox,y:Math.max(0,p.y+this.oy),z:p.z+this.oz};

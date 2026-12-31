@@ -16,7 +16,7 @@ test('reload transfers only missing ammo after duration',()=>{
 test('empty and eliminated players cannot fire; automatic respawn restores loadout',()=>{
  assert.equal(tryFire({...freshCombat(),ammo:0}).fired,false);
  const dead=damage(tryFire(freshCombat()).state,120);assert.equal(dead.health,0);assert.equal(tryFire(dead).fired,false);
- assert.equal(beginReload(dead),dead);const revived=advance(dead,2.4);assert.equal(revived.health,100);assert.equal(revived.ammo,MAGAZINE);assert.equal(revived.shots,1);
+ assert.equal(beginReload(dead),dead);const revived=advance(dead,2.4);assert.equal(revived.health,110);assert.equal(revived.ammo,MAGAZINE);assert.equal(revived.shots,1);
 });
 test('invalid damage and timer inputs leave state unchanged',()=>{
  const s=freshCombat();assert.equal(damage(s,-20),s);assert.equal(tickCombat(s,NaN).state,s);
@@ -93,4 +93,28 @@ test('local career migrates old saves and counts played results exactly once',()
  const training=recordTrainingTarget(old);assert.equal(training.trainingTargets,1);assert.equal(training.xp,128);
  const played=recordMatch(training,'room:1','win',4);assert.equal(played.completedMatches,1);assert.equal(played.wins,1);assert.equal(played.eliminations,4);
  assert.equal(recordMatch(played,'room:1','win',4),played);assert.equal(decodeCareer(played).xp,played.xp);
+});
+
+import {CLASSES,classProfile} from '../shared/operators.ts';
+test('playable classes derive health, mobility, reserve, reload and swap from validated operator IDs',()=>{
+ const map={...MAPS.hangar,half:100,obstacles:[]},start={x:0,y:0,z:0,vy:0,grounded:true};
+ for(const id of ['vanguard','scout','engineer','specter'] as const){
+  const profile=CLASSES[id],s=freshCombat('pulse','echo',id);assert.equal(s.operator,id);assert.equal(s.health,profile.health);
+  assert.equal(s.reserve,Math.floor(96*profile.reserveMultiplier));assert.equal(s.stowed.reserve,Math.floor(54*profile.reserveMultiplier));
+  const reload=beginReload({...s,ammo:20});assert.equal(reload.reload,1.3*profile.reloadMultiplier);assert.equal(switchEquipment(s,'secondary').cooldown,profile.swapSeconds);
+  const input={forward:1,strafe:0,yaw:0,sprint:true,jump:false,aim:false};let position=start;
+  for(let i=0;i<30;i++)position=stepController(position,input,1/30,map,id);
+  assert.ok(Math.abs(position.z+9*profile.speed)<1e-8);
+  const revived=advance(damage(s,999),2.4);assert.equal(revived.health,profile.health);assert.equal(revived.operator,id);assert.equal(revived.reserve,s.reserve);assert.equal(revived.stowed.reserve,s.stowed.reserve);
+  assert.ok(Object.isFrozen(profile));
+ }
+ assert.equal(classProfile({speed:999}),CLASSES.vanguard);assert.equal(freshCombat('pulse','echo',{health:999}).health,110);
+ assert.equal(tryFire(freshCombat('pulse','echo','engineer')).state.cooldown,tryFire(freshCombat('pulse','echo','scout')).state.cooldown);
+});
+test('Scout extends ally-only radar range; FFA and enemy markers remain excluded',()=>{
+ const self={id:'self',operator:'vanguard',x:0,z:0,health:110,team:'cyan'};
+ const others=[{...self,id:'near',x:10},{...self,id:'far',x:25},{...self,id:'outside',x:33},{...self,id:'enemy',x:5,team:'amber'},{...self,id:'dead',x:1,health:0}];
+ assert.deepEqual(friendlyMarkers(self,others).map(p=>p.id),['near']);
+ assert.deepEqual(friendlyMarkers({...self,operator:'scout'},others).map(p=>p.id),['near','far']);
+ assert.deepEqual(friendlyMarkers({...self,operator:'scout',team:'none'},others),[]);
 });
