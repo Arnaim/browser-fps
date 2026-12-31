@@ -30,10 +30,15 @@ test('Relay industrial detail is loaded by the online client at Eco quality with
  await expect(v).toHaveAttribute('data-map','relay');
  await expect(v).toHaveAttribute('data-relay-buildings','2');
  await expect(v).toHaveAttribute('data-relay-equipment-bays','4');
+ await expect(v).toHaveAttribute('data-relay-decks','2');
+ await expect(v).toHaveAttribute('data-relay-ramps','2');
+ await expect(v).toHaveAttribute('data-relay-steps','16');
  await expect(v).toHaveAttribute('data-relay-detail-props','8',{timeout:30000});
  await expect(v).toHaveAttribute('data-relay-model-props','3');
  await expect(v).toHaveAttribute('data-render-scale','0.5');
  await page.locator('#quality').selectOption('1.25');
  await expect(v).toHaveAttribute('data-render-scale','1.25');
  await expect(v).toHaveAttribute('data-relay-detail-props','8');
+ await expect(v).toHaveAttribute('data-relay-decks','2');
+ await expect(v).toHaveAttribute('data-relay-traversal-solids','36');
 });

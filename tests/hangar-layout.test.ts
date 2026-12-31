@@ -20,7 +20,10 @@ test('flood-fill verifies every floor region is connected without jumping',()=>{
 test('walls block movement and rays while open doorways allow traversal',()=>{
  const map=HANGAR_LAYOUT,p={...spawnController(map),x:HANGAR_WING_EDGE-.75,z:10};
  const i={forward:0,strafe:1,yaw:0,sprint:false,jump:false,aim:false};
- assert.equal(stepController(p,i,.05,map).x,p.x);
+ const blocked=stepController(p,i,.05,map);
+ assert.ok(blocked.x>=p.x);assert.ok(canStandAt(blocked.x,blocked.y,blocked.z,map));
+ let held=blocked;for(let n=0;n<30;n++)held=stepController(held,i,.05,map);
+ assert.equal(held.x,blocked.x);
  assert.ok(stepController({...p,z:18.75},i,.05,map).x>p.x);
  assert.ok(HANGAR_PARTITIONS.length>=12);
  assert.equal(targetHit({...p,x:HANGAR_WING_EDGE-1.5},-Math.PI/2,0,[{id:'far',position:{...p,x:HANGAR_WING_EDGE+2.5}}],map),null);

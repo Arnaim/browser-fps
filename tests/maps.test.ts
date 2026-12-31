@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { MAPS,arenaMap } from '../shared/maps.ts';
 import { arenaSpawn,targetHit } from '../shared/net.ts';
 import { canStandAt,stepController,spawnController } from '../shared/controller.ts';
+import {RELAY_FIXTURES} from '../shared/relay-layout.ts';
+import {RELAY_TRAVERSAL} from '../shared/relay-vertical.ts';
 test('both arenas have eight clear spawns and unobstructed training drone positions',()=>{
  for(const map of Object.values(MAPS)){
   assert.equal(map.spawns.length,8);
@@ -23,7 +25,7 @@ test('relay cover changes server movement and hit testing',()=>{
 });
 
 test('expanded Relay sectors are connected and all shared obstacles are traversable around',()=>{
- const map=MAPS.relay;assert.equal(map.half,32);assert.equal(map.obstacles.length,35);
+ const map=MAPS.relay;assert.equal(map.half,32);assert.equal(map.obstacles.length,RELAY_FIXTURES.length+RELAY_TRAVERSAL.length);
  const lim=map.half*2-1,seen=new Set<string>(),q:Array<[number,number]>=[];
  const add=(x:number,z:number)=>{const k=x+','+z;if(Math.abs(x)>lim||Math.abs(z)>lim||seen.has(k)||!canStandAt(x/2,0,z/2,map))return;seen.add(k);q.push([x,z]);};
  add(0,map.trainingSpawn.z*2);for(let i=0;i<q.length;i++){const [x,z]=q[i];add(x+1,z);add(x-1,z);add(x,z+1);add(x,z-1);}

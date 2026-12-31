@@ -25,7 +25,12 @@ test('controller respects boundaries and cover',()=>{
  assert.equal(canStandAt(-map.half+PLAYER_RADIUS-.01,0,0,map),false);
  assert.equal(canStandAt(0,0,map.half-PLAYER_RADIUS+.01,map),false);
  assert.equal(canStandAt(0,0,-map.half+PLAYER_RADIUS-.01,map),false);assert.equal(canStandAt(0,0,3.4),false);assert.equal(canStandAt(0,1.7,3.4),true);
- const p={x:0,y:0,z:4.65,vy:0,grounded:true};assert.equal(stepController(p,{...input,forward:1,sprint:true},.05).z,p.z);
+ const p={x:0,y:0,z:4.65,vy:0,grounded:true};
+ let blocked=stepController(p,{...input,forward:1,sprint:true},.05);
+ assert.ok(blocked.z<=p.z);assert.ok(canStandAt(blocked.x,blocked.y,blocked.z,map));
+ const stopped={...blocked};
+ for(let tick=0;tick<30;tick++)blocked=stepController(blocked,{...input,forward:1,sprint:true},.05);
+ assert.deepEqual(blocked,stopped);assert.equal(blocked.y,0);
 });
 test('diagonal movement normalized and invalid inputs ignored',()=>{
  const p=spawnController(),q=stepController(p,{...input,forward:1,strafe:1},.05);

@@ -5,7 +5,12 @@ export const EYE_HEIGHT = 1.65;
 export const WALK_SPEED = 6;
 export const PROTOCOL_VERSION = 1;
 export type Point = { x: number; z: number };
-export type Obstacle = Point & { width: number; depth: number; height: number };
+// Height is a vertical extent. Grounded boxes keep the original baseY=0;
+// elevated boxes leave real clearance below them, and ramps are solid wedges.
+export type Obstacle = Point & {
+  width: number; depth: number; height: number; baseY?: number;
+  ramp?: { axis: 'x' | 'z'; direction: 1 | -1 };
+};
 export const SPAWN: Readonly<Point> = { x: 0, z: 12 };
 export const OBSTACLES: readonly Obstacle[] = [
   { x: -8, z: -6, width: 4, depth: 5, height: 3.2 },
