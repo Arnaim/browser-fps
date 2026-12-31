@@ -153,8 +153,8 @@ export function buildDistrict07(scene:THREE.Scene,map:ArenaMap):Environment{
   casing.position.set(x,base+innerH*.4,z);casing.scale.set(innerW*.87,innerH*.80,innerD*.84);
   fallback.add(casing);
   if(f.kind==='planter'){
-   const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.76,0),mat.green);
-   geometries.push(bush.geometry);bush.position.set(x,h+.19,z);fallback.add(bush);
+   const bush=new THREE.Mesh(new THREE.IcosahedronGeometry(.43,0),mat.green);
+   geometries.push(bush.geometry);bush.position.set(x,h*.52,z);fallback.add(bush);
   }
   if(!f.asset)continue;
   void fittedEnvironmentModel(f.asset,innerH,'y').then(model=>{
