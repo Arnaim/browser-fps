@@ -1,3 +1,4 @@
+import { fittedEnvironmentModel } from './environment-library.ts';
 import * as THREE from 'three';
 import {WEST_FIXTURES} from '../shared/west-art.ts';
 import {HANGAR_PARTITIONS,HANGAR_WING_EDGE,HANGAR_HALF} from '../shared/hangar-layout.ts';
@@ -53,8 +54,8 @@ export function buildWestArt(root:THREE.Group,blockers:THREE.Mesh[]){
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));mesh.position.set(x,y,z);mesh.rotation.y=angle;art.add(mesh);
  }
  let disposed=false,loaded=0;root.userData.westProps=0;root.userData.westFixtures=WEST_FIXTURES.length;
- async function prop(path:Parameters<typeof fittedModel>[0],x:number,y:number,z:number,w:number,h:number,d:number){
-  try{const model=await fittedModel(path,h,'y');if(disposed)return;
+ async function prop(path:Parameters<typeof fittedModel>[0],x:number,y:number,z:number,w:number,h:number,d:number,environmentId?:string){
+  try{const model=await (environmentId?fittedEnvironmentModel(environmentId,h,'y').catch(()=>fittedModel(path,h,'y')):fittedModel(path,h,'y'));if(disposed)return;
    const ext=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());model.scale.setScalar(Math.min(1,w/ext.x,h/ext.y,d/ext.z));model.position.set(x,y,z);vendor.add(model);root.userData.westProps=++loaded;
   }catch{/* Original fitted cabinet and crate geometry remains visible. */}
  }
@@ -109,7 +110,7 @@ export function buildWestArt(root:THREE.Group,blockers:THREE.Mesh[]){
   sign(f.label,x,Math.min(.78,h*.5),z+d/2+.044,Math.min(w*.7,2.3),.32);
   // Small licensed components are integrated into a marked equipment top,
   // never placed loose in the clear walking aisle.
-  if(f.kind==='workbench'){void prop('kenney/generator.glb',x-w*.23,h,z,.8,.48,.75);void prop('quaternius/roof-vent.glb',x+w*.24,h,z,.7,.30,.6);}
+  if(f.kind==='workbench'){void prop('kenney/generator.glb',x-w*.23,h,z,.8,.48,.75,'warehouse/cable-reel.glb');void prop('quaternius/roof-vent.glb',x+w*.24,h,z,.7,.30,.6);}
   if(f.kind==='freight'&&f.height<2){void prop('kenney/barrel.glb',x-w*.24,h,z,.66,.58,.66);void prop('kenney/barrel.glb',x+w*.24,h,z,.66,.58,.66);}
  }
  // West-facing internal bulkhead panels. The collision-bearing partition
