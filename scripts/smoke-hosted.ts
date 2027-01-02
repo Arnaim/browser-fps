@@ -10,16 +10,23 @@ const rooms:Room[]=[];const states=new Map<string,Snapshot>();const watch=(r:Roo
 const sleep=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms));
 async function until(f:()=>boolean|Promise<boolean>){const end=Date.now()+15000;while(!await f()){if(Date.now()>end)throw Error('Hosted room not synchronized');await sleep(100);}}
 async function leave(r:Room){await Promise.race([r.leave(),sleep(3000)]);rooms.splice(rooms.indexOf(r),1);}
+const maps=process.argv.includes('--all-maps')?(['hangar','relay','district'] as const):(['hangar'] as const);
 try{
- const a=await new Client(u.origin).create('invite',{name:'Release QA A',protocol:NET_PROTOCOL,map:'hangar'});rooms.push(a);watch(a);
- const b=await new Client(u.origin).joinById(a.roomId,{name:'Release QA B',protocol:NET_PROTOCOL,loadout:{operator:'specter',primary:'arc',secondary:'echo'}});rooms.push(b);watch(b);
- await until(()=>states.size===2&&[...states.values()].every(s=>s.players.length===2&&s.map==='hangar'));
- assert.equal(states.get(a.sessionId)?.players.find(p=>p.id===b.sessionId)?.operator,'specter');
- a.send('ready',true);b.send('ready',true);await until(()=>states.get(a.sessionId)?.round.phase==='playing');
- const before=states.get(b.sessionId)!.players.find(p=>p.id===b.sessionId)!.x;b.send('input',{...idleInput(),strafe:1,yaw:0,slot:'secondary'});
- await until(()=>Math.abs((states.get(a.sessionId)?.players.find(p=>p.id===b.sessionId)?.x??before)-before)>.2&&states.get(a.sessionId)?.players.find(p=>p.id===b.sessionId)?.weapon==='echo');b.send('input',idleInput());
- console.log(JSON.stringify({version:data.version,protocol:data.protocol,clients:2,map:'hangar',synchronized:true,remoteMovement:true,remoteOperator:true,slotSwap:true}));
- await leave(b);await leave(a);
+ for(const map of maps){
+  states.clear();
+  const a=await new Client(u.origin).create('invite',{name:'Release QA A',protocol:NET_PROTOCOL,map});rooms.push(a);watch(a);
+  const b=await new Client(u.origin).joinById(a.roomId,{name:'Release QA B',protocol:NET_PROTOCOL,loadout:{operator:'specter',primary:'arc',secondary:'echo'}});rooms.push(b);watch(b);
+  await until(()=>states.size===2&&[...states.values()].every(s=>s.players.length===2&&s.map===map));
+  assert.equal(states.get(a.sessionId)?.players.find(p=>p.id===b.sessionId)?.operator,'specter');
+  a.send('ready',true);b.send('ready',true);await until(()=>states.get(a.sessionId)?.round.phase==='playing');
+  const before=states.get(b.sessionId)!.players.find(p=>p.id===b.sessionId)!.x;
+  b.send('input',{...idleInput(),strafe:1,yaw:0,slot:'secondary'});
+  await until(()=>Math.abs((states.get(a.sessionId)?.players.find(p=>p.id===b.sessionId)?.x??before)-before)>.2&&states.get(a.sessionId)?.players.find(p=>p.id===b.sessionId)?.weapon==='echo');
+  b.send('input',idleInput());
+  console.log(JSON.stringify({version:data.version,protocol:data.protocol,clients:2,map,synchronized:true,remoteMovement:true,remoteOperator:true,slotSwap:true}));
+  await leave(b);await leave(a);
+ }
+
  if(process.argv.includes('--public')){
   // Create an isolated new public room rather than entering an existing player's match.
   const p=await new Client(u.origin).create('public_team_relay',{name:'Release QA',protocol:NET_PROTOCOL});rooms.push(p);watch(p);
