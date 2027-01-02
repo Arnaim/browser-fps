@@ -4,7 +4,9 @@ Tactical upgrade V8: [grounded industrial facilities for both maps](docs/TACTICA
 
 **Version 1.3.0 — vertical combat in Crimson Relay:** two opposing 2.4 m service decks add ramps, eight-step stairways, raised cover and ground-level underpasses. Shared movement, bot navigation, authoritative hit tests and client prediction support both levels. The minimap distinguishes overhead decks and allied elevation. The existing four operators, eight fictional energy devices, match modes and scalable graphics remain available. Protocol 16 requires matching client and server; see the [environment plan](docs/ENVIRONMENT_OVERHAUL.md), [game architecture](docs/GAME_ARCHITECTURE.md) and [release checklist](docs/RELEASE.md).
 
-[Play Browser FPS](https://arnaim.github.io/browser-fps/)
+[Play Browser FPS](https://arnaim.github.io/browser-fps/) · [Direct multiplayer](https://arnaim-browser-fps-server.onrender.com/online.html) · [Home playtest checklist](docs/HOME_PLAYTEST.md)
+
+**v1.4.2 release verification:** GitHub Pages and the Render server use protocol 17. The release workflow now verifies Render health and CORS preflight, two-player WebSocket synchronization on all three maps, and real Chromium joins from both Pages and the direct server. This avoids relying on browser unit tests alone. Physical GPU FPS and individual ISP/privacy restrictions still require manual checks.
 
 ### Environment overhaul M1
 
