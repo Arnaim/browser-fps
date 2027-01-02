@@ -42,3 +42,32 @@ jobs:
       - name: Deploy static game
         id: deployment
         uses: actions/deploy-pages@v4
+
+  smoke:
+    # The static client and its separately hosted server can deploy at
+    # different times. Verify both public origins only after Pages succeeds.
+    if: github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install production and test dependencies
+        run: npm ci
+      - name: Verify deployed Render release, CORS, directory and hosted page
+        run: node --experimental-strip-types scripts/wait-hosted-health.mjs https://arnaim-browser-fps-server.onrender.com
+      - name: Verify two connected players in private rooms on all three maps
+        run: npm run smoke:hosted -- https://arnaim-browser-fps-server.onrender.com --all-maps
+      - name: Install headless Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify Pages-to-Render and direct-hosted browser joins
+        run: node scripts/smoke-hosted-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-multiplayer-evidence
+          path: test-results/hosted-*.png
+          if-no-files-found: ignore
